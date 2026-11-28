@@ -83,9 +83,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
               })}
             </div>
           </section>
+        </div>
 
-          {domains.length > 0 && <DomainProgress domains={domains} />}
+        {/* Faixa de largura total com ondas (sai do padding do main). */}
+        {domains.length > 0 && (
+          <div className="-mx-5 my-14 sm:-mx-7">
+            <DomainProgress domains={domains} />
+          </div>
+        )}
 
+        <div className="mx-auto max-w-[1040px]">
           <ProgressBackup />
         </div>
       </main>

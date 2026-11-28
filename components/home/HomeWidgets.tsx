@@ -160,7 +160,15 @@ export function DomainProgress({ domains }: { domains: DomainInfo[] }) {
   const reviewed = domains.reduce((s, d) => s + d.conceptKeys.filter((k) => progress.concepts[k]?.reviewedAt).length, 0);
 
   return (
-    <section aria-labelledby="h-prog" className="flex flex-col gap-7">
+    // Faixa pastel com ondas em cima e embaixo, no mesmo estilo do hero "Bora revisar".
+    <section aria-labelledby="h-prog" className="relative bg-hero px-5 py-24 sm:px-7">
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 -top-px block h-[60px] w-full">
+        <path d="M0 0H1440V36C1200 70 960 6 720 36S240 66 0 22Z" fill="var(--bg)" />
+      </svg>
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 -bottom-px block h-[60px] w-full">
+        <path d="M0 40C240 80 480 0 720 30S1200 70 1440 20V80H0Z" fill="var(--bg)" />
+      </svg>
+      <div className="relative mx-auto flex max-w-[1040px] flex-col gap-7">
       <SectionTitle id="h-prog" title={dict.home.progressTitle}>
         {total > 0 ? fmt(dict.home.progressLine, { r: reviewed, t: total }) : dict.home.progressEmpty}
       </SectionTitle>
@@ -202,6 +210,7 @@ export function DomainProgress({ domains }: { domains: DomainInfo[] }) {
             </Link>
           );
         })}
+      </div>
       </div>
     </section>
   );
