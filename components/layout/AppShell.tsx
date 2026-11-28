@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDict } from "@/components/DictProvider";
-import { Girl } from "@/components/Girl";
+import { Mascot } from "@/components/Mascot";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
 import { fmt, href, swapLocale } from "@/lib/i18n";
@@ -117,7 +117,7 @@ export function AppShell({
       {/* Menina à esquerda e o texto em duas linhas à direita: o bloco fica centralizado e não quebra feio no celular. */}
       <footer className={`flex justify-center border-t-[1.5px] border-line px-6 py-5 ${isCards ? "pb-28 md:pb-5" : ""}`}>
         <div className="flex items-center gap-3">
-          <Girl size={64} />
+          <Mascot mood="love" size={84} />
           <div className="flex min-w-0 flex-col">
             <span className="text-sm text-muted">{dict.footer.madeBy}</span>
             <a

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type MascotMood = "happy" | "sleepy" | "proud" | "curious";
+export type MascotMood = "happy" | "sleepy" | "proud" | "curious" | "love";
 
 const EASE = { calcMode: "spline", keyTimes: "0;0.5;1", keySplines: "0.45 0 0.55 1;0.45 0 0.55 1" } as const;
 
@@ -89,6 +89,25 @@ export function Mascot({ mood = "happy", size = 200 }: { mood?: MascotMood; size
           <>
             <path d="M98 102q6 -6 12 0M136 102q6 -6 12 0" fill="none" stroke="#1E3A5F" strokeWidth="3" strokeLinecap="round" />
             <path d="M114 109q9 10 18 0z" fill="#1E3A5F" stroke="#1E3A5F" strokeWidth="2.5" strokeLinejoin="round" />
+          </>
+        )}
+        {mood === "love" && (
+          <>
+            <path d="M98 102q6 -6 12 0M136 102q6 -6 12 0" fill="none" stroke="#1E3A5F" strokeWidth="3" strokeLinecap="round" />
+            <path d="M116 110q7 7 14 0" fill="none" stroke="#1E3A5F" strokeWidth="3" strokeLinecap="round" />
+            {/* coração que "bate" ao lado da nuvem */}
+            <g transform="translate(176 92)">
+              <g>
+                {a(<animateTransform attributeName="transform" type="scale" values="1;1.18;1;1.12;1;1" keyTimes="0;0.12;0.24;0.36;0.48;1" dur="1.6s" repeatCount="indefinite" />)}
+                <path
+                  d="M0 14s-15-8.6-15-19.6C-15-11.6-10.4-16-5.4-16-2.6-16-.8-14.6 0-12.8.8-14.6 2.6-16 5.4-16 10.4-16 15-11.6 15-5.6 15 5.4 0 14 0 14z"
+                  fill="#FF8FA0"
+                  stroke="#1E3A5F"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                />
+              </g>
+            </g>
           </>
         )}
         {mood === "curious" && (
