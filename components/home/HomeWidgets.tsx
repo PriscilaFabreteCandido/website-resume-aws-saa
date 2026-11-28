@@ -9,16 +9,23 @@ import { useProgress } from "@/lib/progress";
 import { tones } from "@/lib/tones";
 import type { Tone } from "@/types/content";
 
-/** Nuvenzinhas de fundo do hero: posição, tamanho, transparência e velocidade de cada uma. */
+/**
+ * Nuvenzinhas de fundo do hero. Ficam só em duas zonas que nunca têm texto:
+ *   - a faixa de "céu" acima do SAA-C03 (o hero tem padding de topo maior para isso);
+ *   - em cima da onda do rodapé do hero, abaixo do botão.
+ * `mobile` = também aparece no celular.
+ */
 const HERO_CLOUDS: { pos: React.CSSProperties; w: number; o: number; anim: string; mobile?: boolean }[] = [
-  { pos: { left: "3%", top: 18 }, w: 74, o: 0.9, anim: "cloud-a", mobile: true },
-  { pos: { left: "26%", top: 6 }, w: 46, o: 0.7, anim: "cloud-c" },
-  { pos: { left: "44%", top: 56 }, w: 62, o: 0.75, anim: "cloud-b" },
-  { pos: { right: "4%", top: 10 }, w: 56, o: 0.8, anim: "cloud-c", mobile: true },
-  { pos: { right: "30%", top: 150 }, w: 96, o: 0.55, anim: "cloud-a" },
-  { pos: { left: "14%", top: 175 }, w: 58, o: 0.55, anim: "cloud-b" },
-  { pos: { left: "58%", top: 200 }, w: 40, o: 0.6, anim: "cloud-c", mobile: true },
-  { pos: { right: "2%", top: 215 }, w: 70, o: 0.65, anim: "cloud-b" },
+  // faixa de céu (topo)
+  { pos: { left: "3%", top: 8 }, w: 56, o: 0.9, anim: "cloud-a", mobile: true },
+  { pos: { left: "24%", top: 20 }, w: 40, o: 0.7, anim: "cloud-c" },
+  { pos: { left: "45%", top: 6 }, w: 54, o: 0.8, anim: "cloud-b" },
+  { pos: { right: "26%", top: 18 }, w: 42, o: 0.7, anim: "cloud-c", mobile: true },
+  { pos: { right: "4%", top: 4 }, w: 60, o: 0.85, anim: "cloud-a", mobile: true },
+  // em cima da onda (embaixo)
+  { pos: { left: "8%", bottom: 50 }, w: 52, o: 0.75, anim: "cloud-b" },
+  { pos: { left: "38%", bottom: 56 }, w: 44, o: 0.65, anim: "cloud-c" },
+  { pos: { right: "12%", bottom: 48 }, w: 58, o: 0.7, anim: "cloud-a" },
 ];
 
 function CloudShape({ width, opacity }: { width: number; opacity: number }) {
@@ -34,7 +41,7 @@ export function HomeHero({ hasContent, examCode }: { hasContent: boolean; examCo
   const progress = useProgress();
 
   return (
-    <section aria-labelledby="h-hero" className="relative overflow-hidden bg-hero px-5 pb-16 pt-5 sm:px-7 md:pb-24 md:pt-7">
+    <section aria-labelledby="h-hero" className="relative overflow-hidden bg-hero px-5 pb-16 pt-12 sm:px-7 md:pb-24 md:pt-16">
       {/* Nuvenzinhas que passeiam ao fundo; no celular só as que não ficam atrás do título. */}
       {HERO_CLOUDS.map((c, i) => (
         <span key={i} aria-hidden className={`${c.anim} absolute ${c.mobile ? "block" : "hidden md:block"}`} style={c.pos}>
