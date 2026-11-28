@@ -264,6 +264,10 @@
 .cloud-b {
   animation: drift 13s ease-in-out infinite reverse;
 }
+.cloud-c {
+  animation: drift 11s ease-in-out infinite;
+  animation-delay: -4s;
+}
 .rise {
   animation: rise 0.7s ease-out both;
 }
@@ -271,6 +275,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cloud-a,
   .cloud-b,
+  .cloud-c,
   .rise {
     animation: none;
   }

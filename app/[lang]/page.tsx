@@ -34,7 +34,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
 
   return (
     <>
-      <HomeHero cardKeys={cardKeys} hasContent={concepts.length > 0} examCode={cert?.code ?? "SAA-C03"} />
+      <HomeHero hasContent={concepts.length > 0} examCode={cert?.code ?? "SAA-C03"} />
 
       <main className="px-5 pb-16 pt-6 sm:px-7">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-14">

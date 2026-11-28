@@ -116,10 +116,11 @@ export function AppShell({
       {/* Nos flashcards (celular) sobra espaço embaixo para a barra fixa de botões não cobrir o rodapé. */}
       {/* Menina à esquerda e o texto em duas linhas à direita: o bloco fica centralizado e não quebra feio no celular. */}
       <footer className={`flex justify-center border-t-[1.5px] border-line px-6 py-5 ${isCards ? "pb-28 md:pb-5" : ""}`}>
+        {/* Celular: nuvem + texto em duas linhas. Desktop: tudo numa linha só. */}
         <div className="flex items-center gap-3">
           <Mascot mood="love" size={84} />
-          <div className="flex min-w-0 flex-col">
-            <span className="text-sm text-muted">{dict.footer.madeBy}</span>
+          <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-2">
+            <span className="text-sm text-muted md:text-[15px]">{dict.footer.madeBy}</span>
             <a
               href={`https://www.linkedin.com/in/${LINKEDIN}/`}
               target="_blank"

@@ -1,34 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
 import { BookIcon, RetryIcon, TopicIcon } from "@/components/icons";
 import { fmt, href, plural } from "@/lib/i18n";
 import { clearProgress, exportProgress, importProgress, useProgress } from "@/lib/progress";
-import { isDue, today } from "@/lib/srs";
 import { tones } from "@/lib/tones";
 import type { Tone } from "@/types/content";
 
-export function HomeHero({ cardKeys, hasContent, examCode }: { cardKeys: string[]; hasContent: boolean; examCode: string }) {
+/** Nuvenzinhas de fundo do hero: posição, tamanho, transparência e velocidade de cada uma. */
+const HERO_CLOUDS: { pos: React.CSSProperties; w: number; o: number; anim: string; mobile?: boolean }[] = [
+  { pos: { left: "3%", top: 18 }, w: 74, o: 0.9, anim: "cloud-a", mobile: true },
+  { pos: { left: "26%", top: 6 }, w: 46, o: 0.7, anim: "cloud-c" },
+  { pos: { left: "44%", top: 56 }, w: 62, o: 0.75, anim: "cloud-b" },
+  { pos: { right: "4%", top: 10 }, w: 56, o: 0.8, anim: "cloud-c", mobile: true },
+  { pos: { right: "30%", top: 150 }, w: 96, o: 0.55, anim: "cloud-a" },
+  { pos: { left: "14%", top: 175 }, w: 58, o: 0.55, anim: "cloud-b" },
+  { pos: { left: "58%", top: 200 }, w: 40, o: 0.6, anim: "cloud-c", mobile: true },
+  { pos: { right: "2%", top: 215 }, w: 70, o: 0.65, anim: "cloud-b" },
+];
+
+function CloudShape({ width, opacity }: { width: number; opacity: number }) {
+  return (
+    <svg viewBox="0 0 100 60" width={width} height={width * 0.6} aria-hidden style={{ display: "block", opacity }}>
+      <path d="M25 55C11 55 5 44 12 36 9 24 22 16 33 22 38 8 62 6 70 20 82 16 95 26 92 38 100 42 98 55 86 55Z" fill="var(--bg)" />
+    </svg>
+  );
+}
+
+export function HomeHero({ hasContent, examCode }: { hasContent: boolean; examCode: string }) {
   const { lang, dict } = useDict();
   const progress = useProgress();
-  const due = useMemo(() => {
-    const d = today();
-    return cardKeys.filter((k) => isDue(progress.cards[k], d)).length;
-  }, [cardKeys, progress]);
-
-  let line = dict.home.noCards;
-  if (cardKeys.length > 0) line = due > 0 ? plural(due, dict.home.dueOne, dict.home.dueMany) : dict.home.dueNone;
-  if (!hasContent) line = dict.home.emptyHero;
 
   return (
-    <section aria-labelledby="h-hero" className="relative bg-hero px-5 pb-16 pt-5 sm:px-7 md:pb-24 md:pt-7">
-      {/* Nuvenzinhas decorativas: só em telas maiores, para não passar por cima do texto no celular. */}
-      <span aria-hidden className="cloud-a absolute left-[8%] top-9 hidden h-[22px] w-[70px] rounded-full bg-bg opacity-70 md:block" />
-      <span aria-hidden className="cloud-b absolute left-[42%] top-[70px] hidden h-[18px] w-[54px] rounded-full bg-bg opacity-55 md:block" />
-      <span aria-hidden className="cloud-b absolute right-[10%] top-[120px] hidden h-[26px] w-[90px] rounded-full bg-bg opacity-70 md:block" />
+    <section aria-labelledby="h-hero" className="relative overflow-hidden bg-hero px-5 pb-16 pt-5 sm:px-7 md:pb-24 md:pt-7">
+      {/* Nuvenzinhas que passeiam ao fundo; no celular só as que não ficam atrás do título. */}
+      {HERO_CLOUDS.map((c, i) => (
+        <span key={i} aria-hidden className={`${c.anim} absolute ${c.mobile ? "block" : "hidden md:block"}`} style={c.pos}>
+          <CloudShape width={c.w} opacity={c.o} />
+        </span>
+      ))}
       {/*
         Grade com 2 colunas:
           celular → [título | nuvem pequena] em cima; frase e botão ocupam a largura toda embaixo.
@@ -45,7 +58,7 @@ export function HomeHero({ cardKeys, hasContent, examCode }: { cardKeys: string[
           </h1>
         </div>
 
-        <div className="col-start-2 row-start-1 self-end md:row-span-3 md:self-center">
+        <div className="col-start-2 row-start-1 self-end md:row-span-2 md:self-center">
           <span className="block md:hidden">
             <Mascot mood={hasContent ? "happy" : "sleepy"} size={165} />
           </span>
@@ -54,10 +67,12 @@ export function HomeHero({ cardKeys, hasContent, examCode }: { cardKeys: string[
           </span>
         </div>
 
-        <p className="rise col-span-2 row-start-2 text-lg leading-relaxed text-muted md:col-span-1 md:self-start">{line}</p>
+        {!hasContent && (
+          <p className="rise col-span-2 row-start-2 text-lg leading-relaxed text-muted md:col-span-1 md:self-start">{dict.home.emptyHero}</p>
+        )}
 
         {hasContent && (
-          <div className="rise col-span-2 row-start-3 flex flex-col gap-3 md:col-span-1 md:mt-2 md:flex-row md:items-center md:gap-5 md:self-start">
+          <div className="rise col-span-2 row-start-2 flex flex-col gap-3 md:col-span-1 md:mt-2 md:flex-row md:items-center md:gap-5 md:self-start">
             <Link
               href={href(lang, "/flashcards/")}
               className="inline-flex h-[52px] w-full items-center justify-center rounded-full bg-cta px-7 font-display text-base font-extrabold text-on-cta no-underline md:w-auto"
