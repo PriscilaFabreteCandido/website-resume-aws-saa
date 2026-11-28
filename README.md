@@ -6,7 +6,7 @@ Next.js (App Router) + TypeScript + Tailwind, exportado como site **100% estáti
 - Conteúdo em MDX, um arquivo por conceito e idioma, organizado em trilhas: **Fundamentos**, **Boas práticas AWS** e **SAA-C03** (com os 4 domínios da prova).
 - Flashcards com cartão que vira em 3D e repetição espaçada (Leitner, 5 caixas).
 - PT-BR / EN por rota (`/pt/...`, `/en/...`). Sem tradução, mostra o idioma disponível com um aviso.
-- Progresso salvo no `localStorage`, com exportar/importar JSON.
+- Progresso salvo no `localStorage`, com a opção "Limpar dados" no menu ⋯.
 
 ## Rodar
 
@@ -116,7 +116,7 @@ Uma pasta nova em `content/` (ou dentro de uma trilha) aparece mesmo sem estar n
 ## Progresso
 
 Fica em `localStorage` (`saa-review:progress:v1`): conceitos revisados, estado de cada card e "de onde parei".
-É só deste navegador; use **Exportar JSON** / **Importar JSON** no fim da Home para levar para outro lugar.
+É só deste navegador. Para recomeçar do zero, use **Limpar dados** no fim do menu ⋯ do header.
 
 ## Deploy: S3 + CloudFront
 

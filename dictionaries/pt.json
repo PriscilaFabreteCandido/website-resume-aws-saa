@@ -66,13 +66,8 @@
   "progress": {
     "title": "Seu progresso",
     "localOnly": "Seu progresso fica salvo só neste navegador.",
-    "export": "Exportar JSON",
-    "import": "Importar JSON",
-    "imported": "Progresso importado.",
-    "importError": "Arquivo inválido: não é um progresso exportado daqui.",
-    "confirmImport": "Substituir o progresso atual pelo do arquivo?",
     "clear": "Limpar dados",
-    "confirmClear": "Apagar todo o progresso deste navegador (conceitos revisados, flashcards e “de onde parei”)? Não dá para desfazer; exporte o JSON antes se quiser guardar.",
+    "confirmClear": "Apagar todo o progresso deste navegador (conceitos revisados, flashcards e “de onde parei”)? Não dá para desfazer.",
     "cleared": "Dados apagados. Tudo começa do zero."
   },
   "track": {
@@ -164,7 +159,12 @@
     "prev": "Card anterior",
     "next": "Próximo card",
     "howWasIt": "Como foi?",
-    "ratings": ["Errei", "Difícil", "Bom", "Fácil"],
+    "ratings": [
+      "Errei",
+      "Difícil",
+      "Bom",
+      "Fácil"
+    ],
     "backIn": "volta {t}",
     "today": "hoje",
     "inOneDay": "em 1 dia",
@@ -172,17 +172,37 @@
     "shortcuts": "← → navegar · Espaço virar · 1–4 responder",
     "sessionProgress": "Progresso da sessão",
     "doneTitle": "Sessão concluída",
-    "tally": ["errei", "difícil", "bom", "fácil"],
+    "tally": [
+      "errei",
+      "difícil",
+      "bom",
+      "fácil"
+    ],
     "reviewWrong": "Rever os que errei",
     "restart": "Recomeçar",
     "backHome": "Voltar ao painel",
     "openConcept": "Abrir o conceito",
     "empty": {
-      "dia": { "title": "Nada para revisar hoje", "text": "Todos os cards estão em dia. Volte amanhã ou estude por domínio." },
-      "errei": { "title": "Nenhum card errado", "text": "Quando você marcar “Errei”, o card fica aqui até você acertar de novo." },
-      "todos": { "title": "Nenhum card com esses filtros", "text": "Troque o tema ou o grupo, ou limpe os filtros." },
-      "filtered": { "title": "Nada neste filtro", "text": "Nenhum card deste modo bate com o tema, grupo ou conceito escolhido." },
-      "none": { "title": "Nenhum flashcard ainda", "text": "Escreva cards no campo flashcards do frontmatter de um conceito e eles aparecem aqui." }
+      "dia": {
+        "title": "Nada para revisar hoje",
+        "text": "Todos os cards estão em dia. Volte amanhã ou estude por domínio."
+      },
+      "errei": {
+        "title": "Nenhum card errado",
+        "text": "Quando você marcar “Errei”, o card fica aqui até você acertar de novo."
+      },
+      "todos": {
+        "title": "Nenhum card com esses filtros",
+        "text": "Troque o tema ou o grupo, ou limpe os filtros."
+      },
+      "filtered": {
+        "title": "Nada neste filtro",
+        "text": "Nenhum card deste modo bate com o tema, grupo ou conceito escolhido."
+      },
+      "none": {
+        "title": "Nenhum flashcard ainda",
+        "text": "Escreva cards no campo flashcards do frontmatter de um conceito e eles aparecem aqui."
+      }
     }
   },
   "footer": {

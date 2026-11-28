@@ -66,13 +66,8 @@
   "progress": {
     "title": "Your progress",
     "localOnly": "Your progress is saved only in this browser.",
-    "export": "Export JSON",
-    "import": "Import JSON",
-    "imported": "Progress imported.",
-    "importError": "Invalid file: this is not progress exported from here.",
-    "confirmImport": "Replace your current progress with the file's?",
     "clear": "Clear data",
-    "confirmClear": "Delete all progress in this browser (reviewed concepts, flashcards and “where I left off”)? This can't be undone; export the JSON first if you want to keep it.",
+    "confirmClear": "Delete all progress in this browser (reviewed concepts, flashcards and “where I left off”)? This can't be undone.",
     "cleared": "Data cleared. Everything starts from scratch."
   },
   "track": {
@@ -164,7 +159,12 @@
     "prev": "Previous card",
     "next": "Next card",
     "howWasIt": "How did it go?",
-    "ratings": ["Missed", "Hard", "Good", "Easy"],
+    "ratings": [
+      "Missed",
+      "Hard",
+      "Good",
+      "Easy"
+    ],
     "backIn": "back {t}",
     "today": "today",
     "inOneDay": "in 1 day",
@@ -172,17 +172,37 @@
     "shortcuts": "← → navigate · Space flip · 1–4 answer",
     "sessionProgress": "Session progress",
     "doneTitle": "Session complete",
-    "tally": ["missed", "hard", "good", "easy"],
+    "tally": [
+      "missed",
+      "hard",
+      "good",
+      "easy"
+    ],
     "reviewWrong": "Review the ones I missed",
     "restart": "Start over",
     "backHome": "Back to dashboard",
     "openConcept": "Open the concept",
     "empty": {
-      "dia": { "title": "Nothing to review today", "text": "Every card is up to date. Come back tomorrow or study by domain." },
-      "errei": { "title": "No missed cards", "text": "When you mark “Missed”, the card stays here until you get it right again." },
-      "todos": { "title": "No cards with these filters", "text": "Change the topic or group, or clear the filters." },
-      "filtered": { "title": "Nothing in this filter", "text": "No card in this mode matches the chosen topic, group or concept." },
-      "none": { "title": "No flashcards yet", "text": "Write cards in the flashcards field of a concept's frontmatter and they show up here." }
+      "dia": {
+        "title": "Nothing to review today",
+        "text": "Every card is up to date. Come back tomorrow or study by domain."
+      },
+      "errei": {
+        "title": "No missed cards",
+        "text": "When you mark “Missed”, the card stays here until you get it right again."
+      },
+      "todos": {
+        "title": "No cards with these filters",
+        "text": "Change the topic or group, or clear the filters."
+      },
+      "filtered": {
+        "title": "Nothing in this filter",
+        "text": "No card in this mode matches the chosen topic, group or concept."
+      },
+      "none": {
+        "title": "No flashcards yet",
+        "text": "Write cards in the flashcards field of a concept's frontmatter and they show up here."
+      }
     }
   },
   "footer": {

@@ -92,26 +92,3 @@ export function clearProgress(): void {
   }
   writeProgress(emptyProgress());
 }
-
-export function exportProgress(): void {
-  const blob = new Blob([JSON.stringify(readProgress(), null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `saa-review-progresso-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
-export async function importProgress(file: File): Promise<boolean> {
-  try {
-    const parsed = parseProgress(JSON.parse(await file.text()));
-    if (!parsed) return false;
-    writeProgress(parsed);
-    return true;
-  } catch {
-    return false;
-  }
-}
