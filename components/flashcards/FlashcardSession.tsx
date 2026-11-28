@@ -61,6 +61,14 @@ function cardThemeKeys(c: Flashcard): string[] {
 
 const isRight = (s: CardState | undefined) => (s?.lastRating ?? -1) >= 2;
 
+/** As duas respostas da tela: Errei (0) e Acertei (2 = "Bom" no Leitner). */
+const ANSWERS: Rating[] = [0, 2];
+
+/** Nome da resposta. Bom/Fácil viram "Acertei"; "Difícil" só aparece em progresso antigo. */
+function answerLabel(t: { ratings: string[]; right: string }, r: Rating): string {
+  return r >= 2 ? t.right : t.ratings[r];
+}
+
 const RATING_STYLES = [
   "border-bad bg-bad-soft text-bad",
   "border-warn bg-warn-soft text-warn",
@@ -727,9 +735,9 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         move(-1);
-      } else if (flipped && ["1", "2", "3", "4"].includes(e.key)) {
+      } else if (flipped && (e.key === "1" || e.key === "2")) {
         e.preventDefault();
-        rate((Number(e.key) - 1) as Rating);
+        rate(e.key === "1" ? 0 : 2);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -745,20 +753,13 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         <h2 id="h-done" className="font-display text-2xl font-extrabold">
           {t.doneTitle}
         </h2>
-        <ul className="flex flex-wrap justify-center gap-5 text-sm text-muted md:hidden">
+        <ul className="flex flex-wrap justify-center gap-5 text-sm text-muted">
           <li>
-            <strong className="font-display text-lg font-extrabold text-ink">{tally[0]}</strong> {t.tally[0]}
+            <strong className="font-display text-lg font-extrabold text-ink">{tally[0]}</strong> {t.ratings[0].toLowerCase()}
           </li>
           <li>
-            <strong className="font-display text-lg font-extrabold text-ink">{tally[2] + tally[3]}</strong> {t.right.toLowerCase()}
+            <strong className="font-display text-lg font-extrabold text-ink">{tally[2]}</strong> {t.right.toLowerCase()}
           </li>
-        </ul>
-        <ul className="hidden flex-wrap justify-center gap-5 text-sm text-muted md:flex">
-          {tally.map((n, i) => (
-            <li key={i}>
-              <strong className="font-display text-lg font-extrabold text-ink">{n}</strong> {t.tally[i]}
-            </li>
-          ))}
         </ul>
         <div className="flex flex-wrap justify-center gap-2.5">
           {tally[0] > 0 && (
@@ -798,36 +799,43 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
 
       {/* Placar da sessão + confirmação da última resposta (lida por leitores de tela). */}
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        {/* Celular: só Errei e Acertei, os dois botões que existem lá. */}
-        <ul aria-label={t.sessionTally} className="flex flex-wrap gap-1.5 md:hidden">
-          {[
-            { label: t.ratings[0], n: tally[0], style: 0 },
-            { label: t.right, n: tally[2] + tally[3], style: 2 },
-          ].map((x) => (
-            <li key={x.label} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${x.n ? RATING_STYLES[x.style] : "border-line text-muted"}`}>
-              {x.label} {x.n}
-            </li>
-          ))}
-        </ul>
-        <ul aria-label={t.sessionTally} className="hidden flex-wrap gap-1.5 md:flex">
-          {t.ratings.map((label, i) => (
-            <li key={label} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tally[i] ? RATING_STYLES[i] : "border-line text-muted"}`}>
-              {label} {tally[i]}
+        <ul aria-label={t.sessionTally} className="flex flex-wrap gap-1.5">
+          {ANSWERS.map((r) => (
+            <li key={r} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tally[r] ? RATING_STYLES[r] : "border-line text-muted"}`}>
+              {answerLabel(t, r)} {tally[r]}
             </li>
           ))}
         </ul>
         <p role="status" aria-live="polite" className="min-h-6">
           {feedback && (
             <span key={feedback.id} className={`rise inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-bold ${RATING_STYLES[feedback.r]}`}>
-              ✓{" "}
-              <span className="md:hidden">{fmt(t.registered, { r: feedback.r >= 2 ? t.right : t.ratings[feedback.r], t: when(feedback.days) })}</span>
-              <span className="hidden md:inline">{fmt(t.registered, { r: t.ratings[feedback.r], t: when(feedback.days) })}</span>
+              ✓ {fmt(t.registered, { r: answerLabel(t, feedback.r), t: when(feedback.days) })}
             </span>
           )}
         </p>
       </div>
 
       {/* No celular o card ocupa a altura que sobra na tela; no desktop fica com 360px. */}
+      <div className="relative">
+      {/* Desktop largo: setas para pular sem responder, fora do card, centralizadas na altura. */}
+      <button
+        type="button"
+        onClick={() => move(-1)}
+        disabled={idx === 0}
+        aria-label={t.prev}
+        className="absolute -left-[68px] top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full border-[1.5px] border-line bg-surface text-ink shadow-[0_6px_16px_rgba(30,58,95,0.10)] transition hover:-translate-x-0.5 hover:bg-sunken disabled:opacity-30 disabled:hover:translate-x-0 disabled:hover:bg-surface lg:grid"
+      >
+        <ChevronLeft />
+      </button>
+      <button
+        type="button"
+        onClick={skip}
+        aria-label={t.skip}
+        title={t.skip}
+        className="absolute -right-[68px] top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full border-[1.5px] border-line bg-surface text-ink shadow-[0_6px_16px_rgba(30,58,95,0.10)] transition hover:translate-x-0.5 hover:bg-sunken lg:grid"
+      >
+        <ChevronRight />
+      </button>
       <button
         ref={cardRef}
         type="button"
@@ -869,6 +877,12 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
           <span className="flip-face flip-back flex flex-col gap-4 overflow-y-auto rounded-[26px] border-2 border-cta bg-surface px-6 py-6 md:px-8 md:py-7">
             <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#c2405a] dark:text-cta">{t.back}</span>
             <span className="font-display text-[clamp(19px,2.6vw,23px)] font-bold leading-snug">{card!.back}</span>
+            {card!.code && (
+              // Quebra as linhas longas em vez de rolar para o lado (no celular, arrastar pula o card).
+              <span className="block whitespace-pre-wrap break-words rounded-2xl bg-code-bg px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-code-ink md:text-[13px]">
+                {card!.code}
+              </span>
+            )}
             {card!.why && (
               <span className="mt-auto block rounded-2xl bg-sunken px-4 py-3.5 text-[15px] leading-relaxed">
                 <strong className="mb-1 block font-display text-xs font-extrabold text-muted">{t.why}</strong>
@@ -878,6 +892,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
           </span>
         </span>
       </button>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
         <span className="md:hidden">{t.swipeHint}</span>
@@ -893,53 +908,35 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         <div className="mx-auto max-w-[760px]">
           {!flipped ? (
             <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => move(-1)} disabled={idx === 0} aria-label={t.prev} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent">
+              <button type="button" onClick={() => move(-1)} disabled={idx === 0} aria-label={t.prev} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent lg:invisible">
                 <ChevronLeft />
               </button>
               <button type="button" onClick={() => setFlipped(true)} className="h-12 max-w-[320px] flex-1 rounded-full bg-cta font-display text-base font-extrabold text-on-cta transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(255,143,160,0.45)] active:translate-y-0 active:scale-[0.98]">
                 {t.show}
               </button>
-              <button type="button" onClick={() => move(1)} disabled={idx >= total - 1} aria-label={t.next} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent">
+              <button type="button" onClick={() => move(1)} disabled={idx >= total - 1} aria-label={t.next} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent lg:invisible">
                 <ChevronRight />
               </button>
             </div>
           ) : (
-            <>
-            {/* Celular: só Errei e Acertei (= Bom). Para não responder, arraste o card. */}
-            <div role="group" aria-label={t.howWasIt} className="grid grid-cols-2 gap-2.5 md:hidden">
-              {([0, 2] as Rating[]).map((r) => (
+            // Só duas respostas: Errei e Acertei (= "Bom" no Leitner). Para não responder, setas ou arrastar o card.
+            <div role="group" aria-label={t.howWasIt} className="grid grid-cols-2 gap-2.5">
+              {ANSWERS.map((r, i) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => rate(r)}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-2 transition active:scale-95 ${RATING_STYLES[r]}`}
+                  title={t.ratingHelp[i]}
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-2 transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(30,58,95,0.14)] active:translate-y-0 active:scale-95 md:min-h-16 ${RATING_STYLES[r]}`}
                 >
-                  <span className="font-display text-base font-extrabold">{r === 0 ? t.ratings[0] : t.right}</span>
+                  <span className="flex items-center gap-2 font-display text-base font-extrabold">
+                    <span className="kbd hidden md:inline">{i + 1}</span>
+                    {answerLabel(t, r)}
+                  </span>
                   <span className="text-xs">{fmt(t.backIn, { t: when(previewDays(progress.cards[card!.key], r)) })}</span>
                 </button>
               ))}
             </div>
-            <div role="group" aria-label={t.howWasIt} className="hidden grid-cols-4 gap-2 md:grid md:gap-2.5">
-              {t.ratings.map((label, i) => {
-                const days = previewDays(progress.cards[card!.key], i as Rating);
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => rate(i as Rating)}
-                    title={t.ratingHelp[i]}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-1 transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(30,58,95,0.14)] active:translate-y-0 active:scale-95 md:min-h-16 md:px-2 ${RATING_STYLES[i]}`}
-                  >
-                    <span className="flex items-center gap-2 font-display text-[14px] font-extrabold md:text-[15px]">
-                      <span className="kbd hidden md:inline">{i + 1}</span>
-                      {label}
-                    </span>
-                    <span className="text-xs">{fmt(t.backIn, { t: when(days) })}</span>
-                  </button>
-                );
-              })}
-            </div>
-            </>
           )}
         </div>
       </div>
@@ -957,7 +954,7 @@ function LastAnswer({ state }: { state: CardState | undefined }) {
   const d = state.due <= today() ? t.today : formatDate(state.due, lang).slice(0, 5);
   return (
     <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${RATING_STYLES[state.lastRating]}`}>
-      {fmt(t.lastAnswer, { r: t.ratings[state.lastRating], d })}
+      {fmt(t.lastAnswer, { r: answerLabel(t, state.lastRating), d })}
     </span>
   );
 }
@@ -975,24 +972,17 @@ function RatingHelp() {
         <span className="flex-1">{t.helpTitle}</span>
         <ChevronRight size={14} className="rotate-90 text-muted transition-transform group-open:-rotate-90" />
       </summary>
-      {/* Celular: só os dois botões que aparecem lá (Errei e Acertei). */}
-      <ul className="flex flex-col gap-2 pb-3 pt-1 md:hidden">
-        {[t.ratings[0], t.right].map((label, i) => (
-          <li key={label} className="flex items-start gap-2.5 leading-relaxed">
-            <span className={`mt-0.5 w-[66px] shrink-0 rounded-full border text-center text-xs font-extrabold ${RATING_STYLES[i * 2]}`}>{label}</span>
-            <span className="text-muted">{t.mobileHelp[i]}</span>
-          </li>
-        ))}
-        <li className="pt-1 text-xs text-muted">{t.mobileHelpNote}</li>
-      </ul>
-      <ul className="hidden flex-col gap-2 pb-3 pt-1 md:flex">
-        {t.ratings.map((label, i) => (
-          <li key={label} className="flex items-start gap-2.5 leading-relaxed">
-            <span className={`mt-0.5 w-[62px] shrink-0 rounded-full border text-center text-xs font-extrabold ${RATING_STYLES[i]}`}>{label}</span>
+      <ul className="flex flex-col gap-2 pb-3 pt-1">
+        {ANSWERS.map((r, i) => (
+          <li key={r} className="flex items-start gap-2.5 leading-relaxed">
+            <span className={`mt-0.5 w-[66px] shrink-0 rounded-full border text-center text-xs font-extrabold ${RATING_STYLES[r]}`}>{answerLabel(t, r)}</span>
             <span className="text-muted">{t.ratingHelp[i]}</span>
           </li>
         ))}
-        <li className="pt-1 text-xs text-muted">{t.helpNote}</li>
+        <li className="pt-1 text-xs text-muted">
+          <span className="md:hidden">{t.helpNoteMobile}</span>
+          <span className="hidden md:inline">{t.helpNote}</span>
+        </li>
       </ul>
     </details>
   );
@@ -1060,7 +1050,6 @@ function StudyStats({
   ];
   const legend = [
     ["bg-ok", s.legendRight],
-    ["bg-warn", s.legendHard],
     ["bg-bad", s.legendWrong],
     ["bg-line", s.legendNew],
   ];
@@ -1102,7 +1091,6 @@ function StudyStats({
             {themes.map((th, i) => {
               const row = stats.per.get(th.value);
               if (!row) return null;
-              const hard = row.answered - row.right - row.wrong;
               const showSection = th.section !== themes[i - 1]?.section;
               return (
                 <Fragment key={th.value}>
@@ -1121,7 +1109,6 @@ function StudyStats({
                       <span className={`truncate text-sm ${th.depth ? "font-semibold" : "font-extrabold"}`}>{th.label}</span>
                       <span className="col-span-2 row-start-2 flex h-2 overflow-hidden rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1">
                         <span className="bg-ok" style={{ width: `${pct(row.right, row.total)}%` }} />
-                        <span className="bg-warn" style={{ width: `${pct(hard, row.total)}%` }} />
                         <span className="bg-bad" style={{ width: `${pct(row.wrong, row.total)}%` }} />
                       </span>
                       <span className="col-start-2 row-start-1 whitespace-nowrap font-mono text-xs text-muted sm:col-start-3">

@@ -1,0 +1,89 @@
+---
+title: "Well-Architected: the 6 pillars"
+domain: well-architected
+order: 1
+tags: [well-architected, best-practices, architecture]
+relatedServices: [menor-privilegio, role-vs-policy, shared responsibility model]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: wa-pilares
+    front: "What are the 6 pillars of the AWS Well-Architected Framework?"
+    back: "Operational excellence, Security, Reliability, Performance efficiency, Cost optimization and Sustainability."
+  - id: wa-dominios
+    front: "Which Well-Architected pillars became SAA-C03 domains?"
+    back: "Security, Reliability, Performance efficiency and Cost optimization."
+    why: "The 4 exam domains follow these 4 pillars; operational excellence and sustainability have no domain of their own."
+  - id: wa-menor-esforco
+    front: "The question asks for the solution with the “least operational overhead”. What kind of service does that usually point to?"
+    back: "A managed or serverless service."
+    why: "Installing and maintaining software on EC2 is the opposite of least operational overhead."
+---
+
+## Definition
+
+<Definicao>
+The AWS Well-Architected Framework is AWS's set of best practices for evaluating and improving cloud architectures. It is organized into six pillars, and each one answers a different question about your system.
+</Definicao>
+
+## Explanation
+
+Each pillar brings design principles and review questions. In the console there is the **AWS Well-Architected Tool**, which walks you through those questions for a workload and produces a list of improvements.
+
+The pillars sometimes pull in opposite directions: more redundancy improves reliability but raises cost. Good architecture means choosing that balance on purpose, based on what the business needs.
+
+<Analogia>
+It is like a home inspection: structure, wiring, security, the electricity bill. Each item has a checklist, and the ideal house is not the one that spends the most on everything, but the one that balances what matters to the people living there.
+</Analogia>
+
+## Why it matters for the exam
+
+Four of the six pillars became the four SAA-C03 domains. When you know which pillar a question is testing, it is easier to discard the options that solve a different problem.
+
+## Comparison
+
+<Comparacao titulo="Well-Architected pillars and the exam domains">
+
+| Pillar                  | Core question                                          | SAA-C03 domain                            |
+| ----------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Operational excellence  | How do we run, monitor and keep improving?             | No domain of its own                      |
+| Security                | How do we protect data, systems and identities?        | 1 · Design Secure Architectures           |
+| Reliability             | How does the system recover from failure and meet demand? | 2 · Design Resilient Architectures     |
+| Performance efficiency  | How do we use the right resources, the right way?      | 3 · Design High-Performing Architectures  |
+| Cost optimization       | How do we deliver the result at the lowest cost?       | 4 · Design Cost-Optimized Architectures   |
+| Sustainability          | How do we reduce the workload's environmental impact?  | No domain of its own                      |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart TB
+  WA([Well-Architected]):::lilas
+  WA --> OE[Operational excellence]:::cinza
+  WA --> SEC[Security]:::destaque
+  WA --> REL[Reliability]:::destaque
+  WA --> PERF[Performance efficiency]:::destaque
+  WA --> COST[Cost optimization]:::destaque
+  WA --> SUS[Sustainability]:::cinza
+```
+
+In pink, the pillars that became exam domains.
+
+## Exam traps
+
+<Atencao>
+“Most available” and “cheapest” rarely appear in the same option. Check what the question prioritizes: “at the lowest cost”, “with the least operational overhead” or “with the highest availability”.
+</Atencao>
+
+<Atencao>
+“Least operational overhead” usually points to a managed or serverless service, not something you install and maintain on EC2.
+</Atencao>
+
+<Dica>
+Underline the adjective in the question. It tells you which pillar breaks the tie between the options.
+</Dica>
+
+## One-line summary
+
+<Resumo>Six pillars, six questions: operate, protect, recover, perform, save and sustain.</Resumo>

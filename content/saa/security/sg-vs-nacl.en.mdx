@@ -1,0 +1,97 @@
+---
+title: "Security Group vs Network ACL"
+topic: VPC
+domain: security
+order: 3
+tags: [vpc, networking, firewall]
+relatedServices: [role-vs-policy, duplex, vpc and subnets]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: sgnacl-estado
+    front: "Security group and NACL: which is stateful and which is stateless?"
+    back: "The security group is stateful. The NACL is stateless."
+    why: "The SG remembers the connection and lets the response out on its own; the NACL needs rules for both directions."
+  - id: sgnacl-bloquear-ip
+    front: "You need to block one specific malicious IP. Security group or NACL?"
+    back: "NACL."
+    why: "Security groups only have Allow rules; only the NACL has Deny."
+  - id: sgnacl-efemeras
+    front: "You allowed inbound traffic on the NACL and the application still doesn't respond. What is usually missing?"
+    back: "The outbound rule for the ephemeral ports (1024–65535)."
+---
+
+## Definition
+
+<Definicao>
+Both are VPC firewalls. The **security group** protects the instance and is stateful. The **network ACL** protects the whole subnet and is stateless.
+</Definicao>
+
+## Explanation
+
+Stateful means the security group remembers connections: if inbound traffic was allowed, the response goes out automatically, with no outbound rule.
+
+The NACL remembers nothing. You must allow both directions, including the ephemeral ports (1024–65535) the responses use to get back to the client.
+
+<Analogia>
+The security group is the building's doorman: recognizes who came in and lets them out. The NACL is the gate of the gated community: checks the list every time, on the way in and on the way out.
+</Analogia>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Security group for">
+
+- Day-to-day control for each application
+- Allowing access with another security group as the source (e.g. only the ALB reaches the EC2 instance)
+
+</Usar>
+<Evitar titulo="NACL for">
+
+- Blocking a specific IP or range, because only the NACL has Deny
+- An extra layer of protection for the whole subnet
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="Security Group vs Network ACL">
+
+|            | Security Group                      | Network ACL                                          |
+| ---------- | ----------------------------------- | ---------------------------------------------------- |
+| Applies to | The instance (network interface)    | The subnet                                           |
+| State      | Stateful                            | Stateless                                            |
+| Rules      | Allow only                          | Allow and Deny                                       |
+| Evaluation | All rules together                  | In number order; the first match wins                |
+| Default    | Denies inbound, allows outbound     | The default NACL allows everything; a new NACL denies everything |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  I((Internet)):::cinza -->|numbered rules, in and out| N
+  subgraph SUB["Subnet"]
+    N[NACL · stateless]:::amarelo --> SG[Security group · stateful]:::azul --> E([EC2]):::menta
+  end
+```
+
+## Exam traps
+
+<Atencao>
+“Block a malicious IP”: the answer is NACL, because security groups have no Deny rule.
+</Atencao>
+
+<Atencao>
+Allowed inbound on the NACL and it still doesn't work? The outbound rule for the ephemeral ports is missing.
+</Atencao>
+
+<Dica>
+Stateful → security group. Stateless → NACL. If the question mentions “numbered rules”, it's a NACL.
+</Dica>
+
+## One-line summary
+
+<Resumo>Security group = instance, stateful, Allow only; NACL = subnet, stateless, Allow and Deny in order.</Resumo>

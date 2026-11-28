@@ -1,0 +1,86 @@
+---
+title: "Simplex, half-duplex and full-duplex"
+domain: redes
+order: 1
+tags: [networking, fundamentals, communication]
+relatedServices: [api-gateway, tcp-vs-udp, sg-vs-nacl]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: duplex-modos
+    front: "What is the difference between half-duplex and full-duplex?"
+    back: "Half-duplex: both directions, but one at a time. Full-duplex: both directions at the same time."
+    why: "In half-duplex the medium is shared and each side waits its turn; in full-duplex there are separate channels for each direction."
+  - id: duplex-websocket
+    front: "The server must push data to the client in real time, without the client asking. REST API with polling or WebSocket?"
+    back: "WebSocket: an API Gateway WebSocket API or AppSync subscriptions."
+    why: "REST follows request → response: the server never speaks first."
+---
+
+## Definition
+
+<Definicao>
+These are the three ways two points can communicate. **Simplex**: data flows in one direction only. **Half-duplex**: data flows both ways, but one at a time. **Full-duplex**: data flows both ways at the same time.
+</Definicao>
+
+## Explanation
+
+The difference is who can “talk” and when. In half-duplex the medium is shared, so each side waits its turn. If both transmit together, there is a collision and the data has to be resent.
+
+In full-duplex there are separate paths for each direction (different wire pairs, fibers or frequency bands). Nobody waits, and effective throughput doubles compared with half-duplex at the same link speed.
+
+<Analogia>
+Simplex is FM radio: you only listen. Half-duplex is a walkie-talkie: you talk, say “over”, and only then the other side answers. Full-duplex is a phone call: both people talk and listen at the same time.
+</Analogia>
+
+## How it shows up on AWS
+
+The exam doesn't ask “what is half-duplex”. The concept shows up disguised in client–server communication scenarios.
+
+A REST API follows request → response: the client asks, the server answers, and the server never speaks first. When the question needs the server to send data to the client without being called (chat, live scores, real-time notifications), the answer tends to be a persistent, bidirectional connection: an **API Gateway WebSocket API** or **AppSync subscriptions**.
+
+## Comparison
+
+<Comparacao titulo="The three modes side by side">
+
+| Mode        | Direction         | Simultaneous?  | Classic example                         | AWS parallel                                          |
+| ----------- | ----------------- | -------------- | --------------------------------------- | ----------------------------------------------------- |
+| Simplex     | One way           | Not applicable | Radio, TV, a sensor sending readings    | One-way flow, like logs going to CloudWatch           |
+| Half-duplex | Two, alternating  | No             | Walkie-talkie, old Ethernet with a hub  | The request/response pattern of a REST API            |
+| Full-duplex | Two               | Yes            | Telephone, Ethernet with a switch       | WebSocket API, TCP connections, Direct Connect ports  |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  subgraph S["Simplex"]
+    A1[A]:::azul -->|one way only| B1[B]:::azul
+  end
+  subgraph H["Half-duplex"]
+    A2[A]:::amarelo -->|send| B2[B]:::amarelo
+    B2 -.->|reply, later| A2
+  end
+  subgraph FD["Full-duplex"]
+    A3[A]:::menta <-->|at the same time| B3[B]:::menta
+  end
+```
+
+## Exam traps
+
+<Atencao>
+HTTP/1.1 runs over TCP, which is full-duplex. But it is used as request → response. If the server needs to “push” data, a REST API with polling is the wrong option.
+</Atencao>
+
+<Atencao>
+Short, frequent polling is not the “most efficient” answer: it adds cost and latency. Look for the option with a persistent connection.
+</Atencao>
+
+<Dica>
+“Real time”, “bidirectional” or “the server sends to the client” in the question point to WebSocket.
+</Dica>
+
+## One-line summary
+
+<Resumo>Simplex = one way; half-duplex = two ways, one at a time; full-duplex = two ways, at the same time.</Resumo>

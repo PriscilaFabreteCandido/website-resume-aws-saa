@@ -11,6 +11,16 @@ flashcards:
   - id: policy-o-que-e
     front: "O que é uma IAM Policy?"
     back: "Um documento JSON que diz quais ações são permitidas ou negadas, em quais recursos e em que condições."
+    code: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [{
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::relatorios/*"
+        }]
+      }
+    why: "Lendo o exemplo: permite (Effect) baixar objetos (Action) do bucket relatorios (Resource). Sem Principal: vale para quem recebe a policy."
   - id: policy-elementos-statement
     front: "Quais elementos formam um statement de policy?"
     back: "Effect, Action e Resource (os principais), mais os opcionais Sid e Condition. Principal só aparece em resource-based policies."

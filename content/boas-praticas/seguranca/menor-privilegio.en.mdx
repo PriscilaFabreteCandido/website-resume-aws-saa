@@ -1,0 +1,99 @@
+---
+title: "Principle of least privilege"
+topic: IAM
+domain: seguranca
+order: 1
+tags: [security, iam, best-practices]
+relatedServices: [role-vs-policy, pilares, sg-vs-nacl]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: lp-definicao
+    front: "What does the principle of least privilege say?"
+    back: "Each identity gets only the permissions it needs to do its job, and nothing more."
+  - id: lp-desempate
+    front: "Two options solve the problem. One grants AdministratorAccess, the other a specific policy. Which does the exam prefer?"
+    back: "The specific policy."
+    why: "Among answers that work, the exam picks the one that grants the least permission."
+---
+
+## Definition
+
+<Definicao>
+Give each person, service or application only the permissions it needs to do its job, and nothing more.
+</Definicao>
+
+## Explanation
+
+Start by denying everything and allow only the actions and resources that are needed. Review often, because permissions tend to pile up over time.
+
+On AWS this becomes concrete practice: policies with specific `Action` and `Resource` (no `*` when you can avoid it), one role per application, temporary credentials instead of long-lived access keys, and MFA for people.
+
+<Analogia>
+The building's cleaner has the key to the common areas, not to the safe. If their key gets copied, the damage stays limited.
+</Analogia>
+
+## AWS tools that help
+
+- **IAM Access Analyzer**: flags resources shared outside your account or organization and generates policies from the activity recorded in CloudTrail.
+- **IAM last accessed information**: shows which services an identity hasn't used in a while, so you can remove those permissions.
+- **Permissions boundary and SCP**: set a ceiling nobody goes past, even with a badly written Allow.
+- **IAM Identity Center**: SSO access for people, with temporary credentials instead of IAM users with fixed passwords.
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Do">
+
+- Policies with specific actions and resources
+- One role per application or job function
+- MFA on the root account and on human users
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- `"Action": "*"` with `"Resource": "*"` in production
+- Using the root account day to day
+- Long-lived access keys in code or on the instance
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="Broad permission vs least privilege">
+
+|                        | Broad permission                        | Least privilege                        |
+| ---------------------- | --------------------------------------- | -------------------------------------- |
+| Example                | `s3:*` on every bucket                  | `s3:GetObject` on one bucket           |
+| If the credential leaks | The attacker can do anything in S3     | The attacker can only read one bucket  |
+| Effort                 | Low at first, high during the incident  | Higher at first, lower in an incident  |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  A[Everything denied]:::cinza -->|grant only what is needed| B([Minimum permissions]):::menta
+  B -->|real usage in CloudTrail| C[Periodic review]:::azul
+  C -->|remove what is unused| B
+```
+
+## Exam traps
+
+<Atencao>
+An option that solves the problem by granting AdministratorAccess “to keep it simple” is wrong, even if it works.
+</Atencao>
+
+<Atencao>
+The root account is not for daily use. Questions about it usually ask for MFA and for locking its credentials away.
+</Atencao>
+
+<Dica>
+Between two answers that work, the exam prefers the one that grants less permission.
+</Dica>
+
+## One-line summary
+
+<Resumo>Only what is needed, only for as long as needed, and reviewed often.</Resumo>

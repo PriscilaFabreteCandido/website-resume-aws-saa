@@ -59,7 +59,10 @@ Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilienc
    `## Comparação` (`<Comparacao titulo="...">` + tabela Markdown), `## Diagrama`, `## Pegadinhas da prova`
    (`<Atencao>` e `<Dica>`), `## Resumo em 1 linha` (`<Resumo>`).
 4. Deixe linha em branco entre a tag do componente e listas/tabelas dentro dela.
-5. Se o usuário pedir tradução completa, crie `<slug>.en.mdx` com o mesmo frontmatter (títulos e textos em inglês).
+5. **Sempre crie também o `<slug>.en.mdx`** (o site em inglês precisa mudar os textos): mesmo frontmatter, mesmos `id`
+   de flashcards, `topic` e `relatedServices` iguais; títulos, textos, tags, cards e diagrama em inglês. Seções em inglês:
+   Definition, Explanation, When to use / When NOT to use, Comparison, Diagram, Exam traps, One-line summary.
+   No `.en.mdx` o diagrama vai num bloco ` ```mermaid ` só.
 
 ### Diagramas (Mermaid)
 
@@ -77,6 +80,8 @@ Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilienc
 - `id` em kebab-case com prefixo do conceito (`s3sec-sse-kms`). **Nunca mude um id** depois de publicado: é a chave do progresso.
 - `front`: uma pergunta curta e direta, muitas vezes como cenário de prova (“Outra conta precisa ler um bucket. O que configurar?”).
 - `back`: a resposta em 1–2 frases. `why` (opcional): o porquê ou a pegadinha.
+- `code` (opcional, bloco YAML `|`): exemplo curto em JSON/CLI mostrado no verso em fonte de código (ex.: uma policy).
+  Linhas curtas (até ~40 caracteres) para caber no celular.
 - Conteúdo tecnicamente correto e atual (números, limites, padrões da AWS). Na dúvida, não invente: deixe de fora.
 - Escreva com suas palavras; não copie perguntas de cursos ou simulados.
 - Strings com aspas ou dois-pontos no YAML vão entre aspas duplas.
@@ -106,8 +111,9 @@ Pegadinhas no formato “Alternativa que faz X está errada” / “Palavra-chav
   “Temas abordados” + “Limpar dados”. Sem exportar/importar JSON. Busca centralizada no desktop; fora da página de flashcards.
 - Menu lateral e painel ⋯ **recolhidos**: só grupos aparecem; clicar mostra os tópicos; clicar no tópico mostra os conceitos.
 - Flashcards no celular: abas curtas (Hoje · Errei · Acertei · Tudo), botão “Filtros” com painel de baixo, botões de
-  resposta fixos no rodapé da tela. No celular só **Errei** e **Acertei** (= Bom) e arrastar o card pula sem responder;
-  no desktop os 4 botões (Errei/Difícil/Bom/Fácil) com atalhos 1–4 — **não mude o desktop**.
+  resposta fixos no rodapé da tela.
+- Só duas respostas, no celular e no desktop: **Errei** (atalho 1) e **Acertei** (atalho 2, = “Bom” no Leitner).
+  Sem Difícil/Fácil. Para pular sem responder: setas ou arrastar o card no celular.
 - Filtro de tema organizado como o menu: trilha › grupo › tópico (`topic`), mais o chip de conceito; sem `<select>` nativo.
 - Painel “Seu desempenho” recolhido no topo dos flashcards; selo da última resposta na frente do card;
   “Como funcionam as respostas?” abaixo do card.

@@ -1,0 +1,119 @@
+---
+title: "IAM: users, groups, policies and best practices"
+topic: IAM
+domain: security
+order: 0
+tags: [iam, identity, best-practices, security]
+relatedServices: [role-vs-policy, iam-roles, menor-privilegio]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: iam-policy-o-que-e
+    front: "What are IAM Policies?"
+    back: "JSON documents that define permissions: what is allowed or denied, on which resources. They are attached to users, groups or roles."
+  - id: iam-policy-statement
+    front: "What is an IAM policy statement made of?"
+    back: "Effect (Allow or Deny), Action and Resource. Optional: Sid, Principal and Condition."
+    why: "Principal appears in resource-based policies (it says who gets access). In a policy attached to a user, the identity itself is already the principal."
+  - id: iam-grupo-aninhado
+    front: "Can an IAM User Group contain other groups?"
+    back: "No. Groups contain only users; there are no groups inside groups."
+    why: "A user can be in several groups at once, but groups don't nest."
+  - id: iam-usuario-sem-grupo
+    front: "Does an IAM User have to belong to a group?"
+    back: "No. It can be in no group, one group or several groups."
+  - id: iam-usuario-credenciais
+    front: "Do IAM Users access AWS with the root account credentials?"
+    back: "No. Each user has their own credentials (a password for the console, access keys for the CLI/SDK)."
+    why: "Sharing root or someone else's credentials breaks traceability and least privilege."
+  - id: iam-root-seguranca
+    front: "How do you make the root account more secure?"
+    back: "Turn on MFA and don't use root day to day. Create users (or SSO) for the work and don't create access keys for root."
+  - id: iam-principio
+    front: "Which principle should you apply to IAM permissions?"
+    back: "Least privilege: grant only the permissions needed for the job."
+  - id: iam-boas-praticas
+    front: "Name some IAM best practices."
+    back: "Don't use root day to day; one user per person; permissions through groups; a strong password policy; MFA; roles for AWS services; access keys only for programmatic access; audit with the Credentials Report and Access Advisor."
+    why: "Never share users or access keys."
+  - id: iam-role-definicao
+    front: "What is the definition of an IAM Role?"
+    back: "An identity with permissions that trusted entities assume (for example, an AWS service like EC2), receiving temporary credentials."
+    why: "This is how an EC2 instance or a Lambda function calls other services without storing access keys."
+  - id: iam-ferramentas-seguranca
+    front: "What are the IAM security tools?"
+    back: "IAM Credentials Report and IAM Access Advisor."
+    why: "Credentials Report: account level, lists the users and the status of their credentials. Access Advisor: user level, shows the service permissions and when each service was last accessed."
+  - id: iam-credentials-report
+    front: "Which tool lists every user in the account and the status of their credentials (password, MFA, access keys)?"
+    back: "IAM Credentials Report."
+  - id: iam-access-advisor
+    front: "Which tool shows the services a user can access and when they last used them?"
+    back: "IAM Access Advisor."
+    why: "It helps you find permissions that are never used and remove them (least privilege)."
+---
+
+## Definition
+
+<Definicao>
+IAM (Identity and Access Management) controls **who** can get into the AWS account and **what** each of them can do. It is a global service: users, groups, roles and policies apply to every region.
+</Definicao>
+
+## Explanation
+
+The building blocks of IAM:
+
+- **User**: a person or application, with its own credentials.
+- **Group**: a set of users. Groups don't contain other groups, and a user can be in several.
+- **Policy**: a JSON document with the permissions. It can be attached to users, groups or roles.
+- **Role**: an identity that trusted services or accounts assume, receiving temporary credentials.
+
+The common way to organize it is to give permissions to groups and put users in the right groups, always with least privilege.
+
+<Analogia>
+The company is the AWS account. Each employee has their badge (user), departments are the groups, and each department's rulebook is the policy: it says which rooms that group can open.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="IAM security tools">
+
+|            | IAM Credentials Report                         | IAM Access Advisor                                 |
+| ---------- | ---------------------------------------------- | -------------------------------------------------- |
+| Level      | Account                                        | User (or group, role)                              |
+| Shows      | Every user and the status of their credentials | Allowed services and when they were last accessed  |
+| Used to    | Audit passwords, MFA and old access keys       | Remove permissions that are never used             |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  P1[Policy · Developers]:::amarelo --> G1[Developers group]:::azul
+  P2[Policy · Operations]:::amarelo --> G2[Operations group]:::azul
+  G1 --> A([Ana]):::menta
+  G1 --> B([Bruno]):::destaque
+  G2 --> B
+  G2 --> C([Carla]):::menta
+```
+
+Bruno is in two groups and gets the permissions of both.
+
+## Exam traps
+
+<Atencao>
+Groups inside groups don't exist. An option that “nests” groups is wrong.
+</Atencao>
+
+<Atencao>
+Users don't access AWS with the root credentials. Each one has their own, and root is locked away with MFA.
+</Atencao>
+
+<Dica>
+“Audit the credentials of the whole account” → Credentials Report. “See which services a user uses” → Access Advisor.
+</Dica>
+
+## One-line summary
+
+<Resumo>Users in groups, permissions in policies, services with roles, root with MFA and least privilege always.</Resumo>

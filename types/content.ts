@@ -35,6 +35,8 @@ export interface FlashcardInput {
   front: string;
   back: string;
   why?: string;
+  /** Exemplo opcional (JSON, CLI…) mostrado no verso, em fonte de código. */
+  code?: string;
 }
 
 /** Frontmatter de um arquivo `content/<trilha>/<grupo>/<slug>.<lang>.mdx`. */

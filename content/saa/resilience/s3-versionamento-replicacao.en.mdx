@@ -1,0 +1,116 @@
+---
+title: "S3: durability, versioning and replication"
+topic: S3
+domain: resilience
+order: 10
+tags: [s3, versioning, replication, object-lock]
+relatedServices: [s3-seguranca, s3-classes]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: s3res-durabilidade
+    front: "What is the durability of S3 Standard?"
+    back: "99.999999999% (11 nines), with data stored in at least 3 AZs."
+    why: "The exception is S3 One Zone-IA, which lives in a single AZ."
+  - id: s3res-versionamento
+    front: "What does S3 versioning protect against?"
+    back: "Accidental deletes or overwrites: every write becomes a new version and you can go back to an older one."
+  - id: s3res-delete-marker
+    front: "With versioning on, what happens when you delete an object without giving a version?"
+    back: "S3 creates a delete marker; the older versions are still there and can be restored."
+  - id: s3res-desligar
+    front: "Can you turn off versioning on a bucket?"
+    back: "No. You can only suspend it; existing versions stay stored."
+  - id: s3res-replicacao-requisito
+    front: "What is required to set up S3 replication?"
+    back: "Versioning enabled on both the source and the destination bucket."
+  - id: s3res-crr-srr
+    front: "What is the difference between CRR and SRR?"
+    back: "CRR replicates to another region (DR, latency, compliance). SRR replicates in the same region (log aggregation, copies across accounts)."
+  - id: s3res-objetos-antigos
+    front: "I turned on replication. Are the objects already in the bucket copied?"
+    back: "No. Only new objects. For existing ones, use S3 Batch Replication."
+  - id: s3res-rtc
+    front: "How do you guarantee replication happens within 15 minutes?"
+    back: "With S3 Replication Time Control (RTC)."
+  - id: s3res-object-lock
+    front: "Files can't be deleted or changed for 7 years, not even by root. What do you use?"
+    back: "S3 Object Lock in Compliance mode."
+    why: "In Governance mode, users with a special permission can still delete; in Compliance, nobody can."
+  - id: s3res-legal-hold
+    front: "What is a legal hold in S3 Object Lock?"
+    back: "A lock with no end date: the object stays protected until someone removes the legal hold."
+  - id: s3res-mfa-delete
+    front: "What does MFA Delete require?"
+    back: "An MFA code to delete object versions or suspend versioning. Only root can turn it on."
+---
+
+## Definition
+
+<Definicao>
+S3 stores each object across several Availability Zones, with **11 nines of durability**. To protect yourself from human error and disasters, you add **versioning**, **replication** and, when the law requires it, **Object Lock**.
+</Definicao>
+
+## Explanation
+
+- **Versioning**: every write creates a new version. Deleting without giving a version only adds a *delete marker*; you can undo it. Once on, it can only be suspended.
+- **Replication**: copies new objects to another bucket automatically. Requires versioning on both sides. It can go to another region (CRR) or the same one (SRR).
+- **Object Lock**: a WORM model (write once, read many). In **Compliance** mode, nobody can delete before the deadline, not even root.
+
+<Analogia>
+Versioning is the version history of a Google Doc. Replication is an automatic copy of the document in another city. Object Lock is notarizing it: nobody changes it until the agreed date.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="Replication: CRR vs SRR">
+
+|                  | CRR (Cross-Region)                       | SRR (Same-Region)                          |
+| ---------------- | ---------------------------------------- | ------------------------------------------ |
+| Destination      | Another region                           | Same region                                |
+| What it's for    | DR, lower latency, geographic compliance | Log aggregation, copy to another account, testing |
+| Requirement      | Versioning on both buckets               | Versioning on both buckets                 |
+| Existing objects | No; use Batch Replication                | No; use Batch Replication                  |
+
+</Comparacao>
+
+<Comparacao titulo="Object Lock: modes">
+
+|                                  | Governance                                     | Compliance                          |
+| -------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Who can delete before the deadline | Whoever has the special bypass permission    | Nobody, not even root               |
+| Typical use                      | Protect against mistakes, with an emergency exit | Legal or regulatory requirement   |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  subgraph R1["us-east-1"]
+    A[(Source bucket · versioned)]:::azul
+  end
+  subgraph R2["sa-east-1"]
+    B[(Destination bucket · versioned)]:::menta
+  end
+  A -->|CRR · new objects only| B
+  A -.->|existing objects: Batch Replication| B
+```
+
+## Exam traps
+
+<Atencao>
+Replication doesn't copy what was already in the bucket. “Replicate existing objects” → S3 Batch Replication.
+</Atencao>
+
+<Atencao>
+“Nobody can delete, not even the administrator” → Object Lock in Compliance mode, not Governance.
+</Atencao>
+
+<Dica>
+“Recover from accidental deletion” → versioning. “Copy in another region” → CRR (with versioning on both sides).
+</Dica>
+
+## One-line summary
+
+<Resumo>Versioning goes back in time, replication copies far away, Object Lock locks; replication requires versioning.</Resumo>

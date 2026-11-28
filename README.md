@@ -92,23 +92,26 @@ flashcards:
     front: "Como mandar a mesma mensagem para várias filas?"
     back: "SNS com várias filas SQS inscritas (fan-out)."
     why: "SNS é pub/sub; SQS sozinho entrega cada mensagem para um consumidor."   # opcional
+    code: |                     # opcional: exemplo curto (JSON, CLI) no verso, em fonte de código
+      aws sns subscribe --protocol sqs ...
 ```
 
-- **Modos** (`/pt/flashcards/`): revisão do dia (vencidos + novos), os que errei, os que acertei (última resposta Bom ou Fácil) e estudar tudo.
-- **Respostas**: Errei → volta hoje e vai para "Os que errei"; Difícil → volta amanhã; Bom → sobe uma caixa (2, 4, 8, 16 dias); Fácil → sobe duas.
-  No celular há só **Errei** e **Acertei** (= Bom); arrastar o card para o lado pula sem responder. A frente do card mostra a última resposta salva.
+Cada conceito tem também o `<slug>.en.mdx`, com os **mesmos `id`** de cards (o progresso vale nos dois idiomas).
+
+- **Modos** (`/pt/flashcards/`): revisão do dia (vencidos + novos), os que errei, os que acertei e estudar tudo.
+- **Respostas**: só **Errei** (volta hoje e vai para "Os que errei") e **Acertei** (sobe uma caixa: 2, 4, 8, 16 dias; vai para "Os que acertei").
+  Para pular sem responder: as setas ao lado do card (desktop) ou arrastar o card para o lado (celular). A frente do card mostra a última resposta salva.
 - **Seu desempenho**: painel no topo com respondidos, % de acerto, dominados (intervalo ≥ 4 dias), para hoje e uma barra por tema.
 - **Filtros** (valem em qualquer modo e se combinam):
   - **Tema**: organizado como o menu "Temas abordados": trilha › grupo › tópico (o `topic` do conceito: IAM, S3, VPC…).
     O seletor tem busca e mostra quantos cards cada opção tem no modo atual.
   - **Conceito**: aparece quando você vem do botão "Estudar agora" de um conceito.
   - A URL guarda tudo: `/pt/flashcards/?modo=dia&grupo=saa/security&topico=IAM`.
-- **Atalhos**: clique, Espaço ou Enter vira; ← → navegam; 1–4 respondem.
+- **Atalhos**: clique, Espaço ou Enter vira; ← → pulam; 1 = errei, 2 = acertei.
 - **Repetição espaçada (Leitner, 5 caixas; intervalos 1, 2, 4, 8, 16 dias)**:
   - Errei → volta para a caixa 1 e vence hoje
-  - Difícil → mesma caixa, volta amanhã
-  - Bom → sobe 1 caixa
-  - Fácil → sobe 2 caixas
+  - Acertei → sobe 1 caixa
+  - (Progresso antigo com Difícil/Fácil continua valendo.)
 
 ## Trilhas e grupos
 

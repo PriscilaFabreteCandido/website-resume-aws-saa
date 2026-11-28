@@ -87,6 +87,8 @@
   --color-lilac-soft: var(--lilac-soft);
   --color-yellow-soft: var(--yellow-soft);
   --color-hero: var(--hero);
+  --color-code-bg: var(--code-bg);
+  --color-code-ink: var(--code-ink);
   --font-sans: var(--font-nunito-sans), system-ui, sans-serif;
   --font-display: var(--font-nunito), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;

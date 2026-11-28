@@ -136,7 +136,7 @@
     "modeHints": {
       "dia": "Cards due today and new cards",
       "errei": "Cards whose last answer was “Missed”",
-      "acertei": "Cards whose last answer was “Good” or “Easy”",
+      "acertei": "Cards whose last answer was “Got it”",
       "todos": "Every card, due or not"
     },
     "modesShort": {
@@ -173,15 +173,9 @@
     "today": "today",
     "inOneDay": "in 1 day",
     "inDays": "in {n} days",
-    "shortcuts": "← → navigate · Space flip · 1–4 answer",
+    "shortcuts": "← → navigate · Space flip · 1 missed · 2 got it",
     "sessionProgress": "Session progress",
     "doneTitle": "Session complete",
-    "tally": [
-      "missed",
-      "hard",
-      "good",
-      "easy"
-    ],
     "reviewWrong": "Review the ones I missed",
     "restart": "Start over",
     "backHome": "Back to dashboard",
@@ -197,7 +191,7 @@
       },
       "acertei": {
         "title": "No right answers yet",
-        "text": "When you mark “Good” or “Easy”, the card shows up here so you can review what you already know."
+        "text": "When you mark “Got it”, the card shows up here so you can review what you already know."
       },
       "todos": {
         "title": "No cards with these filters",
@@ -219,16 +213,9 @@
     "helpTitle": "How do the answers work?",
     "ratingHelp": [
       "The card comes back today, starts over and goes to “Cards I missed”.",
-      "You remembered with effort: back tomorrow, no progress.",
-      "You remembered well: moves up one step and the interval grows (2, 4, 8, 16 days).",
-      "It was easy: skips a step and takes longer to come back."
+      "Moves up one step and the interval grows (2, 4, 8, 16 days); goes to “Cards I got right”."
     ],
-    "mobileHelp": [
-      "The card comes back today and goes to “Cards I missed”.",
-      "Moves up one step and comes back in a few days; goes to “Cards I got right”."
-    ],
-    "helpNote": "Everything is saved in this browser. “Good” and “Easy” count as right and the card goes to “Cards I got right”.",
-    "mobileHelpNote": "Everything is saved in this browser. Don't want to answer? Swipe the card aside.",
+    "helpNote": "Everything is saved in this browser. Don't want to answer? Use the arrows to skip.",
     "right": "Got it",
     "swipeHint": "Swipe sideways to skip",
     "stats": {
@@ -243,12 +230,13 @@
       "byTheme": "By topic",
       "hint": "Tap a topic to study only it.",
       "legendRight": "right",
-      "legendHard": "hard",
       "legendWrong": "missed",
       "legendNew": "not answered",
       "rowLabel": "{a} of {n} answered, {p}% right"
     },
-    "tapHint": "Tap to flip"
+    "tapHint": "Tap to flip",
+    "helpNoteMobile": "Everything is saved in this browser. Don't want to answer? Swipe the card aside.",
+    "skip": "Skip without answering"
   },
   "footer": {
     "madeBy": "Made with care by"

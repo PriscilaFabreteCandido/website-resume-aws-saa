@@ -1,0 +1,113 @@
+---
+title: "S3: storage classes and lifecycle"
+topic: S3
+domain: cost
+order: 10
+tags: [s3, glacier, lifecycle, cost]
+relatedServices: [s3-versionamento-replicacao, s3-seguranca, pilares]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: s3cost-intelligent
+    front: "The data access pattern is unknown or changes. Which S3 class should you use?"
+    back: "S3 Intelligent-Tiering: it moves objects between tiers on its own, with no retrieval fee."
+    why: "It charges a small monthly monitoring fee per object."
+  - id: s3cost-standard-ia
+    front: "Data is rarely accessed but must come back in milliseconds. Which class?"
+    back: "S3 Standard-IA (or Glacier Instant Retrieval if access is even rarer)."
+  - id: s3cost-one-zone
+    front: "When should you use S3 One Zone-IA?"
+    back: "For rarely accessed data that can be recreated, because it lives in a single AZ."
+  - id: s3cost-minimos
+    front: "What is the minimum storage duration charged for Standard-IA, Glacier Instant/Flexible and Deep Archive?"
+    back: "30 days (Standard-IA and One Zone-IA), 90 days (Glacier Instant and Flexible), 180 days (Deep Archive)."
+    why: "Deleting earlier doesn't save money: you pay the minimum anyway."
+  - id: s3cost-flexible-tempos
+    front: "What are the retrieval times of Glacier Flexible Retrieval?"
+    back: "Expedited: 1–5 min. Standard: 3–5 h. Bulk: 5–12 h."
+  - id: s3cost-deep-archive
+    front: "What is the cheapest S3 class and how long does retrieval take?"
+    back: "Glacier Deep Archive: up to 12 h (Standard) or up to 48 h (Bulk)."
+  - id: s3cost-glacier-instant
+    front: "Files accessed a few times per quarter, but they must open right away. Which class?"
+    back: "S3 Glacier Instant Retrieval."
+  - id: s3cost-lifecycle
+    front: "How do you move objects to cheaper classes over time, without code?"
+    back: "With lifecycle rules: transition and expiration actions."
+  - id: s3cost-lifecycle-30
+    front: "Can a lifecycle rule move an object to Standard-IA after 5 days?"
+    back: "No. Transitions to Standard-IA or One Zone-IA can only happen after 30 days."
+  - id: s3cost-multipart
+    front: "Multipart uploads that never finished take up space. How do you clean them up automatically?"
+    back: "A lifecycle rule that aborts incomplete multipart uploads after X days."
+  - id: s3cost-analysis
+    front: "How do you find out when it's worth moving objects to Standard-IA?"
+    back: "With S3 Storage Class Analysis, which watches the access pattern and suggests the ideal age."
+---
+
+## Definition
+
+<Definicao>
+Every S3 object lives in a **storage class**. The cheaper the class, the more expensive (or slower) retrieval is and the longer the minimum billed duration. **Lifecycle rules** move and delete objects on their own as time goes by.
+</Definicao>
+
+## Explanation
+
+The choice depends on two questions: **how often** you access the data and **how fast** you need it back.
+
+- Accessed all the time → **Standard**.
+- Unknown or changes a lot → **Intelligent-Tiering**.
+- Rarely accessed, but needed right away → **Standard-IA** or **Glacier Instant Retrieval**.
+- Archive → **Glacier Flexible Retrieval** or **Deep Archive**.
+
+<Analogia>
+It's like storing things at home: what you use every day stays on the desk (Standard), what you use sometimes goes in the closet (IA), and what you almost never use goes to the building's storage room, which takes a while to fetch (Glacier).
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="S3 storage classes">
+
+| Class                        | Access                   | Retrieval          | Minimum billed | AZs |
+| ---------------------------- | ------------------------ | ------------------ | -------------- | --- |
+| Standard                     | Frequent                 | Milliseconds       | —              | ≥3  |
+| Intelligent-Tiering          | Unknown or changing      | Milliseconds*      | —              | ≥3  |
+| Standard-IA                  | Infrequent               | Milliseconds       | 30 days        | ≥3  |
+| One Zone-IA                  | Infrequent, recreatable  | Milliseconds       | 30 days        | 1   |
+| Glacier Instant Retrieval    | Very rare                | Milliseconds       | 90 days        | ≥3  |
+| Glacier Flexible Retrieval   | Archive                  | 1 min to 12 h      | 90 days        | ≥3  |
+| Glacier Deep Archive         | Long-term archive        | 12 to 48 h         | 180 days       | ≥3  |
+
+</Comparacao>
+
+\* In Intelligent-Tiering's optional archive tiers, retrieval takes minutes or hours.
+
+## Diagram
+
+```mermaid
+flowchart LR
+  S([Standard]):::azul -->|30 days| IA[Standard-IA]:::lilas
+  IA -->|90 days| GF[Glacier Flexible]:::amarelo
+  GF -->|365 days| DA[Deep Archive]:::cinza
+  DA -->|7 years| X([Expires and deletes]):::coral
+```
+
+An example lifecycle rule: the object gets cheaper as it ages and is deleted at the end.
+
+## Exam traps
+
+<Atencao>
+Cheap class, minimum duration: deleting a Glacier Deep Archive object after 10 days still charges 180 days.
+</Atencao>
+
+<Atencao>
+“Need the file within minutes” is not Deep Archive. “In milliseconds, rare access” → Standard-IA or Glacier Instant Retrieval.
+</Atencao>
+
+<Dica>
+“Unknown access pattern” → Intelligent-Tiering. “Data that can be recreated” → One Zone-IA.
+</Dica>
+
+## One-line summary
+
+<Resumo>The colder the data, the cheaper the class and the slower the way back; lifecycle moves and deletes on its own.</Resumo>

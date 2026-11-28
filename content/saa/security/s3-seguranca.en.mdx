@@ -1,0 +1,114 @@
+---
+title: "S3: access and encryption"
+topic: S3
+domain: security
+order: 10
+tags: [s3, encryption, kms, bucket-policy]
+relatedServices: [iam-policy, role-vs-policy, s3-versionamento-replicacao]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: s3sec-padrao-privado
+    front: "Is a new S3 bucket public or private by default?"
+    back: "Private. New buckets come with Block Public Access on and ACLs disabled."
+  - id: s3sec-quem-controla
+    front: "Which mechanisms control access to an S3 bucket?"
+    back: "IAM policies (identity), the bucket policy (on the resource), Block Public Access and, as legacy, ACLs."
+    why: "Since 2023 the default is Object Ownership = Bucket owner enforced, which turns ACLs off."
+  - id: s3sec-cross-account
+    front: "Another AWS account needs to read one of your buckets. What do you configure on the bucket?"
+    back: "A bucket policy with the other account in the Principal."
+  - id: s3sec-block-public
+    front: "What does S3 Block Public Access do?"
+    back: "It stops bucket policies or ACLs from making the bucket or its objects public, even if someone tries."
+    why: "It can be turned on per bucket or for the whole account, and it overrides the other policies."
+  - id: s3sec-sse-s3
+    front: "What is SSE-S3?"
+    back: "Server-side encryption with keys managed by S3 itself (AES-256). It's the default for every new object."
+  - id: s3sec-sse-kms
+    front: "When should you use SSE-KMS instead of SSE-S3?"
+    back: "When you need to control who uses the key and audit its use in CloudTrail."
+    why: "Every read and write calls KMS, so it counts against the KMS request quotas."
+  - id: s3sec-sse-c
+    front: "What is SSE-C?"
+    back: "You send the key with every request; S3 encrypts and doesn't store the key. HTTPS is required."
+  - id: s3sec-client-side
+    front: "Data must never reach AWS unencrypted. Which option do you use?"
+    back: "Client-side encryption: the file leaves the application already encrypted."
+  - id: s3sec-https
+    front: "How do you force every access to the bucket to use HTTPS?"
+    back: "A bucket policy with a Deny when aws:SecureTransport is false."
+  - id: s3sec-presigned
+    front: "How do you give temporary access to a private object without changing policies?"
+    back: "With a presigned URL, which expires."
+    why: "It uses the permissions of whoever created the URL; with IAM user credentials it lasts at most 7 days."
+  - id: s3sec-vpc-endpoint
+    front: "An EC2 instance in a private subnet must reach S3 without going over the internet. What do you use?"
+    back: "A gateway VPC endpoint for S3."
+    why: "It's free and the traffic stays on the AWS network; you can restrict the bucket to that endpoint with aws:SourceVpce."
+---
+
+## Definition
+
+<Definicao>
+In S3, **everything starts private**. Who can access it is decided by IAM policies, bucket policies and Block Public Access. Objects are **always encrypted** at rest; what changes is who takes care of the key.
+</Definicao>
+
+## Explanation
+
+Access works in layers:
+
+- **IAM policy**: what a user or role in your account can do in S3.
+- **Bucket policy**: lives on the bucket and says who can access it, including other accounts (it has a `Principal`).
+- **Block Public Access**: a lock on top of everything that stops the bucket from being made public by mistake. It comes on for new buckets.
+- **ACLs**: the old model, off by default since 2023.
+
+For temporary access to a private file, without touching policies, use a **presigned URL**.
+
+<Analogia>
+The bucket is a vault. The IAM policy is the staff badge, the bucket policy is the guest list at the front desk, Block Public Access is the door that never opens to the street, and the presigned URL is a ticket with an expiry time.
+</Analogia>
+
+## Encryption
+
+<Comparacao titulo="S3 encryption types">
+
+| Type         | Who handles the key                      | When to choose                                                |
+| ------------ | ---------------------------------------- | ------------------------------------------------------------- |
+| SSE-S3       | S3 (AES-256)                             | The default; nothing to configure.                            |
+| SSE-KMS      | KMS (AWS managed key or your own)        | Control who uses the key and audit it in CloudTrail.          |
+| DSSE-KMS     | KMS, with two layers of encryption       | Compliance requirement for dual-layer encryption.             |
+| SSE-C        | You, sending the key with every call     | You must keep the key outside AWS. HTTPS only.                |
+| Client-side  | You, before uploading                    | The data can't reach AWS in the clear.                        |
+
+</Comparacao>
+
+In transit, use HTTPS. To enforce it, the bucket policy denies when `aws:SecureTransport` is `false`.
+
+## Diagram
+
+```mermaid
+flowchart LR
+  U([Account user]):::azul -->|IAM policy| B[(Private bucket)]:::menta
+  X([Another account]):::lilas -->|bucket policy with Principal| B
+  L([Presigned URL]):::amarelo -->|temporary access| B
+  P((Internet)):::cinza -.->|blocked by Block Public Access| B
+```
+
+## Exam traps
+
+<Atencao>
+“Audit who used the encryption key” → SSE-KMS. SSE-S3 doesn't give you that control.
+</Atencao>
+
+<Atencao>
+“Share a file for a limited time” → presigned URL. Making the object public is the wrong option.
+</Atencao>
+
+<Dica>
+“Without going over the internet” + S3 → gateway VPC endpoint. “Another account” → bucket policy with a `Principal`.
+</Dica>
+
+## One-line summary
+
+<Resumo>Private by default; IAM and bucket policies allow, Block Public Access locks, and the key goes from SSE-S3 to client-side.</Resumo>

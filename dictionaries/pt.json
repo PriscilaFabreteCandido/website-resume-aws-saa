@@ -136,7 +136,7 @@
     "modeHints": {
       "dia": "Cards vencidos até hoje e cards novos",
       "errei": "Cards cuja última resposta foi “Errei”",
-      "acertei": "Cards cuja última resposta foi “Bom” ou “Fácil”",
+      "acertei": "Cards cuja última resposta foi “Acertei”",
       "todos": "Todos os cards, vencidos ou não"
     },
     "modesShort": {
@@ -173,15 +173,9 @@
     "today": "hoje",
     "inOneDay": "em 1 dia",
     "inDays": "em {n} dias",
-    "shortcuts": "← → navegar · Espaço virar · 1–4 responder",
+    "shortcuts": "← → navegar · Espaço virar · 1 errei · 2 acertei",
     "sessionProgress": "Progresso da sessão",
     "doneTitle": "Sessão concluída",
-    "tally": [
-      "errei",
-      "difícil",
-      "bom",
-      "fácil"
-    ],
     "reviewWrong": "Rever os que errei",
     "restart": "Recomeçar",
     "backHome": "Voltar ao painel",
@@ -197,7 +191,7 @@
       },
       "acertei": {
         "title": "Nenhum acerto ainda",
-        "text": "Quando você marcar “Bom” ou “Fácil”, o card aparece aqui para você revisar o que já sabe."
+        "text": "Quando você marcar “Acertei”, o card aparece aqui para você revisar o que já sabe."
       },
       "todos": {
         "title": "Nenhum card com esses filtros",
@@ -219,16 +213,9 @@
     "helpTitle": "Como funcionam as respostas?",
     "ratingHelp": [
       "O card volta hoje mesmo, recomeça do início e entra em “Os que errei”.",
-      "Lembrou com esforço: volta amanhã, sem avançar.",
-      "Lembrou bem: avança uma etapa e o intervalo cresce (2, 4, 8, 16 dias).",
-      "Foi tranquilo: pula uma etapa e demora mais para voltar."
+      "Avança uma etapa e o intervalo cresce (2, 4, 8, 16 dias); entra em “Os que acertei”."
     ],
-    "mobileHelp": [
-      "O card volta hoje mesmo e entra em “Os que errei”.",
-      "Avança uma etapa e volta em alguns dias; entra em “Os que acertei”."
-    ],
-    "helpNote": "Tudo fica salvo neste navegador. “Bom” e “Fácil” contam como acerto e o card vai para “Os que acertei”.",
-    "mobileHelpNote": "Tudo fica salvo neste navegador. Não quer responder? Arraste o card para o lado.",
+    "helpNote": "Tudo fica salvo neste navegador. Não quer responder? Use as setas para pular.",
     "right": "Acertei",
     "swipeHint": "Arraste para o lado para pular",
     "stats": {
@@ -243,12 +230,13 @@
       "byTheme": "Por tema",
       "hint": "Toque num tema para estudar só ele.",
       "legendRight": "acertei",
-      "legendHard": "difícil",
       "legendWrong": "errei",
       "legendNew": "não respondido",
       "rowLabel": "{a} de {n} respondidos, {p}% de acerto"
     },
-    "tapHint": "Toque para virar"
+    "tapHint": "Toque para virar",
+    "helpNoteMobile": "Tudo fica salvo neste navegador. Não quer responder? Arraste o card para o lado.",
+    "skip": "Pular sem responder"
   },
   "footer": {
     "madeBy": "Feito com carinho por"

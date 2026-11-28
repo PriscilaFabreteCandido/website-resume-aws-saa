@@ -152,6 +152,7 @@ function parseFile(file: string): ParsedFile {
             front: String(c.front),
             back: String(c.back),
             why: c.why ? String(c.why) : undefined,
+            code: c.code ? String(c.code).replace(/\s+$/, "") : undefined,
           }))
       : [],
   };
