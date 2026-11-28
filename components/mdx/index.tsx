@@ -3,12 +3,15 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
 import { Mermaid } from "@/components/mdx/Mermaid";
 import type { Dictionary } from "@/lib/i18n";
+import type { Locale } from "@/types/content";
 
 /**
  * Componentes disponíveis dentro dos arquivos .mdx:
  *   <Definicao>, <Analogia>, <Atencao>, <Dica>, <Comparacao titulo="...">,
  *   <QuandoUsar> com <Usar> e <Evitar>, <Resumo>
- * e blocos de código ```mermaid viram diagramas.
+ * e blocos de código ```mermaid viram diagramas. Com ```mermaid-pt e ```mermaid-en
+ * cada bloco só aparece no idioma da página (o diagrama troca de idioma mesmo
+ * quando o texto do conceito ainda não tem tradução).
  */
 
 function Label({ children, className }: { children: ReactNode; className: string }) {
@@ -23,7 +26,7 @@ function Bubble({ children, className }: { children: ReactNode; className: strin
   );
 }
 
-export function getMdxComponents(dict: Dictionary): MDXComponents {
+export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents {
   const t = dict.mdx;
 
   return {
@@ -108,7 +111,9 @@ export function getMdxComponents(dict: Dictionary): MDXComponents {
     pre: ({ children, ...rest }: { children?: ReactNode }) => {
       if (isValidElement(children)) {
         const code = children as ReactElement<{ className?: string; children?: ReactNode }>;
-        if (code.props.className?.includes("language-mermaid")) {
+        const m = /language-mermaid(?:-(pt|en))?\b/.exec(code.props.className ?? "");
+        if (m) {
+          if (m[1] && m[1] !== lang) return null; // diagrama do outro idioma
           return <Mermaid chart={String(code.props.children ?? "").trim()} loading={t.diagramLoading} error={t.diagramError} />;
         }
       }

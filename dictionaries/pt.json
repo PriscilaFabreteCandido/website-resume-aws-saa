@@ -18,7 +18,8 @@
     "topics": "Temas abordados",
     "close": "Fechar",
     "flashcardsDue": "Flashcards: {n} para revisar hoje",
-    "switchLang": "Mudar o idioma para English"
+    "switchLang": "Mudar o idioma para English",
+    "seeGroup": "Ver a página do grupo"
   },
   "search": {
     "title": "Buscar conceitos",

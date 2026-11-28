@@ -94,10 +94,16 @@ Uma identity-based policy que permite ler objetos de um bucket:
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  U[Serviço ou usuário] -->|trust policy| R((IAM Role))
-  R -->|permission policy| S[(Bucket S3)]
+  U[Serviço ou usuário]:::azul -->|trust policy| R([IAM Role]):::destaque
+  R -->|permission policy| S[(Bucket S3)]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  U[Service or user]:::azul -->|trust policy| R([IAM Role]):::destaque
+  R -->|permission policy| S[(S3 bucket)]:::menta
 ```
 
 ## Pegadinhas da prova

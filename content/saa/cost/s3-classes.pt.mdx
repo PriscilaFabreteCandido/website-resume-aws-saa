@@ -1,0 +1,121 @@
+---
+title: "S3: classes de armazenamento e ciclo de vida"
+topic: S3
+domain: cost
+order: 10
+tags: [s3, glacier, lifecycle, custo]
+relatedServices: [s3-versionamento-replicacao, s3-seguranca, pilares]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: s3cost-intelligent
+    front: "O padrão de acesso aos dados é desconhecido ou muda. Qual classe do S3 usar?"
+    back: "S3 Intelligent-Tiering: move os objetos entre camadas sozinho, sem taxa de recuperação."
+    why: "Cobra uma pequena taxa mensal de monitoramento por objeto."
+  - id: s3cost-standard-ia
+    front: "Dados acessados raramente, mas que precisam voltar em milissegundos. Qual classe?"
+    back: "S3 Standard-IA (ou Glacier Instant Retrieval se o acesso for ainda mais raro)."
+  - id: s3cost-one-zone
+    front: "Quando usar S3 One Zone-IA?"
+    back: "Para dados acessados raramente que podem ser recriados, porque ficam em uma só AZ."
+  - id: s3cost-minimos
+    front: "Qual o tempo mínimo cobrado em Standard-IA, Glacier Instant/Flexible e Deep Archive?"
+    back: "30 dias (Standard-IA e One Zone-IA), 90 dias (Glacier Instant e Flexible), 180 dias (Deep Archive)."
+    why: "Apagar antes disso não economiza: você paga o mínimo mesmo assim."
+  - id: s3cost-flexible-tempos
+    front: "Quais os tempos de recuperação do Glacier Flexible Retrieval?"
+    back: "Expedited: 1–5 min. Standard: 3–5 h. Bulk: 5–12 h."
+  - id: s3cost-deep-archive
+    front: "Qual a classe mais barata do S3 e quanto demora para recuperar?"
+    back: "Glacier Deep Archive: até 12 h (Standard) ou até 48 h (Bulk)."
+  - id: s3cost-glacier-instant
+    front: "Arquivos acessados poucas vezes por trimestre, mas que precisam abrir na hora. Qual classe?"
+    back: "S3 Glacier Instant Retrieval."
+  - id: s3cost-lifecycle
+    front: "Como mover objetos para classes mais baratas com o tempo, sem código?"
+    back: "Com regras de ciclo de vida (lifecycle rules): ações de transição e de expiração."
+  - id: s3cost-lifecycle-30
+    front: "Uma regra de lifecycle pode mover um objeto para Standard-IA depois de 5 dias?"
+    back: "Não. A transição para Standard-IA ou One Zone-IA só pode acontecer depois de 30 dias."
+  - id: s3cost-multipart
+    front: "Uploads multipart que nunca terminaram ocupam espaço. Como limpar automaticamente?"
+    back: "Regra de lifecycle para abortar uploads multipart incompletos depois de X dias."
+  - id: s3cost-analysis
+    front: "Como descobrir quando vale mover objetos para Standard-IA?"
+    back: "Com S3 Storage Class Analysis, que observa o padrão de acesso e sugere a idade ideal."
+---
+
+## Definição
+
+<Definicao>
+Cada objeto do S3 fica em uma **classe de armazenamento**. Quanto mais barata a classe, mais cara (ou mais lenta) é a recuperação e maior o tempo mínimo cobrado. **Regras de ciclo de vida** movem e apagam objetos sozinhas com o passar do tempo.
+</Definicao>
+
+## Explicação
+
+A escolha depende de duas perguntas: **com que frequência** você acessa o dado e **quão rápido** precisa dele de volta.
+
+- Acessa sempre → **Standard**.
+- Não sabe ou muda muito → **Intelligent-Tiering**.
+- Acessa pouco, mas precisa na hora → **Standard-IA** ou **Glacier Instant Retrieval**.
+- Arquivo morto → **Glacier Flexible Retrieval** ou **Deep Archive**.
+
+<Analogia>
+É como guardar coisas em casa: o que usa todo dia fica na mesa (Standard), o que usa às vezes vai para o armário (IA), e o que quase nunca usa vai para o depósito do condomínio, que demora para buscar (Glacier).
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Classes de armazenamento do S3">
+
+| Classe                       | Acesso                   | Recuperação        | Mínimo cobrado | AZs |
+| ---------------------------- | ------------------------ | ------------------ | -------------- | --- |
+| Standard                     | Frequente                | Milissegundos      | —              | ≥3  |
+| Intelligent-Tiering          | Desconhecido ou variável | Milissegundos*     | —              | ≥3  |
+| Standard-IA                  | Raro                     | Milissegundos      | 30 dias        | ≥3  |
+| One Zone-IA                  | Raro, dado recriável     | Milissegundos      | 30 dias        | 1   |
+| Glacier Instant Retrieval    | Muito raro               | Milissegundos      | 90 dias        | ≥3  |
+| Glacier Flexible Retrieval   | Arquivo                  | 1 min a 12 h       | 90 dias        | ≥3  |
+| Glacier Deep Archive         | Arquivo de longo prazo   | 12 a 48 h          | 180 dias       | ≥3  |
+
+</Comparacao>
+
+\* Nas camadas de arquivo opcionais do Intelligent-Tiering, a recuperação leva minutos ou horas.
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  S([Standard]):::azul -->|30 dias| IA[Standard-IA]:::lilas
+  IA -->|90 dias| GF[Glacier Flexible]:::amarelo
+  GF -->|365 dias| DA[Deep Archive]:::cinza
+  DA -->|7 anos| X([Expira e apaga]):::coral
+```
+
+```mermaid-en
+flowchart LR
+  S([Standard]):::azul -->|30 days| IA[Standard-IA]:::lilas
+  IA -->|90 days| GF[Glacier Flexible]:::amarelo
+  GF -->|365 days| DA[Deep Archive]:::cinza
+  DA -->|7 years| X([Expires and deletes]):::coral
+```
+
+Um exemplo de regra de ciclo de vida: o objeto vai ficando mais barato conforme envelhece e é apagado no fim.
+
+## Pegadinhas da prova
+
+<Atencao>
+Classe barata com tempo mínimo: apagar um objeto do Glacier Deep Archive com 10 dias ainda cobra 180 dias.
+</Atencao>
+
+<Atencao>
+“Precisa do arquivo em minutos” não é Deep Archive. “Em milissegundos, acesso raro” → Standard-IA ou Glacier Instant Retrieval.
+</Atencao>
+
+<Dica>
+“Padrão de acesso desconhecido” → Intelligent-Tiering. “Dado que dá para recriar” → One Zone-IA.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Quanto mais frio o dado, mais barata a classe e mais lenta a volta; lifecycle move e apaga sozinho.</Resumo>

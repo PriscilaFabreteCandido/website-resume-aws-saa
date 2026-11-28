@@ -105,7 +105,7 @@ export function AppShell({
         {showSidebar && (
           <aside className="hidden w-[300px] shrink-0 border-r-[1.5px] border-line lg:block">
             <div className="sticky top-0 max-h-screen overflow-y-auto px-4 py-7">
-              <Sidebar nav={nav} pathname={pathname} />
+              <TopicsTree nav={nav} pathname={pathname} />
             </div>
           </aside>
         )}
@@ -139,72 +139,6 @@ export function AppShell({
 
       <SearchDialog items={search} open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
-  );
-}
-
-/** Árvore trilha → grupo → conceito. Usada no menu lateral e no painel "Temas abordados". */
-function Sidebar({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: string; onNavigate?: () => void }) {
-  const { lang, dict } = useDict();
-  return (
-    <nav aria-label={dict.nav.tracks} onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()} className="flex flex-col gap-6">
-      {nav.map((t) => (
-        <div key={t.slug} className="flex flex-col gap-0.5">
-          <Link
-            href={href(lang, `/${t.slug}/`)}
-            className="mx-3 mb-1.5 flex items-center gap-2 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted no-underline hover:text-ink"
-          >
-            <span aria-hidden className="size-2.5 rounded-full" style={{ background: tones[t.tone].strong }} />
-            {t.name}
-          </Link>
-          {t.groups.map((g) => {
-            const groupPath = href(lang, `/${t.slug}/${g.slug}/`);
-            const groupActive = pathname === groupPath;
-            return (
-              <div key={g.slug} className="flex flex-col gap-0.5">
-                <Link
-                  href={groupPath}
-                  aria-current={groupActive ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-1.5 font-display text-[15px] font-extrabold no-underline ${
-                    groupActive ? "bg-accent-soft text-accent" : "text-ink"
-                  }`}
-                >
-                  <span className="flex-1">{g.name}</span>
-                  <span className="font-sans text-xs font-semibold text-muted">{g.concepts.length}</span>
-                </Link>
-                {/* Conceitos agrupados por tópico: Segurança › IAM › conceitos. */}
-                {g.sections.map((s) => (
-                  <div key={s.topic ?? "__sem-topico"} className={`flex flex-col gap-0.5 ${s.topic ? "ml-3" : ""}`}>
-                    {s.topic && (
-                      <p className="mt-1 flex items-center gap-1.5 px-3 py-1 font-display text-[13px] font-extrabold text-muted">
-                        <span aria-hidden className="size-1.5 rounded-full bg-muted" />
-                        {s.topic}
-                      </p>
-                    )}
-                    {s.concepts.map((c) => {
-                      const p = href(lang, c.path);
-                      const active = pathname === p;
-                      return (
-                        <Link
-                          key={c.key}
-                          href={p}
-                          aria-current={active ? "page" : undefined}
-                          className={`ml-3 rounded-xl px-3 py-2 text-[15px] leading-snug no-underline ${
-                            s.topic ? "border-l-[1.5px] border-line rounded-l-none" : ""
-                          } ${active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"}`}
-                        >
-                          {c.title}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ))}
-                {g.concepts.length === 0 && <p className="mb-1 ml-6 text-sm text-muted">{dict.nav.noConcepts}</p>}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
   );
 }
 
@@ -271,16 +205,23 @@ function TopicsMenu({ nav, pathname, className }: { nav: NavTrack[]; pathname: s
 }
 
 /**
- * Versão compacta da árvore para o painel ⋯: trilha → grupo, com os conceitos
- * recolhidos. Só o grupo da página atual já abre expandido.
+ * Árvore trilha → grupo → tópico → conceito, usada no menu lateral e no painel ⋯.
+ * Tudo começa recolhido: só abre sozinho o caminho até a página atual.
+ * Clicar no grupo mostra os tópicos (IAM, VPC, S3...); clicar no tópico mostra os conceitos.
  */
-function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: string; onNavigate: () => void }) {
+function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: string; onNavigate?: () => void }) {
   const { lang, dict } = useDict();
   const [expanded, setExpanded] = useState<Set<string>>(() => {
     const keys = new Set<string>();
     for (const t of nav)
-      for (const g of t.groups)
-        if (pathname === href(lang, `/${t.slug}/${g.slug}/`) || g.concepts.some((c) => pathname === href(lang, c.path))) keys.add(`${t.slug}/${g.slug}`);
+      for (const g of t.groups) {
+        if (pathname === href(lang, `/${t.slug}/${g.slug}/`)) keys.add(`g:${t.slug}/${g.slug}`);
+        for (const s of g.sections)
+          if (s.concepts.some((c) => pathname === href(lang, c.path))) {
+            keys.add(`g:${t.slug}/${g.slug}`);
+            if (s.topic) keys.add(`t:${t.slug}/${g.slug}/${s.topic}`);
+          }
+      }
     return keys;
   });
 
@@ -293,8 +234,26 @@ function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: 
     });
   }
 
+  const conceptLink = (c: NavTrack["groups"][number]["concepts"][number], indent: string) => {
+    const p = href(lang, c.path);
+    const active = pathname === p;
+    return (
+      <li key={c.key}>
+        <Link
+          href={p}
+          aria-current={active ? "page" : undefined}
+          className={`block rounded-xl py-2 pr-3 text-[15px] leading-snug no-underline ${indent} ${
+            active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"
+          }`}
+        >
+          {c.title}
+        </Link>
+      </li>
+    );
+  };
+
   return (
-    <nav aria-label={dict.nav.tracks} onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate()} className="flex flex-col gap-5">
+    <nav aria-label={dict.nav.tracks} onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()} className="flex flex-col gap-5">
       {nav.map((t) => (
         <div key={t.slug} className="flex flex-col gap-0.5">
           <Link
@@ -305,50 +264,50 @@ function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: 
             {t.name}
           </Link>
           {t.groups.map((g) => {
-            const key = `${t.slug}/${g.slug}`;
-            const isOpen = expanded.has(key);
-            const listId = `temas-${t.slug}-${g.slug}`;
+            const gKey = `g:${t.slug}/${g.slug}`;
+            const gOpen = expanded.has(gKey);
+            const gPath = href(lang, `/${t.slug}/${g.slug}/`);
             return (
               <div key={g.slug}>
                 <button
                   type="button"
-                  onClick={() => toggle(key)}
-                  aria-expanded={isOpen}
-                  aria-controls={listId}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left font-display text-[15px] font-extrabold text-ink hover:bg-sunken"
+                  onClick={() => toggle(gKey)}
+                  aria-expanded={gOpen}
+                  className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left font-display text-[15px] font-extrabold hover:bg-sunken ${
+                    pathname === gPath ? "text-accent" : "text-ink"
+                  }`}
                 >
-                  <ChevronRight size={16} className={`shrink-0 text-muted transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                  <ChevronRight size={16} className={`shrink-0 text-muted transition-transform ${gOpen ? "rotate-90" : ""}`} />
                   <span className="flex-1">{g.name}</span>
                   <span className="rounded-full bg-sunken px-2 py-0.5 font-sans text-xs font-semibold text-muted">{g.concepts.length}</span>
                 </button>
-                {isOpen && (
-                  <ul id={listId} className="mb-1 ml-5 flex flex-col border-l-[1.5px] border-line pl-2">
-                    {g.sections.flatMap((s) => [
-                      ...(s.topic
-                        ? [
-                            <li key={`t-${s.topic}`} role="presentation" className="px-3 pb-0.5 pt-2 font-display text-[12px] font-extrabold uppercase tracking-[0.1em] text-muted">
-                              {s.topic}
-                            </li>,
-                          ]
-                        : []),
-                      ...s.concepts.map((c) => {
-                        const p = href(lang, c.path);
-                        const active = pathname === p;
-                        return (
-                          <li key={c.key}>
-                            <Link
-                              href={p}
-                              aria-current={active ? "page" : undefined}
-                              className={`block rounded-xl py-2 pr-3 text-[15px] leading-snug no-underline ${s.topic ? "pl-5" : "pl-3"} ${
-                                active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"
-                              }`}
-                            >
-                              {c.title}
-                            </Link>
-                          </li>
-                        );
-                      }),
-                    ])}
+                {gOpen && (
+                  <ul className="mb-1 ml-5 flex flex-col border-l-[1.5px] border-line pl-2">
+                    <li>
+                      <Link href={gPath} className="block rounded-xl px-3 py-1.5 text-[13px] font-bold text-accent no-underline hover:bg-sunken">
+                        {dict.nav.seeGroup} →
+                      </Link>
+                    </li>
+                    {g.sections.flatMap((s) => {
+                      if (!s.topic) return s.concepts.map((c) => conceptLink(c, "pl-3"));
+                      const tKey = `t:${t.slug}/${g.slug}/${s.topic}`;
+                      const tOpen = expanded.has(tKey);
+                      return [
+                        <li key={tKey}>
+                          <button
+                            type="button"
+                            onClick={() => toggle(tKey)}
+                            aria-expanded={tOpen}
+                            className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left font-display text-[14px] font-extrabold text-ink hover:bg-sunken"
+                          >
+                            <ChevronRight size={14} className={`shrink-0 text-muted transition-transform ${tOpen ? "rotate-90" : ""}`} />
+                            <span className="flex-1">{s.topic}</span>
+                            <span className="font-sans text-xs font-semibold text-muted">{s.concepts.length}</span>
+                          </button>
+                          {tOpen && <ul className="ml-4 flex flex-col border-l-[1.5px] border-line pl-1">{s.concepts.map((c) => conceptLink(c, "pl-3"))}</ul>}
+                        </li>,
+                      ];
+                    })}
                     {g.concepts.length === 0 && <li className="px-3 py-2 text-sm text-muted">{dict.nav.noConcepts}</li>}
                   </ul>
                 )}

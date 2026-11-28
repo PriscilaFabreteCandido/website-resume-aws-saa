@@ -18,7 +18,8 @@
     "topics": "Topics covered",
     "close": "Close",
     "flashcardsDue": "Flashcards: {n} due today",
-    "switchLang": "Switch language to Português"
+    "switchLang": "Switch language to Português",
+    "seeGroup": "Open the group page"
   },
   "search": {
     "title": "Search concepts",

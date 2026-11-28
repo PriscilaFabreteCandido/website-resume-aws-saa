@@ -88,14 +88,24 @@ A empresa é a conta AWS. Cada funcionário tem seu crachá (usuário), os depar
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  P1[Policy: Desenvolvedores] --> G1[Grupo Desenvolvedores]
-  P2[Policy: Operações] --> G2[Grupo Operações]
-  G1 --> A[Ana]
-  G1 --> B[Bruno]
+  P1[Policy · Desenvolvedores]:::amarelo --> G1[Grupo Desenvolvedores]:::azul
+  P2[Policy · Operações]:::amarelo --> G2[Grupo Operações]:::azul
+  G1 --> A([Ana]):::menta
+  G1 --> B([Bruno]):::destaque
   G2 --> B
-  G2 --> C[Carla]
+  G2 --> C([Carla]):::menta
+```
+
+```mermaid-en
+flowchart LR
+  P1[Policy · Developers]:::amarelo --> G1[Developers group]:::azul
+  P2[Policy · Operations]:::amarelo --> G2[Operations group]:::azul
+  G1 --> A([Ana]):::menta
+  G1 --> B([Bruno]):::destaque
+  G2 --> B
+  G2 --> C([Carla]):::menta
 ```
 
 O Bruno está em dois grupos e recebe as permissões dos dois.

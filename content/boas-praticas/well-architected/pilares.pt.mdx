@@ -57,17 +57,26 @@ Quatro dos seis pilares viraram os quatro domínios da SAA-C03. Quando você sab
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart TB
-  WA[Well-Architected]
-  WA --> OE[Excelência operacional]
-  WA --> SEC[Segurança]
-  WA --> REL[Confiabilidade]
-  WA --> PERF[Eficiência de performance]
-  WA --> COST[Otimização de custos]
-  WA --> SUS[Sustentabilidade]
-  classDef prova fill:#FF8FA0,stroke:#1E3A5F,color:#1E3A5F
-  class SEC,REL,PERF,COST prova
+  WA([Well-Architected]):::lilas
+  WA --> OE[Excelência operacional]:::cinza
+  WA --> SEC[Segurança]:::destaque
+  WA --> REL[Confiabilidade]:::destaque
+  WA --> PERF[Eficiência de performance]:::destaque
+  WA --> COST[Otimização de custos]:::destaque
+  WA --> SUS[Sustentabilidade]:::cinza
+```
+
+```mermaid-en
+flowchart TB
+  WA([Well-Architected]):::lilas
+  WA --> OE[Operational excellence]:::cinza
+  WA --> SEC[Security]:::destaque
+  WA --> REL[Reliability]:::destaque
+  WA --> PERF[Performance efficiency]:::destaque
+  WA --> COST[Cost optimization]:::destaque
+  WA --> SUS[Sustainability]:::cinza
 ```
 
 Em rosa, os pilares que viraram domínios da prova.

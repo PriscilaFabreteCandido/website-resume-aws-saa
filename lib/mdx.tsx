@@ -4,16 +4,17 @@ import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import { getMdxComponents } from "@/components/mdx";
 import type { Dictionary } from "@/lib/i18n";
+import type { Locale } from "@/types/content";
 
 /**
  * Compila o corpo do MDX no build. Expressões JavaScript ({...}) ficam
  * bloqueadas (padrão do next-mdx-remote v6): o conteúdo é só texto,
  * componentes com atributos de texto e blocos de código.
  */
-export async function renderMdx(source: string, dict: Dictionary) {
+export async function renderMdx(source: string, dict: Dictionary, lang: Locale) {
   const { content } = await compileMDX({
     source,
-    components: getMdxComponents(dict),
+    components: getMdxComponents(dict, lang),
     options: {
       mdxOptions: {
         remarkPlugins: [remarkGfm],

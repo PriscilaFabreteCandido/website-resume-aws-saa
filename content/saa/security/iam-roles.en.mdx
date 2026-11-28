@@ -63,9 +63,9 @@ A visitor badge: you pick it up at the front desk, it opens only some doors and 
 
 ```mermaid
 flowchart LR
-  EC2[EC2 instance] -->|AssumeRole| STS[STS]
+  EC2([EC2 instance]):::azul -->|AssumeRole| STS[STS]:::lilas
   STS -->|temporary credentials| EC2
-  EC2 --> S3[(S3 bucket)]
+  EC2 --> S3[(S3 bucket)]:::menta
 ```
 
 ## Exam traps

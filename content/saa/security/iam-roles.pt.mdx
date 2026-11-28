@@ -61,11 +61,18 @@ Crachá de visitante: você retira na portaria, ele abre só algumas portas e pa
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  EC2[Instância EC2] -->|AssumeRole| STS[STS]
+  EC2([Instância EC2]):::azul -->|AssumeRole| STS[STS]:::lilas
   STS -->|credenciais temporárias| EC2
-  EC2 --> S3[(Bucket S3)]
+  EC2 --> S3[(Bucket S3)]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  EC2([EC2 instance]):::azul -->|AssumeRole| STS[STS]:::lilas
+  STS -->|temporary credentials| EC2
+  EC2 --> S3[(S3 bucket)]:::menta
 ```
 
 ## Pegadinhas da prova

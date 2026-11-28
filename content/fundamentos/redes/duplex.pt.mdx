@@ -53,12 +53,32 @@ Uma API REST segue o padrão requisição → resposta: o cliente pergunta, o se
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  A1[A] -->|simplex: só ida| B1[B]
-  A2[A] -->|half: ida| B2[B]
-  B2 -.->|half: volta, depois| A2
-  A3[A] <-->|full: ao mesmo tempo| B3[B]
+  subgraph S["Simplex"]
+    A1[A]:::azul -->|só ida| B1[B]:::azul
+  end
+  subgraph H["Half-duplex"]
+    A2[A]:::amarelo -->|ida| B2[B]:::amarelo
+    B2 -.->|volta, depois| A2
+  end
+  subgraph FD["Full-duplex"]
+    A3[A]:::menta <-->|ao mesmo tempo| B3[B]:::menta
+  end
+```
+
+```mermaid-en
+flowchart LR
+  subgraph S["Simplex"]
+    A1[A]:::azul -->|one way only| B1[B]:::azul
+  end
+  subgraph H["Half-duplex"]
+    A2[A]:::amarelo -->|send| B2[B]:::amarelo
+    B2 -.->|reply, later| A2
+  end
+  subgraph FD["Full-duplex"]
+    A3[A]:::menta <-->|at the same time| B3[B]:::menta
+  end
 ```
 
 ## Pegadinhas da prova

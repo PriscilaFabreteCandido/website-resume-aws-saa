@@ -70,9 +70,20 @@ O security group é o porteiro do prédio: reconhece quem entrou e deixa sair. A
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  I[Internet] --> N[NACL · subnet] --> SG[Security group] --> E[EC2]
+  I((Internet)):::cinza -->|regras numeradas, ida e volta| N
+  subgraph SUB["Subnet"]
+    N[NACL · stateless]:::amarelo --> SG[Security group · stateful]:::azul --> E([EC2]):::menta
+  end
+```
+
+```mermaid-en
+flowchart LR
+  I((Internet)):::cinza -->|numbered rules, in and out| N
+  subgraph SUB["Subnet"]
+    N[NACL · stateless]:::amarelo --> SG[Security group · stateful]:::azul --> E([EC2]):::menta
+  end
 ```
 
 ## Pegadinhas da prova

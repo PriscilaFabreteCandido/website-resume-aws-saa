@@ -1,0 +1,120 @@
+@AGENTS.md
+
+# Revisão SAA — instruções para o Claude
+
+Ferramenta **pessoal** de revisão para a AWS SAA-C03 (não é produto: sem landing page, login, pricing ou marketing).
+Critério de sucesso: “eu usaria isso todo dia para revisar”. Responda e escreva em **português do Brasil**.
+
+## Comandos
+
+```bash
+npm run dev       # http://localhost:3000
+npm run build     # export estático em out/ (roda scripts/fix-export-segments.mjs no postbuild)
+npm run preview   # serve out/ em http://localhost:4173
+npx tsc --noEmit && npx eslint .
+```
+
+Antes de dizer que terminou: `tsc`, `eslint` e `build` sem erro, e conferir no navegador em **375px** (celular) e **1280px** (desktop).
+
+## Restrições técnicas (não quebre)
+
+- Next.js 16 App Router + TypeScript + Tailwind v4, **`output: 'export'`** para S3 + CloudFront.
+  Nada de API routes, Server Actions, middleware/proxy, ISR, `cookies()`, imagens otimizadas.
+- `params` é `Promise` (faça `await params`). Toda rota dinâmica tem `generateStaticParams` + `dynamicParams = false`;
+  as páginas geram todos os segmentos abaixo de `[lang]` de uma vez ("bottom up").
+- `useSearchParams` só dentro de `<Suspense>`.
+- `cacheComponents` fica **desligado** (site 100% estático).
+- No Windows o export grava os arquivos de prefetch em pastas: o `postbuild` corrige. Não remova.
+- CSS base fica em `@layer base` (senão sobrescreve as classes do Tailwind).
+- Progresso só em `localStorage` (sempre com try/catch), via `lib/progress.ts`.
+- MDX compilado com `next-mdx-remote/rsc` com **expressões JS bloqueadas**: no conteúdo, só texto, componentes com
+  atributos de texto e blocos de código. Nada de `{...}` fora de bloco de código.
+- Textos da interface sempre nos dois dicionários (`dictionaries/pt.json` e `en.json`, mesmas chaves).
+
+## Estrutura
+
+```
+app/[lang]/...                   páginas (home, trilha, grupo, conceito, flashcards)
+components/                      AppShell (header, menu, busca, rodapé), mdx/, flashcards/, home/, Mascot
+content/_tracks.json             trilhas e grupos (nome PT/EN, ordem, cor, peso na prova)
+content/_temas.json              nome de exibição das tags no filtro de flashcards
+content/<trilha>/<grupo>/<slug>.pt.mdx (+ .en.mdx opcional)
+content/TEMPLATE.mdx             modelo de conceito
+lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
+```
+
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilience`, `performance`, `cost`).
+
+## Como criar um conceito (receita)
+
+1. Arquivo `content/<trilha>/<grupo>/<slug>.pt.mdx`, partindo do `TEMPLATE.mdx`. O slug vira a URL; não mude depois.
+2. Frontmatter:
+   - `title`, `order`, `tags` (use a tag do **serviço**: `s3`, `iam`, `vpc`… vira filtro de tema nos flashcards),
+     `relatedServices` (slugs de outros conceitos viram link), `status: estudando`, `updatedAt: AAAA-MM-DD`.
+   - `topic`: agrupa dentro do grupo no menu (**Segurança › IAM › conceitos**). Use o nome do serviço: `IAM`, `S3`, `VPC`.
+     Um serviço que aparece em vários domínios tem um conceito em cada grupo com o mesmo `topic`
+     (ex.: S3 em Segurança, Resiliência e Custo).
+3. Seções, nesta ordem (todas opcionais; o índice lateral sai dos `##`):
+   `## Definição` (`<Definicao>`), `## Explicação` (texto + `<Analogia>`), seções específicas do assunto
+   (ex.: “Estrutura de uma policy”, “Criptografia”), `## Quando usar / Quando NÃO usar` (`<QuandoUsar>` com `<Usar>`/`<Evitar>`),
+   `## Comparação` (`<Comparacao titulo="...">` + tabela Markdown), `## Diagrama`, `## Pegadinhas da prova`
+   (`<Atencao>` e `<Dica>`), `## Resumo em 1 linha` (`<Resumo>`).
+4. Deixe linha em branco entre a tag do componente e listas/tabelas dentro dela.
+5. Se o usuário pedir tradução completa, crie `<slug>.en.mdx` com o mesmo frontmatter (títulos e textos em inglês).
+
+### Diagramas (Mermaid)
+
+- Sempre em **dois blocos**: ` ```mermaid-pt ` e ` ```mermaid-en `. A página mostra o do idioma atual, mesmo quando o
+  texto ainda não tem tradução. (` ```mermaid ` sem sufixo aparece nos dois; use só em arquivo `.en.mdx`.)
+- Prefira `flowchart LR` ou `TD`, rótulos curtos, nós arredondados `([...])` para início/fim, `{...}` para decisão,
+  `[(...)]` para armazenamento, `subgraph X["Nome"]` para região/subnet.
+- Cores com classes prontas (o tema injeta as definições): `:::azul` (informação), `:::menta` (ok/permitido),
+  `:::coral` (negado/erro), `:::amarelo` (decisão/atenção), `:::lilas` (serviço intermediário), `:::cinza` (neutro),
+  `:::destaque` (o ponto principal). Não use `classDef` próprio nem cores hexadecimais no conteúdo.
+
+### Flashcards
+
+- No frontmatter (`flashcards:`), **8 a 12 por conceito**, cobrindo o que mais cai na prova.
+- `id` em kebab-case com prefixo do conceito (`s3sec-sse-kms`). **Nunca mude um id** depois de publicado: é a chave do progresso.
+- `front`: uma pergunta curta e direta, muitas vezes como cenário de prova (“Outra conta precisa ler um bucket. O que configurar?”).
+- `back`: a resposta em 1–2 frases. `why` (opcional): o porquê ou a pegadinha.
+- Conteúdo tecnicamente correto e atual (números, limites, padrões da AWS). Na dúvida, não invente: deixe de fora.
+- Escreva com suas palavras; não copie perguntas de cursos ou simulados.
+- Strings com aspas ou dois-pontos no YAML vão entre aspas duplas.
+
+## Estilo de escrita
+
+Frases curtas, voz ativa, português claro, sem enrolação. Explique o termo técnico na primeira vez. Analogias do dia a dia.
+Pegadinhas no formato “Alternativa que faz X está errada” / “Palavra-chave Y → resposta Z”.
+
+## Design (já aprovado pelo usuário — mantenha)
+
+- Visual “clean e fofo”: fundo branco, texto azul-marinho, Nunito (títulos) + Nunito Sans (texto), cantos bem arredondados,
+  botões em pílula.
+- Cores com significado fixo: **coral** = ação principal; **azul** = informação/definição; **amarelo** = analogia e marca-texto
+  do resumo; **pêssego** = pegadinhas; **lilás** = dicas; **menta** = revisado/ok. Tokens em `app/globals.css`.
+- Mascote: a nuvem (`components/Mascot.tsx`, SVG animado com SMIL; humores happy, sleepy, proud, curious, love).
+  Estados vazios usam a nuvem dormindo; fim de sessão, orgulhosa; rodapé, apaixonada.
+- Toda animação respeita `prefers-reduced-motion`.
+- Modo escuro em todas as telas.
+- Celular primeiro: sem rolagem horizontal, alvos de toque ≥ 44px, sem texto sobreposto por decoração.
+
+### Preferências que o usuário já pediu (não volte atrás)
+
+- Home: sem a frase “X cards estão esperando você”; sem cards “Continuar”/“Os que errei” na primeira visita;
+  nuvens de fundo com formato de nuvem, só fora da área de texto; “Progresso por domínio” numa faixa com ondas.
+- Header: ícone de notas (flashcards com contador), ícone de idioma que alterna com um clique, tema, e ⋯ com
+  “Temas abordados” + “Limpar dados”. Sem exportar/importar JSON. Busca centralizada no desktop; fora da página de flashcards.
+- Menu lateral e painel ⋯ **recolhidos**: só grupos aparecem; clicar mostra os tópicos; clicar no tópico mostra os conceitos.
+- Flashcards no celular: abas curtas (Hoje · Errei · Tudo), botão “Filtros” com painel de baixo, botões de resposta fixos
+  no rodapé da tela. Filtros por tema (tags), grupo e conceito, sem `<select>` nativo.
+- Rodapé: nuvem + “Feito com carinho por @priscilafabretecandido” (LinkedIn); no desktop numa linha só.
+
+## Git e publicação
+
+- Repositório próprio: `github.com/PriscilaFabreteCandido/website-resume-aws-saa`, branch `main`.
+- Commit em português, no imperativo/descritivo, com uma linha de resumo e, se preciso, lista de mudanças.
+  Termine com `Co-Authored-By: Claude <noreply@anthropic.com>`.
+- Fluxo: build + lint ok → `git add -A` → commit → `git pull --rebase origin main` → `git push origin main`.
+- Nunca suba `.env`, `node_modules`, `.next` ou `out`.
+- Deploy (S3 + CloudFront com OAC, CloudFront Function para `/pasta/` → `index.html`, invalidação): ver `README.md`.

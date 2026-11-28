@@ -144,13 +144,22 @@ Numa **resource-based policy** (aqui, uma bucket policy) aparece o `Principal`, 
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart TD
-  R[Requisição] --> D{Algum Deny explícito?}
-  D -->|sim| N1[Negado]
-  D -->|não| A{Algum Allow?}
-  A -->|sim| OK[Permitido]
-  A -->|não| N2[Negado: deny implícito]
+  R([Requisição]):::azul --> D{Algum Deny explícito?}:::amarelo
+  D -->|sim| N1[Negado]:::coral
+  D -->|não| A{Algum Allow?}:::amarelo
+  A -->|sim| OK([Permitido]):::menta
+  A -->|não| N2[Negado · deny implícito]:::coral
+```
+
+```mermaid-en
+flowchart TD
+  R([Request]):::azul --> D{Any explicit Deny?}:::amarelo
+  D -->|yes| N1[Denied]:::coral
+  D -->|no| A{Any Allow?}:::amarelo
+  A -->|yes| OK([Allowed]):::menta
+  A -->|no| N2[Denied · implicit deny]:::coral
 ```
 
 ## Pegadinhas da prova

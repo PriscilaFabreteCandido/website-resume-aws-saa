@@ -36,7 +36,7 @@ export default async function ConceptPage({ params }: { params: Params }) {
 
   const dict = getDictionary(lang);
   const { summary, frontmatter, headings, prev, next, related } = data;
-  const content = await renderMdx(data.body, dict);
+  const content = await renderMdx(data.body, dict, lang);
   const cards = frontmatter.flashcards?.length ?? 0;
   const groupName = `${track.kind === "cert" ? `${group.order} · ` : ""}${group.name[lang]}`;
 

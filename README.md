@@ -75,7 +75,7 @@ site/
 | `<Analogia>…</Analogia>`                         | Comparação com o mundo real                  |
 | `<QuandoUsar>` + `<Usar>` / `<Evitar titulo="…">` | Quando usar / quando não usar (com listas)   |
 | `<Comparacao titulo="…">` + tabela Markdown      | Tabela entre serviços parecidos              |
-| ` ```mermaid ` (bloco de código)                 | Diagrama Mermaid renderizado (acompanha o tema) |
+| ` ```mermaid-pt ` + ` ```mermaid-en `             | Diagrama no idioma da página, com as cores do site (`:::azul`, `:::menta`, `:::coral`, `:::amarelo`, `:::lilas`, `:::cinza`, `:::destaque`) |
 | `<Atencao>…</Atencao>`                           | Pegadinha da prova                           |
 | `<Dica>…</Dica>`                                 | Palavra-chave que entrega a resposta         |
 | `<Resumo>…</Resumo>`                             | Resumo em 1 linha (marca-texto)              |

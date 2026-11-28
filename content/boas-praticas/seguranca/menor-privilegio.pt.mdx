@@ -73,11 +73,18 @@ O faxineiro do prédio tem a chave das áreas comuns, não do cofre. Se a chave 
 
 ## Diagrama
 
-```mermaid
+```mermaid-pt
 flowchart LR
-  A[Tudo negado] -->|libera só o necessário| B[Permissões mínimas]
-  B -->|uso real no CloudTrail| C[Revisão periódica]
+  A[Tudo negado]:::cinza -->|libera só o necessário| B([Permissões mínimas]):::menta
+  B -->|uso real no CloudTrail| C[Revisão periódica]:::azul
   C -->|remove o que não usa| B
+```
+
+```mermaid-en
+flowchart LR
+  A[Everything denied]:::cinza -->|grant only what is needed| B([Minimum permissions]):::menta
+  B -->|real usage in CloudTrail| C[Periodic review]:::azul
+  C -->|remove what is unused| B
 ```
 
 ## Pegadinhas da prova
