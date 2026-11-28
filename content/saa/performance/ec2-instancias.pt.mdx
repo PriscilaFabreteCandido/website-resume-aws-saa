@@ -1,0 +1,136 @@
+---
+title: "EC2: tipos de instância, placement groups e armazenamento"
+topic: EC2
+domain: performance
+order: 1
+tags: [ec2, ebs, instance-store, placement-group]
+relatedServices: [ec2-compra, ec2-auto-scaling, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: ec2-familias
+    front: "Quais as famílias de instância EC2 e para que serve cada uma?"
+    back: "Uso geral (M, T), otimizada para computação (C), para memória (R, X), para armazenamento (I, D) e computação acelerada com GPU (P, G)."
+  - id: ec2-burstable
+    front: "Como funcionam as instâncias T (t3, t4g)?"
+    back: "São burstable: rodam numa linha de base de CPU e acumulam créditos para picos de uso."
+    why: "Boas para cargas com pouco uso e picos curtos; com CPU alta o tempo todo, uma família M ou C sai melhor."
+  - id: ec2-pg-cluster
+    front: "Uma aplicação HPC precisa da menor latência e da maior vazão de rede entre instâncias. Qual placement group?"
+    back: "Cluster: as instâncias ficam juntas, no mesmo rack e na mesma AZ."
+    why: "O risco: uma falha naquele hardware ou AZ derruba todas."
+  - id: ec2-pg-spread
+    front: "Poucas instâncias críticas não podem falhar juntas por causa de hardware. Qual placement group?"
+    back: "Spread: cada instância em um hardware diferente, no máximo 7 por AZ por grupo."
+  - id: ec2-pg-partition
+    front: "Qual placement group usar para Hadoop, Cassandra ou Kafka, com centenas de instâncias?"
+    back: "Partition: as instâncias são divididas em partições (até 7 por AZ), cada uma em racks separados."
+  - id: ec2-instance-store
+    front: "O que acontece com os dados de um instance store quando a instância é parada?"
+    back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
+    why: "Os dados sobrevivem a um reboot, mas não a stop, hibernate ou terminate."
+  - id: ec2-ebs-az
+    front: "Como levar um volume EBS para outra AZ?"
+    back: "Criando um snapshot e restaurando um volume novo a partir dele na outra AZ."
+    why: "Um volume EBS fica preso à AZ em que foi criado."
+  - id: ec2-ebs-iops
+    front: "Um banco de dados precisa de IOPS alto e constante, acima do que o gp3 entrega. Qual volume EBS?"
+    back: "Provisioned IOPS SSD: io2 (ou io1)."
+    why: "gp3 vai até 16.000 IOPS; io2 Block Express chega a 256.000."
+  - id: ec2-ebs-multi-attach
+    front: "Dá para anexar o mesmo volume EBS a várias instâncias?"
+    back: "Só com Multi-Attach em volumes io1/io2, e todas na mesma AZ (até 16 instâncias)."
+    why: "Para arquivos compartilhados entre AZs, a resposta é EFS."
+  - id: ec2-ebs-criptografar
+    front: "Como criptografar um volume EBS que foi criado sem criptografia?"
+    back: "Snapshot do volume → copiar o snapshot com criptografia ligada → criar um volume novo a partir da cópia."
+  - id: ec2-hibernate
+    front: "O que o hibernate da EC2 faz?"
+    back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
+    why: "O volume raiz precisa ser EBS e estar criptografado."
+---
+
+## Definição
+
+<Definicao>
+A **EC2** é o serviço de servidores virtuais da AWS. Você escolhe o **tipo de instância** (CPU, memória, rede), onde ela fica fisicamente (**placement group**) e o **armazenamento**: EBS, que é um disco de rede persistente, ou instance store, que é um disco local temporário.
+</Definicao>
+
+## Explicação
+
+O nome do tipo conta a história: em `m7g.large`, **m** é a família (uso geral), **7** a geração, **g** um atributo (processador Graviton) e **large** o tamanho.
+
+Para armazenamento:
+
+- **EBS**: disco de rede, persiste depois de parar a instância, fica preso a uma AZ e tem snapshots.
+- **Instance store**: disco físico do host. É o mais rápido, mas os dados somem ao parar ou encerrar a instância.
+- **EFS**: sistema de arquivos compartilhado entre várias instâncias e várias AZs (Linux).
+
+<Analogia>
+A instância é um carro alugado: você escolhe o modelo conforme a viagem. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
+</Analogia>
+
+## Placement groups
+
+<Comparacao titulo="Placement groups">
+
+| Tipo      | Como distribui                                | Para que serve                                        |
+| --------- | --------------------------------------------- | ----------------------------------------------------- |
+| Cluster   | Juntas, mesmo rack, uma AZ                    | HPC: menor latência e maior vazão entre instâncias    |
+| Spread    | Cada uma em hardware diferente (máx. 7 por AZ) | Poucas instâncias críticas que não podem cair juntas |
+| Partition | Partições em racks separados (até 7 por AZ)   | Big data distribuído: Hadoop, Cassandra, Kafka        |
+
+</Comparacao>
+
+## Comparação
+
+<Comparacao titulo="Tipos de volume EBS">
+
+| Tipo         | Mídia | Para que serve                                       | Disco de boot? |
+| ------------ | ----- | ---------------------------------------------------- | -------------- |
+| gp3 / gp2    | SSD   | Uso geral; gp3 até 16.000 IOPS, ajustável            | Sim            |
+| io2 / io1    | SSD   | Bancos com IOPS alto e constante; Multi-Attach       | Sim            |
+| st1          | HDD   | Vazão alta e sequencial: big data, logs              | Não            |
+| sc1          | HDD   | Dados frios, o mais barato                           | Não            |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  Q{O que a carga precisa?}:::amarelo
+  Q -->|latência mínima entre instâncias| C[Cluster]:::azul
+  Q -->|não falhar junto| S[Spread]:::menta
+  Q -->|big data em muitos nós| P[Partition]:::lilas
+  Q -->|disco que sobrevive ao stop| E[(EBS)]:::destaque
+  Q -->|I/O máximo e temporário| I[(Instance store)]:::coral
+```
+
+```mermaid-en
+flowchart TD
+  Q{What does the workload need?}:::amarelo
+  Q -->|lowest latency between instances| C[Cluster]:::azul
+  Q -->|must not fail together| S[Spread]:::menta
+  Q -->|big data on many nodes| P[Partition]:::lilas
+  Q -->|disk that survives a stop| E[(EBS)]:::destaque
+  Q -->|max I/O, temporary| I[(Instance store)]:::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Instance store não é para dado que precisa sobreviver. “Dados não podem ser perdidos ao parar a instância” → EBS.
+</Atencao>
+
+<Atencao>
+EBS fica numa AZ só. “Mesmo disco em instâncias de várias AZs” → EFS, não EBS.
+</Atencao>
+
+<Dica>
+“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition. “IOPS alto e constante para banco” → io2.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Família certa para a carga, placement group para o arranjo físico, EBS para persistir e instance store para velocidade temporária.</Resumo>

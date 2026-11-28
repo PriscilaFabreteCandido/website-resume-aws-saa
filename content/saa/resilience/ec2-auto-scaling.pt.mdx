@@ -1,0 +1,143 @@
+---
+title: "EC2: Auto Scaling e load balancers (ALB, NLB, GWLB)"
+topic: EC2
+domain: resilience
+order: 1
+tags: [ec2, auto-scaling, elb, alb, nlb]
+relatedServices: [ec2-instancias, ec2-compra, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: asg-o-que-e
+    front: "O que um Auto Scaling group faz?"
+    back: "Mantém o número certo de instâncias EC2 entre um mínimo e um máximo: substitui as que falham e adiciona ou remove conforme a carga."
+    why: "Usa um launch template para saber como criar cada instância."
+  - id: asg-multi-az
+    front: "Como deixar uma aplicação em EC2 resistente à queda de uma AZ?"
+    back: "Auto Scaling group espalhado por várias AZs, atrás de um load balancer."
+  - id: asg-target-tracking
+    front: "Você quer manter a CPU média do grupo perto de 50%. Qual política de scaling?"
+    back: "Target tracking."
+    why: "Você define a meta e o Auto Scaling cria os alarmes e ajusta a quantidade sozinho."
+  - id: asg-scheduled
+    front: "A carga sobe toda segunda às 9h, de forma previsível. Como escalar antes do pico?"
+    back: "Scheduled scaling (ou predictive scaling, que aprende o padrão pelo histórico)."
+  - id: asg-health-check
+    front: "A instância está rodando, mas a aplicação dentro dela parou de responder. Como fazer o Auto Scaling substituí-la?"
+    back: "Ligar o health check do ELB no Auto Scaling group."
+    why: "O health check padrão é o da EC2, que só vê se a máquina está de pé, não a aplicação."
+  - id: asg-cooldown
+    front: "Para que serve o cooldown do Auto Scaling?"
+    back: "Dá um tempo (padrão de 300 s) depois de uma ação de scaling, para as métricas estabilizarem antes da próxima."
+  - id: elb-alb
+    front: "Você precisa rotear por caminho da URL (/api, /imagens) ou por nome de domínio. Qual load balancer?"
+    back: "Application Load Balancer (camada 7, HTTP/HTTPS)."
+  - id: elb-nlb
+    front: "Você precisa de latência ultra baixa, milhões de requisições por segundo, TCP/UDP e IP fixo. Qual load balancer?"
+    back: "Network Load Balancer (camada 4)."
+    why: "O NLB tem um IP estático por AZ e aceita Elastic IP; o ALB não tem IP fixo."
+  - id: elb-gwlb
+    front: "O tráfego precisa passar por firewalls ou IDS de terceiros antes de chegar à aplicação. Qual load balancer?"
+    back: "Gateway Load Balancer (usa o protocolo GENEVE na porta 6081)."
+  - id: elb-sticky
+    front: "O usuário perde a sessão porque cada requisição cai numa instância diferente. O que ligar no load balancer?"
+    back: "Sticky sessions (afinidade de sessão por cookie)."
+    why: "A solução mais robusta é guardar a sessão fora da instância, por exemplo no ElastiCache ou no DynamoDB."
+  - id: elb-draining
+    front: "Como evitar cortar requisições em andamento quando uma instância sai do load balancer?"
+    back: "Com o deregistration delay (connection draining): o LB para de mandar requisições novas e espera as atuais terminarem."
+---
+
+## Definição
+
+<Definicao>
+O **Auto Scaling group** mantém a quantidade certa de instâncias EC2 vivas, em várias AZs, trocando as que falham. O **Elastic Load Balancing** distribui o tráfego entre elas e só manda requisições para as saudáveis. Juntos, são a base da alta disponibilidade com EC2.
+</Definicao>
+
+## Explicação
+
+O Auto Scaling group tem três números: **mínimo**, **desejado** e **máximo**. As políticas de scaling mudam o desejado conforme a carga:
+
+- **Target tracking**: mantém uma métrica numa meta (ex.: CPU em 50%).
+- **Step / simple**: reage a alarmes do CloudWatch com passos definidos.
+- **Scheduled**: muda a capacidade em horários fixos.
+- **Predictive**: aprende o padrão pelo histórico e escala antes do pico.
+
+O load balancer faz health checks e só manda tráfego para instâncias saudáveis. Ligando o health check do ELB no grupo, o Auto Scaling também substitui as instâncias cuja aplicação parou.
+
+<Analogia>
+O load balancer é a recepcionista que distribui os clientes entre os caixas abertos. O Auto Scaling é o gerente: abre mais caixas quando a fila cresce, fecha quando esvazia e troca o caixa que passou mal.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Tipos de load balancer">
+
+|                    | ALB                                | NLB                                   | GWLB                                  |
+| ------------------ | ---------------------------------- | ------------------------------------- | ------------------------------------- |
+| Camada             | 7 (HTTP, HTTPS, gRPC)              | 4 (TCP, UDP, TLS)                     | 3 (pacotes IP, GENEVE)                |
+| Roteia por         | Caminho, host, header, query       | Porta e protocolo                     | Envia tudo para os appliances         |
+| IP fixo            | Não                                | Sim, um por AZ (aceita Elastic IP)    | Não se aplica                         |
+| Para que serve     | Aplicações web e microsserviços    | Latência ultra baixa, muito volume    | Firewalls, IDS/IPS de terceiros       |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  U([Usuários]):::azul --> ALB[Application Load Balancer]:::lilas
+  subgraph ASG["Auto Scaling group"]
+    subgraph AZ1["AZ a"]
+      E1([EC2]):::menta
+      E2([EC2]):::menta
+    end
+    subgraph AZ2["AZ b"]
+      E3([EC2]):::menta
+      E4([EC2 com falha]):::coral
+    end
+  end
+  ALB --> E1
+  ALB --> E2
+  ALB --> E3
+  ALB -.->|health check falhou| E4
+```
+
+```mermaid-en
+flowchart LR
+  U([Users]):::azul --> ALB[Application Load Balancer]:::lilas
+  subgraph ASG["Auto Scaling group"]
+    subgraph AZ1["AZ a"]
+      E1([EC2]):::menta
+      E2([EC2]):::menta
+    end
+    subgraph AZ2["AZ b"]
+      E3([EC2]):::menta
+      E4([Failed EC2]):::coral
+    end
+  end
+  ALB --> E1
+  ALB --> E2
+  ALB --> E3
+  ALB -.->|failed health check| E4
+```
+
+O ALB para de mandar tráfego para a instância com falha, e o Auto Scaling cria outra no lugar.
+
+## Pegadinhas da prova
+
+<Atencao>
+Auto Scaling numa AZ só não é alta disponibilidade. Procure a alternativa com pelo menos duas AZs.
+</Atencao>
+
+<Atencao>
+“IP estático” ou “Elastic IP no load balancer” → NLB. O ALB não tem IP fixo.
+</Atencao>
+
+<Dica>
+“Roteamento por caminho ou host” → ALB. “Appliances de segurança de terceiros” → GWLB. “Aplicação travou mas a instância está de pé” → health check do ELB no Auto Scaling.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Auto Scaling mantém instâncias saudáveis em várias AZs; ALB roteia HTTP, NLB dá velocidade e IP fixo, GWLB passa por appliances.</Resumo>

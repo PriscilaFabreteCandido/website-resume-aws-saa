@@ -1,0 +1,126 @@
+---
+title: "EC2: instance types, placement groups and storage"
+topic: EC2
+domain: performance
+order: 1
+tags: [ec2, ebs, instance-store, placement-group]
+relatedServices: [ec2-compra, ec2-auto-scaling, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: ec2-familias
+    front: "What are the EC2 instance families and what is each one for?"
+    back: "General purpose (M, T), compute optimized (C), memory optimized (R, X), storage optimized (I, D) and accelerated computing with GPUs (P, G)."
+  - id: ec2-burstable
+    front: "How do T instances (t3, t4g) work?"
+    back: "They are burstable: they run at a CPU baseline and earn credits to spend on spikes."
+    why: "Good for workloads with low usage and short spikes; with high CPU all the time, an M or C family is a better fit."
+  - id: ec2-pg-cluster
+    front: "An HPC application needs the lowest latency and highest network throughput between instances. Which placement group?"
+    back: "Cluster: the instances sit together, on the same rack and in the same AZ."
+    why: "The risk: a failure of that hardware or AZ takes all of them down."
+  - id: ec2-pg-spread
+    front: "A few critical instances must not fail together because of hardware. Which placement group?"
+    back: "Spread: each instance on different hardware, at most 7 per AZ per group."
+  - id: ec2-pg-partition
+    front: "Which placement group do you use for Hadoop, Cassandra or Kafka with hundreds of instances?"
+    back: "Partition: instances are split into partitions (up to 7 per AZ), each on separate racks."
+  - id: ec2-instance-store
+    front: "What happens to instance store data when the instance is stopped?"
+    back: "It's gone. Instance store is a temporary physical disk: the highest I/O performance, but not persistent."
+    why: "Data survives a reboot, but not a stop, hibernate or terminate."
+  - id: ec2-ebs-az
+    front: "How do you move an EBS volume to another AZ?"
+    back: "Create a snapshot and restore a new volume from it in the other AZ."
+    why: "An EBS volume is locked to the AZ where it was created."
+  - id: ec2-ebs-iops
+    front: "A database needs high, sustained IOPS beyond what gp3 delivers. Which EBS volume?"
+    back: "Provisioned IOPS SSD: io2 (or io1)."
+    why: "gp3 goes up to 16,000 IOPS; io2 Block Express reaches 256,000."
+  - id: ec2-ebs-multi-attach
+    front: "Can the same EBS volume be attached to several instances?"
+    back: "Only with Multi-Attach on io1/io2 volumes, and all in the same AZ (up to 16 instances)."
+    why: "For files shared across AZs, the answer is EFS."
+  - id: ec2-ebs-criptografar
+    front: "How do you encrypt an EBS volume that was created unencrypted?"
+    back: "Snapshot the volume → copy the snapshot with encryption on → create a new volume from the copy."
+  - id: ec2-hibernate
+    front: "What does EC2 hibernate do?"
+    back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
+    why: "The root volume must be EBS and encrypted."
+---
+
+## Definition
+
+<Definicao>
+**EC2** is AWS's virtual server service. You choose the **instance type** (CPU, memory, network), where it sits physically (**placement group**) and the **storage**: EBS, a persistent network disk, or instance store, a temporary local disk.
+</Definicao>
+
+## Explanation
+
+The type name tells the story: in `m7g.large`, **m** is the family (general purpose), **7** the generation, **g** an attribute (Graviton processor) and **large** the size.
+
+For storage:
+
+- **EBS**: a network disk, persists after the instance stops, is locked to one AZ and has snapshots.
+- **Instance store**: the host's physical disk. The fastest, but data is gone when the instance stops or terminates.
+- **EFS**: a file system shared across many instances and many AZs (Linux).
+
+<Analogia>
+The instance is a rental car: you pick the model for the trip. EBS is your suitcase, which goes with you to the next car. Instance store is the glove box: handy and quick, but it stays with the car when you return it.
+</Analogia>
+
+## Placement groups
+
+<Comparacao titulo="Placement groups">
+
+| Type      | How it spreads instances                      | What it's for                                          |
+| --------- | --------------------------------------------- | ------------------------------------------------------ |
+| Cluster   | Together, same rack, one AZ                   | HPC: lowest latency and highest throughput between instances |
+| Spread    | Each on different hardware (max 7 per AZ)     | A few critical instances that must not fail together   |
+| Partition | Partitions on separate racks (up to 7 per AZ) | Distributed big data: Hadoop, Cassandra, Kafka         |
+
+</Comparacao>
+
+## Comparison
+
+<Comparacao titulo="EBS volume types">
+
+| Type        | Media | What it's for                                        | Boot volume? |
+| ----------- | ----- | ---------------------------------------------------- | ------------ |
+| gp3 / gp2   | SSD   | General purpose; gp3 up to 16,000 IOPS, adjustable   | Yes          |
+| io2 / io1   | SSD   | Databases with high, sustained IOPS; Multi-Attach    | Yes          |
+| st1         | HDD   | High sequential throughput: big data, logs           | No           |
+| sc1         | HDD   | Cold data, the cheapest                              | No           |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart TD
+  Q{What does the workload need?}:::amarelo
+  Q -->|lowest latency between instances| C[Cluster]:::azul
+  Q -->|must not fail together| S[Spread]:::menta
+  Q -->|big data on many nodes| P[Partition]:::lilas
+  Q -->|disk that survives a stop| E[(EBS)]:::destaque
+  Q -->|max I/O, temporary| I[(Instance store)]:::coral
+```
+
+## Exam traps
+
+<Atencao>
+Instance store is not for data that must survive. “Data can't be lost when the instance stops” → EBS.
+</Atencao>
+
+<Atencao>
+EBS lives in a single AZ. “Same disk for instances in several AZs” → EFS, not EBS.
+</Atencao>
+
+<Dica>
+“HPC, low latency” → cluster. “Hadoop/Cassandra/Kafka” → partition. “High, sustained IOPS for a database” → io2.
+</Dica>
+
+## One-line summary
+
+<Resumo>The right family for the workload, a placement group for the physical layout, EBS to persist and instance store for temporary speed.</Resumo>

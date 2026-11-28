@@ -1,0 +1,114 @@
+---
+title: "EC2: purchasing options (On-Demand, Savings Plans, Reserved, Spot, Dedicated)"
+topic: EC2
+domain: cost
+order: 1
+tags: [ec2, cost, spot, savings-plans, reserved]
+relatedServices: [ec2-instancias, ec2-auto-scaling, s3-classes]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: ec2buy-on-demand
+    front: "A short, unpredictable workload that can't be interrupted. Which purchasing option?"
+    back: "On-Demand: no commitment, pay for what you use (per second on Linux)."
+  - id: ec2buy-reserved
+    front: "What are Reserved Instances?"
+    back: "A 1- or 3-year commitment to an instance type in a region, with up to ~72% discount."
+    why: "Paying upfront (All Upfront) and a 3-year term give the biggest discount."
+  - id: ec2buy-convertible
+    front: "What is the difference between Standard and Convertible Reserved Instances?"
+    back: "Convertible lets you change family, OS and tenancy during the term, with a smaller discount. Standard gives more discount and is more rigid."
+  - id: ec2buy-savings-plans
+    front: "How do Savings Plans work?"
+    back: "You commit to spending an amount per hour ($/h) for 1 or 3 years and get a discount on everything that fits in that amount."
+  - id: ec2buy-compute-sp
+    front: "You want a long-term discount, but you may change family, region or move to Fargate and Lambda. Which option?"
+    back: "Compute Savings Plans."
+    why: "EC2 Instance Savings Plans give more discount, but are tied to one family in one region."
+  - id: ec2buy-spot
+    front: "Fault-tolerant batch processing that can stop and restart. Which option is cheapest?"
+    back: "Spot Instances: up to 90% off."
+    why: "AWS can reclaim the instance with a 2-minute warning."
+  - id: ec2buy-spot-banco
+    front: "Is Spot a good option for a critical database?"
+    back: "No. Spot can be interrupted at any time; it's for workloads that can handle stopping."
+  - id: ec2buy-dedicated-host
+    front: "You have software licenses billed per socket or per physical core (BYOL). Which option?"
+    back: "Dedicated Host: a physical server of your own, with visibility of sockets and cores."
+  - id: ec2buy-dedicated-instance
+    front: "What is the difference between a Dedicated Instance and a Dedicated Host?"
+    back: "A Dedicated Instance runs on hardware not shared with other accounts, but without control of the physical server. A Dedicated Host gives you the whole server and visibility into it."
+  - id: ec2buy-capacity-reservation
+    front: "You must guarantee capacity in a specific AZ during an event, without a 1-year commitment. What do you use?"
+    back: "On-Demand Capacity Reservation."
+    why: "It reserves capacity but gives no discount; combine it with Savings Plans to save."
+  - id: ec2buy-mix
+    front: "How do you lower the cost of an Auto Scaling group with a steady baseline and spikes?"
+    back: "Cover the baseline with Savings Plans or Reserved, and the spikes with On-Demand and Spot (mixed instances policy)."
+---
+
+## Definition
+
+<Definicao>
+The same EC2 instance can cost very different amounts depending on **how you buy it**. AWS trades discounts for commitment (Savings Plans, Reserved) or for accepting interruptions (Spot), and offers dedicated hardware when licensing or compliance require it.
+</Definicao>
+
+## Explanation
+
+The question is always the same: **how long** the workload runs and **whether it can stop**.
+
+- Runs all the time, for years → **Savings Plans** or **Reserved Instances**.
+- Unpredictable or short → **On-Demand**.
+- Can stop and restart → **Spot**.
+- Per-core licensing or a physical server requirement → **Dedicated Host**.
+- Must guarantee capacity in an AZ → **Capacity Reservation**.
+
+<Analogia>
+It's like finding a place to stay: On-Demand is a hotel night; Reserved and Savings Plans are a one-year lease, cheaper per night; Spot is a last-minute discounted room, but the hotel can ask for it back; Dedicated Host is renting the whole house.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="EC2 purchasing options">
+
+| Option                   | Commitment          | Approx. discount | What it's for                                    |
+| ------------------------ | ------------------- | ---------------- | ------------------------------------------------ |
+| On-Demand                | None                | —                | Short, unpredictable workloads                   |
+| Savings Plans            | 1 or 3 years ($/h)  | Up to ~72%       | Steady usage, with flexibility                   |
+| Reserved Instances       | 1 or 3 years        | Up to ~72%       | Steady usage of a specific type                  |
+| Spot                     | None                | Up to 90%        | Batch, CI, analytics: anything interruptible     |
+| Dedicated Host           | Hourly or reserved  | —                | Per-socket/per-core licenses, compliance         |
+| Dedicated Instance       | Hourly              | —                | Hardware not shared with other accounts          |
+| Capacity Reservation     | No term             | None             | Guarantee capacity in an AZ                      |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart TD
+  Q{Can the workload be interrupted?}:::amarelo
+  Q -->|yes| SPOT([Spot]):::menta
+  Q -->|no| L{Runs all the time for 1 to 3 years?}:::amarelo
+  L -->|yes| SP([Savings Plans or Reserved]):::destaque
+  L -->|no| OD([On-Demand]):::azul
+  Q -.->|per-core license| DH([Dedicated Host]):::lilas
+```
+
+## Exam traps
+
+<Atencao>
+“Can't be interrupted” rules out Spot, even though it's the cheapest.
+</Atencao>
+
+<Atencao>
+Capacity Reservation guarantees capacity but gives no discount. The discount comes from Savings Plans or Reserved.
+</Atencao>
+
+<Dica>
+“BYOL per socket/core” → Dedicated Host. “Flexible across family, region, Fargate and Lambda” → Compute Savings Plans. “Fault-tolerant batch” → Spot.
+</Dica>
+
+## One-line summary
+
+<Resumo>Steady → Savings Plans/Reserved; unpredictable → On-Demand; can stop → Spot; physical license → Dedicated Host.</Resumo>

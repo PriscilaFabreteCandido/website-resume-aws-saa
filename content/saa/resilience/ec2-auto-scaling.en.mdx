@@ -1,0 +1,124 @@
+---
+title: "EC2: Auto Scaling and load balancers (ALB, NLB, GWLB)"
+topic: EC2
+domain: resilience
+order: 1
+tags: [ec2, auto-scaling, elb, alb, nlb]
+relatedServices: [ec2-instancias, ec2-compra, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: asg-o-que-e
+    front: "What does an Auto Scaling group do?"
+    back: "It keeps the right number of EC2 instances between a minimum and a maximum: replaces those that fail and adds or removes instances with the load."
+    why: "It uses a launch template to know how to create each instance."
+  - id: asg-multi-az
+    front: "How do you make an EC2 application survive the loss of an AZ?"
+    back: "An Auto Scaling group spread across several AZs, behind a load balancer."
+  - id: asg-target-tracking
+    front: "You want to keep the group's average CPU near 50%. Which scaling policy?"
+    back: "Target tracking."
+    why: "You set the target and Auto Scaling creates the alarms and adjusts the count on its own."
+  - id: asg-scheduled
+    front: "Load goes up every Monday at 9 a.m., predictably. How do you scale before the spike?"
+    back: "Scheduled scaling (or predictive scaling, which learns the pattern from history)."
+  - id: asg-health-check
+    front: "The instance is running, but the application inside stopped responding. How do you make Auto Scaling replace it?"
+    back: "Turn on the ELB health check in the Auto Scaling group."
+    why: "The default health check is the EC2 one, which only sees whether the machine is up, not the application."
+  - id: asg-cooldown
+    front: "What is the Auto Scaling cooldown for?"
+    back: "It waits a while (300 s by default) after a scaling action so metrics settle before the next one."
+  - id: elb-alb
+    front: "You need to route by URL path (/api, /images) or by domain name. Which load balancer?"
+    back: "Application Load Balancer (layer 7, HTTP/HTTPS)."
+  - id: elb-nlb
+    front: "You need ultra-low latency, millions of requests per second, TCP/UDP and a fixed IP. Which load balancer?"
+    back: "Network Load Balancer (layer 4)."
+    why: "The NLB has one static IP per AZ and supports Elastic IPs; the ALB has no fixed IP."
+  - id: elb-gwlb
+    front: "Traffic must go through third-party firewalls or IDS before reaching the application. Which load balancer?"
+    back: "Gateway Load Balancer (uses the GENEVE protocol on port 6081)."
+  - id: elb-sticky
+    front: "Users lose their session because each request lands on a different instance. What do you turn on in the load balancer?"
+    back: "Sticky sessions (session affinity via a cookie)."
+    why: "The more robust fix is keeping the session outside the instance, e.g. in ElastiCache or DynamoDB."
+  - id: elb-draining
+    front: "How do you avoid cutting off in-flight requests when an instance leaves the load balancer?"
+    back: "With the deregistration delay (connection draining): the LB stops sending new requests and waits for the current ones to finish."
+---
+
+## Definition
+
+<Definicao>
+An **Auto Scaling group** keeps the right number of EC2 instances alive, across several AZs, replacing those that fail. **Elastic Load Balancing** spreads traffic across them and only sends requests to healthy ones. Together, they are the foundation of high availability with EC2.
+</Definicao>
+
+## Explanation
+
+An Auto Scaling group has three numbers: **minimum**, **desired** and **maximum**. Scaling policies change the desired count with the load:
+
+- **Target tracking**: keeps a metric at a target (e.g. CPU at 50%).
+- **Step / simple**: reacts to CloudWatch alarms with defined steps.
+- **Scheduled**: changes capacity at fixed times.
+- **Predictive**: learns the pattern from history and scales before the spike.
+
+The load balancer runs health checks and only sends traffic to healthy instances. With the ELB health check turned on in the group, Auto Scaling also replaces instances whose application stopped.
+
+<Analogia>
+The load balancer is the host who sends customers to the open checkouts. Auto Scaling is the manager: opens more checkouts when the line grows, closes them when it empties, and replaces the cashier who fell ill.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="Load balancer types">
+
+|                 | ALB                               | NLB                                    | GWLB                                  |
+| --------------- | --------------------------------- | -------------------------------------- | ------------------------------------- |
+| Layer           | 7 (HTTP, HTTPS, gRPC)             | 4 (TCP, UDP, TLS)                      | 3 (IP packets, GENEVE)                |
+| Routes by       | Path, host, header, query         | Port and protocol                      | Sends everything to the appliances    |
+| Fixed IP        | No                                | Yes, one per AZ (supports Elastic IP)  | Not applicable                        |
+| What it's for   | Web apps and microservices        | Ultra-low latency, huge volume         | Third-party firewalls, IDS/IPS        |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  U([Users]):::azul --> ALB[Application Load Balancer]:::lilas
+  subgraph ASG["Auto Scaling group"]
+    subgraph AZ1["AZ a"]
+      E1([EC2]):::menta
+      E2([EC2]):::menta
+    end
+    subgraph AZ2["AZ b"]
+      E3([EC2]):::menta
+      E4([Failed EC2]):::coral
+    end
+  end
+  ALB --> E1
+  ALB --> E2
+  ALB --> E3
+  ALB -.->|failed health check| E4
+```
+
+The ALB stops sending traffic to the failed instance, and Auto Scaling launches a replacement.
+
+## Exam traps
+
+<Atencao>
+Auto Scaling in a single AZ is not high availability. Look for the option with at least two AZs.
+</Atencao>
+
+<Atencao>
+“Static IP” or “Elastic IP on the load balancer” → NLB. The ALB has no fixed IP.
+</Atencao>
+
+<Dica>
+“Routing by path or host” → ALB. “Third-party security appliances” → GWLB. “The app hung but the instance is up” → ELB health check in Auto Scaling.
+</Dica>
+
+## One-line summary
+
+<Resumo>Auto Scaling keeps healthy instances across AZs; ALB routes HTTP, NLB brings speed and a fixed IP, GWLB passes through appliances.</Resumo>
