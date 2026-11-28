@@ -57,6 +57,7 @@ site/
 | Campo             | Exemplo                       | Para quê                                                    |
 | ----------------- | ----------------------------- | ----------------------------------------------------------- |
 | `title`           | `"SQS vs SNS"`                | Título da página, do menu e da busca                        |
+| `topic`           | `IAM`                         | Agrupa dentro do grupo: Segurança › IAM › conceitos (opcional) |
 | `domain`          | `resilience`                  | Informativo; o grupo de verdade é a pasta                   |
 | `order`           | `2`                           | Ordem dentro do grupo e do anterior/próximo                 |
 | `tags`            | `[sqs, mensageria]`           | Busca e filtro por tema/serviço nos flashcards              |

@@ -51,6 +51,11 @@ export interface ConceptFrontmatter {
   flashcards?: FlashcardInput[];
   /** Marca o conceito como exemplo, com o aviso "EXEMPLO – apagar". */
   example?: boolean;
+  /**
+   * Tópico dentro do grupo (ex.: "IAM", "VPC"). Conceitos com o mesmo tópico ficam
+   * juntos no menu: Segurança › IAM › conceitos. Opcional.
+   */
+  topic?: string;
 }
 
 export interface Heading {
@@ -76,6 +81,7 @@ export interface ConceptSummary {
   /** true quando o idioma pedido não existe e caímos no outro. */
   isFallback: boolean;
   example: boolean;
+  topic?: string;
   readingMinutes: number;
   cardCount: number;
 }
@@ -125,6 +131,13 @@ export interface Progress {
   };
 }
 
+export interface NavConcept {
+  key: string;
+  title: string;
+  path: string;
+  example: boolean;
+}
+
 /** Árvore usada pelo menu lateral. */
 export interface NavTrack {
   slug: string;
@@ -134,7 +147,9 @@ export interface NavTrack {
     slug: string;
     name: string;
     tone: Tone;
-    concepts: { key: string; title: string; path: string; example: boolean }[];
+    concepts: NavConcept[];
+    /** Os mesmos conceitos, agrupados por tópico (topic null = sem tópico). */
+    sections: { topic: string | null; concepts: NavConcept[] }[];
   }[];
 }
 

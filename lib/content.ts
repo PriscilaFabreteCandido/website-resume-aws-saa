@@ -10,6 +10,7 @@ import type {
   Group,
   Heading,
   Locale,
+  NavConcept,
   NavTrack,
   SearchItem,
   Track,
@@ -141,6 +142,7 @@ function parseFile(file: string): ParsedFile {
     status: data.status === "revisado" ? "revisado" : "estudando",
     updatedAt: toIsoDate(data.updatedAt),
     example: data.example === true,
+    topic: typeof data.topic === "string" && data.topic.trim() ? data.topic.trim() : undefined,
     flashcards: Array.isArray(data.flashcards)
       ? data.flashcards
           .filter((c: Record<string, unknown>) => c && c.id && c.front && c.back)
@@ -211,6 +213,7 @@ function summarize(raw: RawConcept, locale: Locale): ConceptSummary | null {
     locale: picked.locale,
     isFallback: picked.locale !== locale,
     example: fm.example === true,
+    topic: fm.topic,
     readingMinutes: readingMinutes(body),
     cardCount: fm.flashcards?.length ?? 0,
   };
@@ -328,6 +331,32 @@ export function getFlashcardThemes(locale: Locale): { value: string; label: stri
     .sort((a, b) => a.label.localeCompare(b.label, locale === "pt" ? "pt-BR" : "en"));
 }
 
+/**
+ * Separa os conceitos de um grupo em seções por tópico, na ordem em que cada tópico
+ * aparece pela primeira vez (os conceitos já vêm ordenados por `order`).
+ */
+export function groupByTopic<T extends { topic?: string }>(concepts: T[]): { topic: string | null; concepts: T[] }[] {
+  const sections: { topic: string | null; concepts: T[] }[] = [];
+  for (const c of concepts) {
+    const topic = c.topic ?? null;
+    let section = sections.find((s) => s.topic === topic);
+    if (!section) {
+      section = { topic, concepts: [] };
+      sections.push(section);
+    }
+    section.concepts.push(c);
+  }
+  return sections;
+}
+
+function navGroupConcepts(list: ConceptSummary[]) {
+  const toNav = (c: ConceptSummary): NavConcept => ({ key: c.key, title: c.title, path: c.path, example: c.example });
+  return {
+    concepts: list.map(toNav),
+    sections: groupByTopic(list).map((s) => ({ topic: s.topic, concepts: s.concepts.map(toNav) })),
+  };
+}
+
 export function getNavTree(locale: Locale): NavTrack[] {
   const concepts = getConcepts(locale);
   return getTracks().map((t) => ({
@@ -338,9 +367,7 @@ export function getNavTree(locale: Locale): NavTrack[] {
       slug: g.slug,
       name: t.kind === "cert" ? `${g.order} · ${g.name[locale]}` : g.name[locale],
       tone: g.tone,
-      concepts: concepts
-        .filter((c) => c.track === t.slug && c.group === g.slug)
-        .map((c) => ({ key: c.key, title: c.title, path: c.path, example: c.example })),
+      ...navGroupConcepts(concepts.filter((c) => c.track === t.slug && c.group === g.slug)),
     })),
   }));
 }
@@ -354,7 +381,7 @@ export function getSearchIndex(locale: Locale): SearchItem[] {
       title: c.title,
       tags: c.tags,
       path: c.path,
-      where: [t?.name[locale], g?.name[locale]].filter(Boolean).join(" · "),
+      where: [t?.name[locale], g?.name[locale], c.topic].filter(Boolean).join(" · "),
     };
   });
 }

@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { EmptyState } from "@/components/EmptyState";
 import { ReviewedDot } from "@/components/concept/ConceptClient";
 import { TopicIcon } from "@/components/icons";
-import { getConcepts, getGroup, getTrack, groupParams } from "@/lib/content";
+import { getConcepts, getGroup, getTrack, groupByTopic, groupParams } from "@/lib/content";
 import { fmt, getDictionary, href, isLocale } from "@/lib/i18n";
 import { tones } from "@/lib/tones";
 
@@ -83,20 +83,26 @@ export default async function GroupPage({ params }: { params: Params }) {
         </EmptyState>
       ) : (
         <>
-          <ul className="flex flex-col overflow-hidden rounded-[26px] border-[1.5px] border-line">
-            {concepts.map((c) => (
-              <li key={c.key} className="border-b-[1.5px] border-line last:border-b-0">
-                <Link href={href(lang, c.path)} className="flex items-center gap-3.5 px-5 py-4 text-ink no-underline hover:bg-sunken">
-                  <ReviewedDot conceptKey={c.key} />
-                  <span className="flex flex-1 flex-col">
-                    <span className="font-bold">{c.title}</span>
-                    {c.tags.length > 0 && <span className="font-mono text-xs text-muted">#{c.tags.join(" #")}</span>}
-                  </span>
-                  <span className="text-sm text-muted">{fmt(dict.concept.minutes, { n: c.readingMinutes })}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {/* Um bloco por tópico (IAM, VPC...); conceitos sem tópico ficam num bloco sem título. */}
+          {groupByTopic(concepts).map((s) => (
+            <section key={s.topic ?? "__sem-topico"} aria-label={s.topic ?? undefined} className="flex flex-col gap-2.5">
+              {s.topic && <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-muted">{s.topic}</h2>}
+              <ul className="flex flex-col overflow-hidden rounded-[26px] border-[1.5px] border-line">
+                {s.concepts.map((c) => (
+                  <li key={c.key} className="border-b-[1.5px] border-line last:border-b-0">
+                    <Link href={href(lang, c.path)} className="flex items-center gap-3.5 px-5 py-4 text-ink no-underline hover:bg-sunken">
+                      <ReviewedDot conceptKey={c.key} />
+                      <span className="flex flex-1 flex-col">
+                        <span className="font-bold">{c.title}</span>
+                        {c.tags.length > 0 && <span className="font-mono text-xs text-muted">#{c.tags.join(" #")}</span>}
+                      </span>
+                      <span className="text-sm text-muted">{fmt(dict.concept.minutes, { n: c.readingMinutes })}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           {cardCount > 0 && (
             <Link
               href={href(lang, `/flashcards/?modo=todos&grupo=${track.slug}/${group.slug}`)}

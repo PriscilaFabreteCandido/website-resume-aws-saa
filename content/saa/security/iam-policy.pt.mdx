@@ -1,0 +1,172 @@
+---
+title: "IAM Policy: estrutura e tipos"
+topic: IAM
+domain: security
+order: 1
+tags: [iam, permissoes, policy, json]
+relatedServices: [role-vs-policy, iam-fundamentos, menor-privilegio]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: policy-o-que-e
+    front: "O que é uma IAM Policy?"
+    back: "Um documento JSON que diz quais ações são permitidas ou negadas, em quais recursos e em que condições."
+  - id: policy-elementos-statement
+    front: "Quais elementos formam um statement de policy?"
+    back: "Effect, Action e Resource (os principais), mais os opcionais Sid e Condition. Principal só aparece em resource-based policies."
+    why: "Numa identity-based policy quem recebe a permissão é a identidade onde ela está anexada, por isso não há Principal."
+  - id: policy-version
+    front: "Para que serve \"Version\": \"2012-10-17\"?"
+    back: "É a versão atual da linguagem de policy. Use sempre essa."
+    why: "Sem ela vale a versão antiga (2008-10-17), e recursos como variáveis de policy (ex.: ${aws:username}) não funcionam."
+  - id: policy-effect
+    front: "Quais valores o Effect aceita?"
+    back: "Allow ou Deny."
+  - id: policy-principal
+    front: "Em que tipo de policy aparece o elemento Principal?"
+    back: "Em resource-based policies (bucket policy do S3, policy de fila SQS, key policy do KMS, trust policy de role)."
+  - id: policy-condition
+    front: "Para que serve o bloco Condition? Dê um exemplo."
+    back: "Define quando o statement vale. Ex.: só a partir de um IP (aws:SourceIp) ou só com MFA (aws:MultiFactorAuthPresent = true)."
+  - id: policy-deny-implicito
+    front: "Uma ação não aparece em nenhuma policy. Ela é permitida?"
+    back: "Não. Tudo começa negado (deny implícito) até um Allow liberar."
+    why: "Ordem de avaliação: Deny explícito vence tudo; depois um Allow libera; sem Allow, fica negado."
+  - id: policy-managed-vs-inline
+    front: "Qual a diferença entre AWS managed, customer managed e inline policy?"
+    back: "AWS managed: criada e mantida pela AWS. Customer managed: você cria e reaproveita em várias identidades. Inline: embutida em uma única identidade."
+    why: "Prefira customer managed para reaproveitar e versionar; inline só quando a relação 1:1 for obrigatória."
+  - id: policy-inline-apagar
+    front: "O que acontece com uma inline policy quando a identidade é apagada?"
+    back: "É apagada junto, porque faz parte da identidade."
+  - id: policy-tipos
+    front: "Cite os tipos de policy do IAM."
+    back: "Identity-based, resource-based, permissions boundary, SCP (Organizations), session policy e ACL."
+  - id: policy-cross-account
+    front: "Como dar a outra conta acesso de leitura a um bucket S3 sem criar role?"
+    back: "Com uma bucket policy (resource-based) que tem a outra conta no Principal."
+    why: "Na conta de origem, a identidade ainda precisa de uma identity-based policy permitindo a ação."
+---
+
+## Definição
+
+<Definicao>
+Uma IAM Policy é um documento JSON que diz **o que é permitido ou negado**, **em quais recursos** e **em que condições**. Sozinha ela não faz nada: vale quando é anexada a uma identidade (usuário, grupo, role) ou a um recurso.
+</Definicao>
+
+## Explicação
+
+Toda requisição na AWS começa negada. A AWS junta todas as policies que se aplicam e decide nesta ordem:
+
+1. Existe algum **Deny explícito**? Então é negado, ponto.
+2. Existe algum **Allow**? Então é permitido.
+3. Nenhum dos dois? Fica negado (**deny implícito**).
+
+<Analogia>
+A policy é o regulamento de um prédio: “o grupo Financeiro pode entrar nas salas do 3º andar, só em horário comercial”. Quem entra é a identidade; as salas são os recursos; o horário é a condição.
+</Analogia>
+
+## Estrutura de uma policy
+
+Uma identity-based policy que permite ler os relatórios de um bucket, só a partir da rede da empresa:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Id": "LeituraRelatorios",
+  "Statement": [
+    {
+      "Sid": "PermiteLerRelatorios",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::relatorios",
+        "arn:aws:s3:::relatorios/*"
+      ],
+      "Condition": {
+        "IpAddress": { "aws:SourceIp": "203.0.113.0/24" }
+      }
+    }
+  ]
+}
+```
+
+O que é cada elemento:
+
+<Comparacao titulo="Elementos de uma IAM Policy">
+
+| Elemento    | Obrigatório?             | O que é                                                                 |
+| ----------- | ------------------------ | ----------------------------------------------------------------------- |
+| `Version`   | Sim (na prática)         | Versão da linguagem. Use sempre `2012-10-17`.                           |
+| `Id`        | Não                      | Nome da policy, para você se organizar.                                 |
+| `Statement` | Sim                      | Lista de regras. Uma policy pode ter várias.                            |
+| `Sid`       | Não                      | Nome da regra dentro da policy.                                         |
+| `Effect`    | Sim                      | `Allow` ou `Deny`.                                                      |
+| `Principal` | Só em resource-based     | Quem recebe a permissão: conta, usuário, role ou serviço.               |
+| `Action`    | Sim                      | Ações da API, no formato `serviço:Ação` (ex.: `s3:GetObject`). Aceita `*`. |
+| `Resource`  | Sim, na maioria          | ARNs dos recursos onde a regra vale.                                    |
+| `Condition` | Não                      | Quando a regra vale: IP, MFA, tags, horário, região...                  |
+
+</Comparacao>
+
+Numa **resource-based policy** (aqui, uma bucket policy) aparece o `Principal`, dizendo quem de fora pode acessar:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::111122223333:root" },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::relatorios/*"
+    }
+  ]
+}
+```
+
+## Tipos de policy
+
+<Comparacao titulo="Tipos de policy e onde ficam">
+
+| Tipo                     | Onde fica                                   | Para que serve                                                            |
+| ------------------------ | ------------------------------------------- | ------------------------------------------------------------------------- |
+| Identity-based · AWS managed | Usuário, grupo ou role                  | Prontas e mantidas pela AWS (ex.: `ReadOnlyAccess`).                      |
+| Identity-based · Customer managed | Usuário, grupo ou role             | Você cria, reaproveita em várias identidades e tem versões.               |
+| Identity-based · Inline  | Dentro de uma única identidade              | Relação 1:1; é apagada junto com a identidade.                            |
+| Resource-based           | No recurso (S3, SQS, KMS, Lambda...)        | Diz quem pode acessar o recurso; permite acesso entre contas.             |
+| Permissions boundary     | Usuário ou role                             | Teto do que a identidade pode fazer. Não concede nada.                    |
+| SCP (Organizations)      | Conta ou OU da organização                  | Teto para contas inteiras. Não concede nada.                              |
+| Session policy           | Passada ao assumir a role ou na federação   | Limita só aquela sessão.                                                  |
+| ACL                      | S3 (legado) e alguns serviços               | Lista de acesso entre contas, em formato próprio (não é JSON de policy).  |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart TD
+  R[Requisição] --> D{Algum Deny explícito?}
+  D -->|sim| N1[Negado]
+  D -->|não| A{Algum Allow?}
+  A -->|sim| OK[Permitido]
+  A -->|não| N2[Negado: deny implícito]
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+`Principal` não existe em identity-based policy. Uma alternativa que coloca `Principal` numa policy anexada a usuário está errada.
+</Atencao>
+
+<Atencao>
+Permissions boundary, SCP e session policy só limitam. Para a ação funcionar, ainda precisa de um Allow numa identity-based ou resource-based policy.
+</Atencao>
+
+<Dica>
+“Reaproveitar a mesma permissão em várias roles” → customer managed policy. “Outra conta acessar meu bucket” → bucket policy com `Principal`.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Policy = Effect + Action + Resource (+ Condition); Principal só em resource-based; Deny explícito sempre vence.</Resumo>

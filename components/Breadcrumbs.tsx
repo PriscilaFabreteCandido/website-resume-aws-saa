@@ -11,10 +11,13 @@ export function Breadcrumbs({ label, items }: { label: string; items: { name: st
               <Link href={it.href} className="text-muted no-underline hover:text-ink">
                 {it.name}
               </Link>
-            ) : (
+            ) : i === items.length - 1 ? (
               <span aria-current="page" className="font-bold text-ink">
                 {it.name}
               </span>
+            ) : (
+              // item intermediário sem página própria (ex.: o tópico "IAM")
+              <span>{it.name}</span>
             )}
           </li>
         ))}

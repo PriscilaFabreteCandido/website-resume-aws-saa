@@ -171,22 +171,33 @@ function Sidebar({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: str
                   <span className="flex-1">{g.name}</span>
                   <span className="font-sans text-xs font-semibold text-muted">{g.concepts.length}</span>
                 </Link>
-                {g.concepts.map((c) => {
-                  const p = href(lang, c.path);
-                  const active = pathname === p;
-                  return (
-                    <Link
-                      key={c.key}
-                      href={p}
-                      aria-current={active ? "page" : undefined}
-                      className={`ml-3 rounded-xl px-3 py-2 text-[15px] leading-snug no-underline ${
-                        active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"
-                      }`}
-                    >
-                      {c.title}
-                    </Link>
-                  );
-                })}
+                {/* Conceitos agrupados por tópico: Segurança › IAM › conceitos. */}
+                {g.sections.map((s) => (
+                  <div key={s.topic ?? "__sem-topico"} className={`flex flex-col gap-0.5 ${s.topic ? "ml-3" : ""}`}>
+                    {s.topic && (
+                      <p className="mt-1 flex items-center gap-1.5 px-3 py-1 font-display text-[13px] font-extrabold text-muted">
+                        <span aria-hidden className="size-1.5 rounded-full bg-muted" />
+                        {s.topic}
+                      </p>
+                    )}
+                    {s.concepts.map((c) => {
+                      const p = href(lang, c.path);
+                      const active = pathname === p;
+                      return (
+                        <Link
+                          key={c.key}
+                          href={p}
+                          aria-current={active ? "page" : undefined}
+                          className={`ml-3 rounded-xl px-3 py-2 text-[15px] leading-snug no-underline ${
+                            s.topic ? "border-l-[1.5px] border-line rounded-l-none" : ""
+                          } ${active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"}`}
+                        >
+                          {c.title}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
                 {g.concepts.length === 0 && <p className="mb-1 ml-6 text-sm text-muted">{dict.nav.noConcepts}</p>}
               </div>
             );
@@ -312,23 +323,32 @@ function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: 
                 </button>
                 {isOpen && (
                   <ul id={listId} className="mb-1 ml-5 flex flex-col border-l-[1.5px] border-line pl-2">
-                    {g.concepts.map((c) => {
-                      const p = href(lang, c.path);
-                      const active = pathname === p;
-                      return (
-                        <li key={c.key}>
-                          <Link
-                            href={p}
-                            aria-current={active ? "page" : undefined}
-                            className={`block rounded-xl px-3 py-2 text-[15px] leading-snug no-underline ${
-                              active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"
-                            }`}
-                          >
-                            {c.title}
-                          </Link>
-                        </li>
-                      );
-                    })}
+                    {g.sections.flatMap((s) => [
+                      ...(s.topic
+                        ? [
+                            <li key={`t-${s.topic}`} role="presentation" className="px-3 pb-0.5 pt-2 font-display text-[12px] font-extrabold uppercase tracking-[0.1em] text-muted">
+                              {s.topic}
+                            </li>,
+                          ]
+                        : []),
+                      ...s.concepts.map((c) => {
+                        const p = href(lang, c.path);
+                        const active = pathname === p;
+                        return (
+                          <li key={c.key}>
+                            <Link
+                              href={p}
+                              aria-current={active ? "page" : undefined}
+                              className={`block rounded-xl py-2 pr-3 text-[15px] leading-snug no-underline ${s.topic ? "pl-5" : "pl-3"} ${
+                                active ? "bg-accent-soft font-bold text-accent" : "text-ink hover:bg-sunken"
+                              }`}
+                            >
+                              {c.title}
+                            </Link>
+                          </li>
+                        );
+                      }),
+                    ])}
                     {g.concepts.length === 0 && <li className="px-3 py-2 text-sm text-muted">{dict.nav.noConcepts}</li>}
                   </ul>
                 )}

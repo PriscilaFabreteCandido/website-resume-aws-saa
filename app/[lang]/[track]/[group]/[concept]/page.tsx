@@ -49,6 +49,7 @@ export default async function ConceptPage({ params }: { params: Params }) {
             items={[
               { name: track.name[lang], href: href(lang, `/${track.slug}/`) },
               { name: groupName, href: href(lang, `/${track.slug}/${group.slug}/`) },
+              ...(summary.topic ? [{ name: summary.topic }] : []),
               { name: summary.title },
             ]}
           />

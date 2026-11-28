@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ReviewedDot } from "@/components/concept/ConceptClient";
 import { TopicIcon } from "@/components/icons";
-import { getConcepts, getTrack, trackParams } from "@/lib/content";
+import { getConcepts, getTrack, groupByTopic, trackParams } from "@/lib/content";
 import { fmt, getDictionary, href, isLocale, plural } from "@/lib/i18n";
 import { tones } from "@/lib/tones";
 
@@ -69,17 +69,26 @@ export default async function TrackPage({ params }: { params: Params }) {
                 <span aria-hidden className="text-muted">→</span>
               </Link>
               {items.length > 0 && (
-                <ul className="mt-3 flex flex-col border-t-[1.5px] border-line pt-2">
-                  {items.map((c) => (
-                    <li key={c.key}>
-                      <Link href={href(lang, c.path)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 font-semibold text-ink no-underline hover:bg-sunken">
-                        <ReviewedDot conceptKey={c.key} />
-                        <span className="flex-1">{c.title}</span>
-                        <span className="text-sm font-normal text-muted">{fmt(dict.concept.minutes, { n: c.readingMinutes })}</span>
-                      </Link>
-                    </li>
+                <div className="mt-3 flex flex-col gap-2 border-t-[1.5px] border-line pt-2">
+                  {groupByTopic(items).map((s) => (
+                    <div key={s.topic ?? "__sem-topico"}>
+                      {s.topic && (
+                        <p className="px-2 pb-1 pt-2 font-display text-xs font-extrabold uppercase tracking-[0.12em] text-muted">{s.topic}</p>
+                      )}
+                      <ul className="flex flex-col">
+                        {s.concepts.map((c) => (
+                          <li key={c.key}>
+                            <Link href={href(lang, c.path)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 font-semibold text-ink no-underline hover:bg-sunken">
+                              <ReviewedDot conceptKey={c.key} />
+                              <span className="flex-1">{c.title}</span>
+                              <span className="text-sm font-normal text-muted">{fmt(dict.concept.minutes, { n: c.readingMinutes })}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
-                </ul>
+                </div>
               )}
             </div>
           );
