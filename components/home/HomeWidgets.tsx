@@ -13,15 +13,19 @@ import type { Tone } from "@/types/content";
  * Nuvenzinhas de fundo do hero. Ficam só em duas zonas que nunca têm texto:
  *   - a faixa de "céu" acima do SAA-C03 (o hero tem padding de topo maior para isso);
  *   - em cima da onda do rodapé do hero, abaixo do botão.
- * `mobile` = também aparece no celular.
+ * `only`: "mobile" ou "desktop" (sem valor = desktop). No celular o topo é mais baixo,
+ * então lá ficam só nuvenzinhas pequenas, longe do mascote.
  */
-const HERO_CLOUDS: { pos: React.CSSProperties; w: number; o: number; anim: string; mobile?: boolean }[] = [
-  // faixa de céu (topo)
-  { pos: { left: "3%", top: 8 }, w: 56, o: 0.9, anim: "cloud-a", mobile: true },
+const HERO_CLOUDS: { pos: React.CSSProperties; w: number; o: number; anim: string; only?: "mobile" }[] = [
+  // celular: nuvens pequenas no topo, do lado esquerdo e no meio
+  { pos: { left: "4%", top: 4 }, w: 38, o: 0.9, anim: "cloud-a", only: "mobile" },
+  { pos: { left: "26%", top: 6 }, w: 26, o: 0.7, anim: "cloud-c", only: "mobile" },
+  // faixa de céu (topo, desktop)
+  { pos: { left: "3%", top: 8 }, w: 56, o: 0.9, anim: "cloud-a" },
   { pos: { left: "24%", top: 20 }, w: 40, o: 0.7, anim: "cloud-c" },
   { pos: { left: "45%", top: 6 }, w: 54, o: 0.8, anim: "cloud-b" },
-  { pos: { right: "26%", top: 18 }, w: 42, o: 0.7, anim: "cloud-c", mobile: true },
-  { pos: { right: "4%", top: 4 }, w: 60, o: 0.85, anim: "cloud-a", mobile: true },
+  { pos: { right: "26%", top: 18 }, w: 42, o: 0.7, anim: "cloud-c" },
+  { pos: { right: "4%", top: 4 }, w: 60, o: 0.85, anim: "cloud-a" },
   // em cima da onda (embaixo)
   { pos: { left: "8%", bottom: 50 }, w: 52, o: 0.75, anim: "cloud-b" },
   { pos: { left: "38%", bottom: 56 }, w: 44, o: 0.65, anim: "cloud-c" },
@@ -41,10 +45,10 @@ export function HomeHero({ hasContent, examCode }: { hasContent: boolean; examCo
   const progress = useProgress();
 
   return (
-    <section aria-labelledby="h-hero" className="relative overflow-hidden bg-hero px-5 pb-16 pt-12 sm:px-7 md:pb-24 md:pt-16">
-      {/* Nuvenzinhas que passeiam ao fundo; no celular só as que não ficam atrás do título. */}
+    <section aria-labelledby="h-hero" className="relative overflow-hidden bg-hero px-5 pb-14 pt-6 sm:px-7 md:pb-24 md:pt-16">
+      {/* Nuvenzinhas que passeiam ao fundo, só onde não há texto. */}
       {HERO_CLOUDS.map((c, i) => (
-        <span key={i} aria-hidden className={`${c.anim} absolute ${c.mobile ? "block" : "hidden md:block"}`} style={c.pos}>
+        <span key={i} aria-hidden className={`${c.anim} absolute ${c.only === "mobile" ? "block md:hidden" : "hidden md:block"}`} style={c.pos}>
           <CloudShape width={c.w} opacity={c.o} />
         </span>
       ))}
@@ -53,20 +57,25 @@ export function HomeHero({ hasContent, examCode }: { hasContent: boolean; examCo
           celular → [título | nuvem pequena] em cima; frase e botão ocupam a largura toda embaixo.
           desktop → texto e botão à esquerda; nuvem grande à direita, centralizada na altura.
       */}
-      <div className="relative mx-auto grid max-w-[1040px] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 md:gap-x-8 md:gap-y-3.5">
-        <div className="rise col-start-1 row-start-1 flex flex-col gap-2 self-end md:gap-3.5">
+      {/* Celular: título e nuvem formam um par centralizado (sem buraco no meio). Desktop: texto à esquerda, nuvem à direita. */}
+      <div className="relative mx-auto grid max-w-[1040px] grid-cols-[minmax(0,max-content)_auto] items-center justify-center gap-x-3 gap-y-4 md:grid-cols-[1fr_auto] md:justify-normal md:gap-x-8 md:gap-y-3.5">
+        <div className="rise col-start-1 row-start-1 flex flex-col gap-2 self-center md:gap-3.5 md:self-end">
           <p className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-accent">
             {examCode}
             <span className="hidden md:inline"> · Solutions Architect</span>
           </p>
-          <h1 id="h-hero" className="font-display text-[clamp(30px,5vw,42px)] font-extrabold leading-tight">
-            {dict.home.hello}
+          {/* No celular o título cresce com a tela (9vw) para dividir o espaço com a nuvem, sem buraco no meio. */}
+          <h1 id="h-hero" className="font-display text-[clamp(30px,9vw,42px)] font-extrabold leading-tight md:text-[clamp(30px,5vw,42px)]">
+            {/* Quebra fixa no celular: a coluna fica só da largura da linha maior, colada na nuvem. */}
+            {dict.home.helloTop}
+            <br className="md:hidden" /> {dict.home.helloBottom}
           </h1>
         </div>
 
-        <div className="col-start-2 row-start-1 self-end md:row-span-2 md:self-center">
-          <span className="block md:hidden">
-            <Mascot mood={hasContent ? "happy" : "sleepy"} size={165} />
+        <div className="col-start-2 row-start-1 self-center md:row-span-2">
+          {/* Celular: a nuvem acompanha a largura da tela (44vw, entre 140 e 210px). */}
+          <span className="block w-[clamp(140px,44vw,210px)] md:hidden">
+            <Mascot mood={hasContent ? "happy" : "sleepy"} fluid />
           </span>
           <span className="hidden md:block">
             <Mascot mood={hasContent ? "happy" : "sleepy"} size={280} />

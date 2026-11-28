@@ -22,7 +22,7 @@ export function useReducedMotion(): boolean {
  * Mascote: uma nuvenzinha (é AWS, afinal). Animada com SVG (SMIL):
  * flutua, pisca e as folhas balançam. Para quem pede menos movimento, fica parada.
  */
-export function Mascot({ mood = "happy", size = 200 }: { mood?: MascotMood; size?: number }) {
+export function Mascot({ mood = "happy", size = 200, fluid = false }: { mood?: MascotMood; size?: number; fluid?: boolean }) {
   const animate = !useReducedMotion();
   const a = (el: React.ReactNode) => (animate ? el : null);
   const blink = (dur: string) =>
@@ -31,8 +31,9 @@ export function Mascot({ mood = "happy", size = 200 }: { mood?: MascotMood; size
   return (
     <svg
       viewBox="0 0 200 160"
-      width={size}
-      height={Math.round(size * 0.8)}
+      // fluid: ocupa a largura do elemento pai (o tamanho vem do CSS de quem usa).
+      width={fluid ? "100%" : size}
+      height={fluid ? undefined : Math.round(size * 0.8)}
       aria-hidden
       style={{ display: "block", overflow: "visible", flex: "none" }}
     >

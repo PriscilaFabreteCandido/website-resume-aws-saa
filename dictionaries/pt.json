@@ -32,6 +32,8 @@
   },
   "home": {
     "hello": "Oi! Bora revisar?",
+    "helloTop": "Oi! Bora",
+    "helloBottom": "revisar?",
     "dueOne": "1 card está esperando você hoje.",
     "dueMany": "{n} cards estão esperando você hoje.",
     "dueNone": "Nenhum card vencido hoje. Que tal ler um conceito novo?",

@@ -32,6 +32,8 @@
   },
   "home": {
     "hello": "Hi! Ready to review?",
+    "helloTop": "Hi! Ready",
+    "helloBottom": "to review?",
     "dueOne": "1 card is waiting for you today.",
     "dueMany": "{n} cards are waiting for you today.",
     "dueNone": "No cards due today. How about reading a new concept?",
