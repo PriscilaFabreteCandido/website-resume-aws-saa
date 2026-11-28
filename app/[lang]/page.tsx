@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DomainProgress, HomeCards, HomeHero, ProgressBackup, SectionTitle, type DomainInfo } from "@/components/home/HomeWidgets";
+import { DomainProgress, HomeCards, HomeHero, SectionTitle, type DomainInfo } from "@/components/home/HomeWidgets";
 import { TopicIcon } from "@/components/icons";
 import { getConcepts, getFlashcards, getTracks } from "@/lib/content";
 import { getDictionary, href, isLocale, plural } from "@/lib/i18n";
@@ -87,14 +87,10 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
 
         {/* Faixa de largura total com ondas (sai do padding do main). */}
         {domains.length > 0 && (
-          <div className="-mx-5 my-14 sm:-mx-7">
+          <div className="-mx-5 -mb-16 mt-14 sm:-mx-7">
             <DomainProgress domains={domains} />
           </div>
         )}
-
-        <div className="mx-auto max-w-[1040px]">
-          <ProgressBackup />
-        </div>
       </main>
     </>
   );

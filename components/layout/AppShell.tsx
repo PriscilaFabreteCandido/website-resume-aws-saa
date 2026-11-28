@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
+import { ProgressActions } from "@/components/ProgressActions";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
 import { fmt, href, swapLocale } from "@/lib/i18n";
@@ -250,6 +251,8 @@ function TopicsMenu({ nav, pathname, className }: { nav: NavTrack[]; pathname: s
             </button>
           </div>
           <TopicsTree nav={nav} pathname={pathname} onNavigate={() => setOpen(false)} />
+          <div className="mx-3 my-4 h-[1.5px] bg-line" />
+          <ProgressActions />
         </div>
       )}
     </div>

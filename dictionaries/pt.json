@@ -64,6 +64,7 @@
     "noConceptsYet": "Nenhum conceito ainda"
   },
   "progress": {
+    "title": "Seu progresso",
     "localOnly": "Seu progresso fica salvo só neste navegador.",
     "export": "Exportar JSON",
     "import": "Importar JSON",

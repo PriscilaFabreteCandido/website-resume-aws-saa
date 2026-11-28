@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
 import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
 import { BookIcon, RetryIcon, TopicIcon } from "@/components/icons";
 import { fmt, href, plural } from "@/lib/i18n";
-import { clearProgress, exportProgress, importProgress, useProgress } from "@/lib/progress";
+import { useProgress } from "@/lib/progress";
 import { tones } from "@/lib/tones";
 import type { Tone } from "@/types/content";
 
@@ -224,62 +223,6 @@ export function SectionTitle({ id, title, children }: { id: string; title: strin
       </h2>
       <span aria-hidden className="h-[3px] w-9 rounded bg-cta" />
       {children && <p className="max-w-[540px] text-[15px] leading-relaxed text-muted">{children}</p>}
-    </div>
-  );
-}
-
-export function ProgressBackup() {
-  const { dict } = useDict();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!window.confirm(dict.progress.confirmImport)) return;
-    const ok = await importProgress(file);
-    setMessage({ ok, text: ok ? dict.progress.imported : dict.progress.importError });
-  }
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-sunken px-6 py-4">
-      <div className="flex flex-col">
-        <p className="text-[15px] text-muted">{dict.progress.localOnly}</p>
-        {message && (
-          <p role="status" className={`text-sm font-bold ${message.ok ? "text-ok" : "text-bad"}`}>
-            {message.text}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={exportProgress}
-          className="h-11 rounded-full border-[1.5px] border-line bg-surface px-5 text-sm font-bold text-ink"
-        >
-          {dict.progress.export}
-        </button>
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          className="h-11 rounded-full border-[1.5px] border-line bg-surface px-5 text-sm font-bold text-ink"
-        >
-          {dict.progress.import}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!window.confirm(dict.progress.confirmClear)) return;
-            clearProgress();
-            setMessage({ ok: true, text: dict.progress.cleared });
-          }}
-          className="h-11 rounded-full border-[1.5px] border-bad/40 bg-surface px-5 text-sm font-bold text-bad"
-        >
-          {dict.progress.clear}
-        </button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
-      </div>
     </div>
   );
 }
