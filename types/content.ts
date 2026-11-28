@@ -96,12 +96,17 @@ export interface Flashcard extends FlashcardInput {
   group: string;
   /** Tags do conceito: viram os temas/serviços do filtro dos flashcards. */
   tags: string[];
+  /** Tópico do conceito (IAM, S3…): o segundo nível do filtro de tema. */
+  topic?: string;
 }
 
-/** Um tema (tag) para filtrar flashcards, com o nome de exibição já no idioma. */
+/** Uma opção do filtro de tema: um grupo (depth 0) ou um tópico dentro dele (depth 1). */
 export interface ThemeOption {
   value: string;
   label: string;
+  /** Nome da trilha: vira o título da seção na lista. */
+  section: string;
+  depth: 0 | 1;
 }
 
 /** 0 = Errei, 1 = Difícil, 2 = Bom, 3 = Fácil */

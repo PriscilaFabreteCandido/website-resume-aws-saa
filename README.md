@@ -29,12 +29,11 @@ site/
 │  └─ [lang]/
 │     ├─ layout.tsx              header, menu lateral, busca, rodapé
 │     ├─ page.tsx                Home: revisar hoje, continuar, trilhas, progresso
-│     ├─ flashcards/page.tsx     sessão: ?modo=dia|errei|todos&tema=...&grupo=...&conceito=...
+│     ├─ flashcards/page.tsx     sessão: ?modo=dia|errei|acertei|todos&grupo=...&topico=...&conceito=...
 │     └─ [track]/[group]/[concept]/page.tsx
 ├─ components/                   layout, mdx, flashcards, home, mascote
 ├─ content/
 │  ├─ _tracks.json               trilhas e grupos (nome, ordem, cor, peso na prova)
-│  ├─ _temas.json                nome de exibição dos temas (tags) no filtro dos flashcards
 │  ├─ TEMPLATE.mdx               modelo para copiar
 │  ├─ fundamentos/redes/
 │  ├─ boas-praticas/well-architected/ e boas-praticas/seguranca/
@@ -60,7 +59,7 @@ site/
 | `topic`           | `IAM`                         | Agrupa dentro do grupo: Segurança › IAM › conceitos (opcional) |
 | `domain`          | `resilience`                  | Informativo; o grupo de verdade é a pasta                   |
 | `order`           | `2`                           | Ordem dentro do grupo e do anterior/próximo                 |
-| `tags`            | `[sqs, mensageria]`           | Busca e filtro por tema/serviço nos flashcards              |
+| `tags`            | `[sqs, mensageria]`           | Busca                                                       |
 | `relatedServices` | `[sqs, kinesis]`              | Slug de outro conceito vira link; o resto vira etiqueta     |
 | `status`          | `estudando` \| `revisado`     | Selo na página (o "marcar como revisado" é o progresso local) |
 | `updatedAt`       | `2026-11-28`                  | "Atualizado em"                                             |
@@ -95,13 +94,15 @@ flashcards:
     why: "SNS é pub/sub; SQS sozinho entrega cada mensagem para um consumidor."   # opcional
 ```
 
-- **Modos** (`/pt/flashcards/`): revisão do dia (vencidos + novos), os que errei e estudar tudo.
+- **Modos** (`/pt/flashcards/`): revisão do dia (vencidos + novos), os que errei, os que acertei (última resposta Bom ou Fácil) e estudar tudo.
+- **Respostas**: Errei → volta hoje e vai para "Os que errei"; Difícil → volta amanhã; Bom → sobe uma caixa (2, 4, 8, 16 dias); Fácil → sobe duas.
+  No celular há só **Errei** e **Acertei** (= Bom); arrastar o card para o lado pula sem responder. A frente do card mostra a última resposta salva.
+- **Seu desempenho**: painel no topo com respondidos, % de acerto, dominados (intervalo ≥ 4 dias), para hoje e uma barra por tema.
 - **Filtros** (valem em qualquer modo e se combinam):
-  - **Tema/serviço**: as `tags` do conceito. Ex.: "Revisão do dia" + tema `s3` = só os cards de S3 que vencem hoje. O seletor tem busca e mostra quantos cards cada tema tem no modo atual.
-  - **Grupo**: um domínio da prova ou grupo de outra trilha.
+  - **Tema**: organizado como o menu "Temas abordados": trilha › grupo › tópico (o `topic` do conceito: IAM, S3, VPC…).
+    O seletor tem busca e mostra quantos cards cada opção tem no modo atual.
   - **Conceito**: aparece quando você vem do botão "Estudar agora" de um conceito.
-  - A URL guarda tudo: `/pt/flashcards/?modo=dia&tema=s3&grupo=saa/resilience`.
-- **Nome dos temas**: `content/_temas.json` dá o nome de exibição de cada tag (`"comunicacao": { "pt": "Comunicação", "en": "Communication" }`). Sem entrada no arquivo, tags de até 4 letras viram sigla (`s3` → S3, `iam` → IAM) e as outras ganham maiúscula. Para o filtro por serviço ficar útil, use a tag do serviço nos conceitos (`s3`, `ec2`, `sqs`...).
+  - A URL guarda tudo: `/pt/flashcards/?modo=dia&grupo=saa/security&topico=IAM`.
 - **Atalhos**: clique, Espaço ou Enter vira; ← → navegam; 1–4 respondem.
 - **Repetição espaçada (Leitner, 5 caixas; intervalos 1, 2, 4, 8, 16 dias)**:
   - Errei → volta para a caixa 1 e vence hoje

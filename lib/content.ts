@@ -13,6 +13,7 @@ import type {
   NavConcept,
   NavTrack,
   SearchItem,
+  ThemeOption,
   Track,
 } from "@/types/content";
 import { locales } from "@/lib/i18n";
@@ -301,6 +302,7 @@ export function getFlashcards(locale: Locale): Flashcard[] {
         track: raw.track,
         group: raw.group,
         tags: frontmatter.tags,
+        topic: frontmatter.topic,
       });
     }
   }
@@ -308,27 +310,27 @@ export function getFlashcards(locale: Locale): Flashcard[] {
 }
 
 /**
- * Nome de exibição de cada tema (tag). Vem de `content/_temas.json` quando existe;
- * senão: tags curtas viram sigla (iam → IAM, s3 → S3) e as outras ganham maiúscula.
+ * Temas do filtro de flashcards, na mesma ordem do menu "Temas abordados":
+ * trilha (título da seção) › grupo › tópicos do grupo. Só entram grupos com cards.
+ * Valores: `g|<trilha>/<grupo>` e `t|<trilha>/<grupo>|<tópico>`.
  */
-export function themeLabel(tag: string, locale: Locale): string {
-  const file = path.join(CONTENT_DIR, "_temas.json");
-  const labels = fs.existsSync(file)
-    ? (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, string | Partial<Record<Locale, string>>>)
-    : {};
-  const entry = labels[tag];
-  if (typeof entry === "string") return entry;
-  if (entry?.[locale]) return entry[locale]!;
-  if (tag.length <= 4) return tag.toUpperCase();
-  return titleFromSlug(tag);
-}
-
-/** Temas que têm pelo menos um flashcard, em ordem alfabética do nome. */
-export function getFlashcardThemes(locale: Locale): { value: string; label: string }[] {
-  const tags = new Set(getFlashcards(locale).flatMap((c) => c.tags));
-  return [...tags]
-    .map((value) => ({ value, label: themeLabel(value, locale) }))
-    .sort((a, b) => a.label.localeCompare(b.label, locale === "pt" ? "pt-BR" : "en"));
+export function getFlashcardThemes(locale: Locale): ThemeOption[] {
+  const withCards = getConcepts(locale).filter((c) => c.cardCount > 0);
+  return getTracks().flatMap((t) =>
+    t.groups.flatMap((g): ThemeOption[] => {
+      const list = withCards.filter((c) => c.track === t.slug && c.group === g.slug);
+      if (list.length === 0) return [];
+      const gv = `${t.slug}/${g.slug}`;
+      const section = t.name[locale];
+      const topics = groupByTopic(list)
+        .map((s) => s.topic)
+        .filter((x): x is string => Boolean(x));
+      return [
+        { value: `g|${gv}`, label: `${t.kind === "cert" ? `${g.order} · ` : ""}${g.name[locale]}`, section, depth: 0 },
+        ...topics.map((tp) => ({ value: `t|${gv}|${tp}`, label: tp, section, depth: 1 as const })),
+      ];
+    }),
+  );
 }
 
 /**

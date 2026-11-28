@@ -130,16 +130,19 @@
     "modes": {
       "dia": "Today's review",
       "errei": "Cards I missed",
+      "acertei": "Cards I got right",
       "todos": "Study everything"
     },
     "modeHints": {
       "dia": "Cards due today and new cards",
       "errei": "Cards whose last answer was “Missed”",
+      "acertei": "Cards whose last answer was “Good” or “Easy”",
       "todos": "Every card, due or not"
     },
     "modesShort": {
       "dia": "Today",
       "errei": "Missed",
+      "acertei": "Right",
       "todos": "All"
     },
     "filters": "Filters",
@@ -149,8 +152,6 @@
     "allThemes": "All topics",
     "searchTheme": "Search topic or service",
     "noThemes": "No topic with that name",
-    "groupLabel": "Group",
-    "allGroups": "All groups",
     "conceptLabel": "Concept",
     "removeFilter": "Remove filter: {f}",
     "clearFilters": "Clear filters",
@@ -194,13 +195,17 @@
         "title": "No missed cards",
         "text": "When you mark “Missed”, the card stays here until you get it right again."
       },
+      "acertei": {
+        "title": "No right answers yet",
+        "text": "When you mark “Good” or “Easy”, the card shows up here so you can review what you already know."
+      },
       "todos": {
         "title": "No cards with these filters",
-        "text": "Change the topic or group, or clear the filters."
+        "text": "Change the topic or clear the filters."
       },
       "filtered": {
         "title": "Nothing in this filter",
-        "text": "No card in this mode matches the chosen topic, group or concept."
+        "text": "No card in this mode matches the chosen topic or concept."
       },
       "none": {
         "title": "No flashcards yet",
@@ -208,7 +213,42 @@
       }
     },
     "registered": "Saved: {r} · back {t}",
-    "sessionTally": "This session"
+    "sessionTally": "This session",
+    "lastAnswer": "Last: {r} · back {d}",
+    "newCard": "New",
+    "helpTitle": "How do the answers work?",
+    "ratingHelp": [
+      "The card comes back today, starts over and goes to “Cards I missed”.",
+      "You remembered with effort: back tomorrow, no progress.",
+      "You remembered well: moves up one step and the interval grows (2, 4, 8, 16 days).",
+      "It was easy: skips a step and takes longer to come back."
+    ],
+    "mobileHelp": [
+      "The card comes back today and goes to “Cards I missed”.",
+      "Moves up one step and comes back in a few days; goes to “Cards I got right”."
+    ],
+    "helpNote": "Everything is saved in this browser. “Good” and “Easy” count as right and the card goes to “Cards I got right”.",
+    "mobileHelpNote": "Everything is saved in this browser. Don't want to answer? Swipe the card aside.",
+    "right": "Got it",
+    "swipeHint": "Swipe sideways to skip",
+    "stats": {
+      "title": "Your performance",
+      "summary": "{a} of {n} answered · {p}% right",
+      "noneYet": "Answer a few cards to see it here",
+      "answered": "answered",
+      "accuracy": "right",
+      "mastered": "mastered",
+      "masteredHint": "Cards with an interval of 4 days or more",
+      "due": "due today",
+      "byTheme": "By topic",
+      "hint": "Tap a topic to study only it.",
+      "legendRight": "right",
+      "legendHard": "hard",
+      "legendWrong": "missed",
+      "legendNew": "not answered",
+      "rowLabel": "{a} of {n} answered, {p}% right"
+    },
+    "tapHint": "Tap to flip"
   },
   "footer": {
     "madeBy": "Made with care by"

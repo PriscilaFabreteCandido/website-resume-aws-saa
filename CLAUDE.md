@@ -37,7 +37,6 @@ Antes de dizer que terminou: `tsc`, `eslint` e `build` sem erro, e conferir no n
 app/[lang]/...                   páginas (home, trilha, grupo, conceito, flashcards)
 components/                      AppShell (header, menu, busca, rodapé), mdx/, flashcards/, home/, Mascot
 content/_tracks.json             trilhas e grupos (nome PT/EN, ordem, cor, peso na prova)
-content/_temas.json              nome de exibição das tags no filtro de flashcards
 content/<trilha>/<grupo>/<slug>.pt.mdx (+ .en.mdx opcional)
 content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
@@ -49,7 +48,7 @@ Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilienc
 
 1. Arquivo `content/<trilha>/<grupo>/<slug>.pt.mdx`, partindo do `TEMPLATE.mdx`. O slug vira a URL; não mude depois.
 2. Frontmatter:
-   - `title`, `order`, `tags` (use a tag do **serviço**: `s3`, `iam`, `vpc`… vira filtro de tema nos flashcards),
+   - `title`, `order`, `tags` (usadas na busca; inclua a do serviço: `s3`, `iam`, `vpc`…),
      `relatedServices` (slugs de outros conceitos viram link), `status: estudando`, `updatedAt: AAAA-MM-DD`.
    - `topic`: agrupa dentro do grupo no menu (**Segurança › IAM › conceitos**). Use o nome do serviço: `IAM`, `S3`, `VPC`.
      Um serviço que aparece em vários domínios tem um conceito em cada grupo com o mesmo `topic`
@@ -106,8 +105,12 @@ Pegadinhas no formato “Alternativa que faz X está errada” / “Palavra-chav
 - Header: ícone de notas (flashcards com contador), ícone de idioma que alterna com um clique, tema, e ⋯ com
   “Temas abordados” + “Limpar dados”. Sem exportar/importar JSON. Busca centralizada no desktop; fora da página de flashcards.
 - Menu lateral e painel ⋯ **recolhidos**: só grupos aparecem; clicar mostra os tópicos; clicar no tópico mostra os conceitos.
-- Flashcards no celular: abas curtas (Hoje · Errei · Tudo), botão “Filtros” com painel de baixo, botões de resposta fixos
-  no rodapé da tela. Filtros por tema (tags), grupo e conceito, sem `<select>` nativo.
+- Flashcards no celular: abas curtas (Hoje · Errei · Acertei · Tudo), botão “Filtros” com painel de baixo, botões de
+  resposta fixos no rodapé da tela. No celular só **Errei** e **Acertei** (= Bom) e arrastar o card pula sem responder;
+  no desktop os 4 botões (Errei/Difícil/Bom/Fácil) com atalhos 1–4 — **não mude o desktop**.
+- Filtro de tema organizado como o menu: trilha › grupo › tópico (`topic`), mais o chip de conceito; sem `<select>` nativo.
+- Painel “Seu desempenho” recolhido no topo dos flashcards; selo da última resposta na frente do card;
+  “Como funcionam as respostas?” abaixo do card.
 - Rodapé: nuvem + “Feito com carinho por @priscilafabretecandido” (LinkedIn); no desktop numa linha só.
 
 ## Git e publicação

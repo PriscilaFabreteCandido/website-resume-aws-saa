@@ -130,16 +130,19 @@
     "modes": {
       "dia": "Revisão do dia",
       "errei": "Os que errei",
+      "acertei": "Os que acertei",
       "todos": "Estudar tudo"
     },
     "modeHints": {
       "dia": "Cards vencidos até hoje e cards novos",
       "errei": "Cards cuja última resposta foi “Errei”",
+      "acertei": "Cards cuja última resposta foi “Bom” ou “Fácil”",
       "todos": "Todos os cards, vencidos ou não"
     },
     "modesShort": {
       "dia": "Hoje",
       "errei": "Errei",
+      "acertei": "Acertei",
       "todos": "Tudo"
     },
     "filters": "Filtros",
@@ -149,8 +152,6 @@
     "allThemes": "Todos os temas",
     "searchTheme": "Buscar tema ou serviço",
     "noThemes": "Nenhum tema com esse nome",
-    "groupLabel": "Grupo",
-    "allGroups": "Todos os grupos",
     "conceptLabel": "Conceito",
     "removeFilter": "Remover filtro: {f}",
     "clearFilters": "Limpar filtros",
@@ -194,13 +195,17 @@
         "title": "Nenhum card errado",
         "text": "Quando você marcar “Errei”, o card fica aqui até você acertar de novo."
       },
+      "acertei": {
+        "title": "Nenhum acerto ainda",
+        "text": "Quando você marcar “Bom” ou “Fácil”, o card aparece aqui para você revisar o que já sabe."
+      },
       "todos": {
         "title": "Nenhum card com esses filtros",
-        "text": "Troque o tema ou o grupo, ou limpe os filtros."
+        "text": "Troque o tema ou limpe os filtros."
       },
       "filtered": {
         "title": "Nada neste filtro",
-        "text": "Nenhum card deste modo bate com o tema, grupo ou conceito escolhido."
+        "text": "Nenhum card deste modo bate com o tema ou conceito escolhido."
       },
       "none": {
         "title": "Nenhum flashcard ainda",
@@ -208,7 +213,42 @@
       }
     },
     "registered": "Registrado: {r} · volta {t}",
-    "sessionTally": "Nesta sessão"
+    "sessionTally": "Nesta sessão",
+    "lastAnswer": "Última: {r} · volta {d}",
+    "newCard": "Novo",
+    "helpTitle": "Como funcionam as respostas?",
+    "ratingHelp": [
+      "O card volta hoje mesmo, recomeça do início e entra em “Os que errei”.",
+      "Lembrou com esforço: volta amanhã, sem avançar.",
+      "Lembrou bem: avança uma etapa e o intervalo cresce (2, 4, 8, 16 dias).",
+      "Foi tranquilo: pula uma etapa e demora mais para voltar."
+    ],
+    "mobileHelp": [
+      "O card volta hoje mesmo e entra em “Os que errei”.",
+      "Avança uma etapa e volta em alguns dias; entra em “Os que acertei”."
+    ],
+    "helpNote": "Tudo fica salvo neste navegador. “Bom” e “Fácil” contam como acerto e o card vai para “Os que acertei”.",
+    "mobileHelpNote": "Tudo fica salvo neste navegador. Não quer responder? Arraste o card para o lado.",
+    "right": "Acertei",
+    "swipeHint": "Arraste para o lado para pular",
+    "stats": {
+      "title": "Seu desempenho",
+      "summary": "{a} de {n} respondidos · {p}% de acerto",
+      "noneYet": "Responda alguns cards para ver aqui",
+      "answered": "respondidos",
+      "accuracy": "de acerto",
+      "mastered": "dominados",
+      "masteredHint": "Cards com intervalo de 4 dias ou mais",
+      "due": "para revisar hoje",
+      "byTheme": "Por tema",
+      "hint": "Toque num tema para estudar só ele.",
+      "legendRight": "acertei",
+      "legendHard": "difícil",
+      "legendWrong": "errei",
+      "legendNew": "não respondido",
+      "rowLabel": "{a} de {n} respondidos, {p}% de acerto"
+    },
+    "tapHint": "Toque para virar"
   },
   "footer": {
     "madeBy": "Feito com carinho por"
