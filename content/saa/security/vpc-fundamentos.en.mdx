@@ -1,0 +1,159 @@
+---
+title: "VPC: subnets, routes and gateways"
+topic: VPC
+domain: security
+order: 3
+tags: [vpc, networking, subnet, nat]
+relatedServices: [sg-vs-nacl, vpc-conectividade, s3-seguranca]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: vpc-o-que-e
+    front: "What is a VPC?"
+    back: "An isolated virtual network inside an AWS region, with the IP range (CIDR) you choose."
+    why: "The VPC spans the whole region; it's the subnet that is tied to one AZ."
+  - id: vpc-subnet-az
+    front: "Can a subnet span more than one AZ?"
+    back: "No. Each subnet lives in a single AZ. For high availability, create subnets in several AZs."
+  - id: vpc-subnet-publica
+    front: "What makes a subnet public?"
+    back: "Its route table having a 0.0.0.0/0 route to an Internet Gateway."
+    why: "The instance still needs a public IP (or Elastic IP) to be reachable from the internet."
+  - id: vpc-nat-gateway
+    front: "Instances in a private subnet must download updates from the internet without accepting inbound connections. What do you use?"
+    back: "A NAT Gateway in a public subnet, with the private subnet's 0.0.0.0/0 route pointing to it."
+  - id: vpc-nat-ha
+    front: "How do you keep internet access from private subnets working if one AZ fails?"
+    back: "One NAT Gateway per AZ, with each private subnet routing to the NAT in its own AZ."
+    why: "A NAT Gateway is only redundant inside the AZ where it was created."
+  - id: vpc-egress-only
+    front: "IPv6 instances must reach the internet without accepting inbound connections. What do you use?"
+    back: "An Egress-only Internet Gateway."
+    why: "NAT Gateway is for IPv4; IPv6 addresses are public, so the egress-only gateway plays the “outbound only” role."
+  - id: vpc-ips-reservados
+    front: "How many IPs does AWS reserve in each subnet?"
+    back: "5: the first 4 and the last one. A /24 subnet has 251 usable IPs."
+  - id: vpc-cidr-tamanho
+    front: "What size can a VPC's IPv4 CIDR be?"
+    back: "From /16 (65,536 IPs) down to /28 (16 IPs)."
+    why: "You can add secondary CIDRs later, but they can't overlap."
+  - id: vpc-endpoint-tipos
+    front: "What is the difference between a gateway and an interface VPC endpoint?"
+    back: "Gateway: S3 and DynamoDB only, free, added to the route table. Interface (PrivateLink): almost every service, creates an ENI with a private IP and is billed per hour."
+  - id: vpc-flow-logs
+    front: "How do you record accepted and rejected IP traffic in the VPC to troubleshoot a connection problem?"
+    back: "VPC Flow Logs, on the VPC, subnet or network interface, sent to CloudWatch Logs, S3 or Firehose."
+    why: "Flow Logs keep metadata (IPs, ports, ACCEPT/REJECT), not the packet contents."
+  - id: vpc-acesso-privado
+    front: "How do you get a shell on an EC2 instance in a private subnet without opening port 22?"
+    back: "With Systems Manager Session Manager."
+    why: "The classic alternative is a bastion host in a public subnet, but it needs SSH open and maintenance."
+---
+
+## Definition
+
+<Definicao>
+A **VPC** (Virtual Private Cloud) is your private network inside an AWS region. You choose the IP range, split it into **subnets** (one per AZ) and use **route tables** and **gateways** to decide what talks to the internet and what stays hidden.
+</Definicao>
+
+## Explanation
+
+The main pieces:
+
+- **Subnet**: a slice of the VPC, tied to one AZ. Public or private, depending on its route.
+- **Route table**: says where each subnet's traffic goes.
+- **Internet Gateway (IGW)**: the VPC's door to the internet, in both directions.
+- **NAT Gateway**: lets private subnets **reach out** to the internet without accepting inbound connections. It lives in a public subnet.
+- **VPC endpoint**: private access to AWS services (S3, DynamoDB, SQS...) without going over the internet.
+
+The usual design: load balancer in public subnets, application and database in private subnets, all repeated in at least two AZs.
+
+<Analogia>
+The VPC is a gated community. Subnets are the blocks; route tables are the street signs inside. The Internet Gateway is the main gate. The NAT Gateway is the delivery service: residents order things from outside, but nobody from outside walks into the block.
+</Analogia>
+
+## Public vs private subnet
+
+<Comparacao titulo="Public vs private subnet">
+
+|                            | Public subnet                          | Private subnet                         |
+| -------------------------- | -------------------------------------- | -------------------------------------- |
+| 0.0.0.0/0 route            | To the Internet Gateway                | To a NAT Gateway (or none)             |
+| Accepts inbound from outside? | Yes, if the instance has a public IP | No                                   |
+| What usually lives there   | ALB, NAT Gateway, bastion              | Application, database, cache           |
+
+</Comparacao>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Do">
+
+- Subnets in at least two AZs
+- Database and application in private subnets
+- One NAT Gateway per AZ when internet egress is critical
+- A gateway endpoint for S3 and DynamoDB (it's free)
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- Putting the database in a public subnet
+- A single NAT Gateway for every AZ in production
+- Sending S3 traffic through the NAT Gateway when an endpoint would do
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="VPC gateways and endpoints">
+
+| Piece                        | What it's for                                          | Cost                 |
+| ---------------------------- | ------------------------------------------------------ | -------------------- |
+| Internet Gateway             | Internet in and out (public subnet)                    | Free                 |
+| NAT Gateway                  | Outbound-only internet, IPv4 (private subnet)          | Per hour + per GB    |
+| Egress-only Internet Gateway | Outbound-only internet, IPv6                           | Free                 |
+| Gateway endpoint             | S3 and DynamoDB without internet, via the route table  | Free                 |
+| Interface endpoint           | Other services without internet, via an ENI (PrivateLink) | Per hour + per GB |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  I((Internet)):::cinza <--> IGW[Internet Gateway]:::azul
+  subgraph VPC["VPC 10.0.0.0/16"]
+    subgraph PUB["Public subnet"]
+      ALB[ALB]:::lilas
+      NAT[NAT Gateway]:::amarelo
+    end
+    subgraph PRIV["Private subnet"]
+      APP([App EC2]):::menta
+    end
+  end
+  IGW <--> ALB
+  ALB --> APP
+  APP -->|0.0.0.0/0| NAT
+  NAT --> IGW
+```
+
+The application only receives traffic through the ALB and reaches the internet through the NAT Gateway.
+
+## Exam traps
+
+<Atencao>
+The NAT Gateway goes in the **public** subnet. An option that puts the NAT in the private subnet is wrong.
+</Atencao>
+
+<Atencao>
+“Access S3 without going over the internet” → gateway endpoint, not NAT Gateway. NAT works, but goes out over the internet and costs per GB.
+</Atencao>
+
+<Dica>
+“Private subnet needs to download updates” → NAT Gateway. “IPv6, outbound only” → Egress-only Internet Gateway. “Investigate rejected traffic” → VPC Flow Logs.
+</Dica>
+
+## One-line summary
+
+<Resumo>A subnet is tied to one AZ; public if its route goes to the Internet Gateway; private reaches out through NAT; AWS services through endpoints.</Resumo>
