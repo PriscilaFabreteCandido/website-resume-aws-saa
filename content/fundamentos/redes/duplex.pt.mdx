@@ -1,0 +1,80 @@
+---
+title: "Simplex, half-duplex e full-duplex"
+domain: redes
+order: 1
+tags: [redes, fundamentos, comunicacao]
+relatedServices: [api-gateway, tcp-vs-udp, sg-vs-nacl]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: duplex-modos
+    front: "Qual a diferença entre half-duplex e full-duplex?"
+    back: "Half-duplex: os dois sentidos, mas um de cada vez. Full-duplex: os dois sentidos ao mesmo tempo."
+    why: "No half-duplex o meio é compartilhado e cada lado espera a vez; no full-duplex há canais separados para ida e volta."
+  - id: duplex-websocket
+    front: "O servidor precisa enviar dados ao cliente em tempo real, sem o cliente pedir. API REST com polling ou WebSocket?"
+    back: "WebSocket: WebSocket API do API Gateway ou subscriptions do AppSync."
+    why: "REST segue o padrão requisição → resposta: o servidor nunca fala primeiro."
+---
+
+## Definição
+
+<Definicao>
+São os três modos de comunicação entre dois pontos. **Simplex**: os dados vão em um só sentido. **Half-duplex**: vão nos dois sentidos, mas um de cada vez. **Full-duplex**: vão nos dois sentidos ao mesmo tempo.
+</Definicao>
+
+## Explicação
+
+A diferença está em quem pode “falar” e quando. No half-duplex o meio é compartilhado, então cada lado espera a sua vez. Se os dois transmitem juntos, acontece uma colisão e os dados precisam ser reenviados.
+
+No full-duplex existem caminhos separados para ida e volta (pares de fios, fibras ou faixas de frequência diferentes). Ninguém espera, e a vazão efetiva dobra em relação ao half-duplex na mesma velocidade de link.
+
+<Analogia>
+Simplex é a rádio FM: você só ouve. Half-duplex é o walkie-talkie: você fala, diz “câmbio” e só então o outro responde. Full-duplex é a ligação de celular: os dois falam e ouvem ao mesmo tempo.
+</Analogia>
+
+## Como isso aparece na AWS
+
+A prova não pergunta “o que é half-duplex”. O conceito aparece disfarçado em cenários de comunicação entre cliente e servidor.
+
+Uma API REST segue o padrão requisição → resposta: o cliente pergunta, o servidor responde, e o servidor nunca fala primeiro. Quando o enunciado pede que o servidor envie dados ao cliente sem ser chamado (chat, placar ao vivo, notificações em tempo real), a resposta tende a ser uma conexão bidirecional e persistente: **WebSocket API do API Gateway** ou **subscriptions do AppSync**.
+
+## Comparação
+
+<Comparacao titulo="Os três modos lado a lado">
+
+| Modo        | Sentido          | Simultâneo?   | Exemplo clássico                      | Paralelo na AWS                                          |
+| ----------- | ---------------- | ------------- | ------------------------------------- | -------------------------------------------------------- |
+| Simplex     | Um só            | Não se aplica | Rádio, TV, sensor enviando leituras   | Fluxo de mão única, como logs indo para o CloudWatch     |
+| Half-duplex | Dois, alternados | Não           | Walkie-talkie, Ethernet antiga com hub | Padrão requisição/resposta de uma API REST              |
+| Full-duplex | Dois             | Sim           | Telefone, Ethernet com switch         | WebSocket API, conexões TCP, portas do Direct Connect    |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart LR
+  A1[A] -->|simplex: só ida| B1[B]
+  A2[A] -->|half: ida| B2[B]
+  B2 -.->|half: volta, depois| A2
+  A3[A] <-->|full: ao mesmo tempo| B3[B]
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+HTTP/1.1 roda sobre TCP, que é full-duplex. Mas o uso é requisição → resposta. Se o servidor precisa “empurrar” dados, API REST com polling é a alternativa errada.
+</Atencao>
+
+<Atencao>
+Polling curto e frequente não é a resposta “mais eficiente”: gera custo e latência. Procure a opção com conexão persistente.
+</Atencao>
+
+<Dica>
+“Tempo real”, “bidirecional” ou “o servidor envia ao cliente” no enunciado apontam para WebSocket.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Simplex = mão única; half-duplex = mão dupla, um por vez; full-duplex = mão dupla, ao mesmo tempo.</Resumo>

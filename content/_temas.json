@@ -1,0 +1,19 @@
+{
+  "iam": "IAM",
+  "vpc": "VPC",
+  "s3": "S3",
+  "ec2": "EC2",
+  "sqs": "SQS",
+  "sns": "SNS",
+  "well-architected": "Well-Architected",
+  "firewall": "Firewall",
+  "identity": "Identity",
+  "redes": { "pt": "Redes", "en": "Networking" },
+  "fundamentos": { "pt": "Fundamentos", "en": "Fundamentals" },
+  "comunicacao": { "pt": "Comunicação", "en": "Communication" },
+  "boas-praticas": { "pt": "Boas práticas", "en": "Best practices" },
+  "arquitetura": { "pt": "Arquitetura", "en": "Architecture" },
+  "seguranca": { "pt": "Segurança", "en": "Security" },
+  "identidade": { "pt": "Identidade", "en": "Identity" },
+  "permissoes": { "pt": "Permissões", "en": "Permissions" }
+}

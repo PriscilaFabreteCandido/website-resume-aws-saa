@@ -1,0 +1,88 @@
+---
+# Copie este arquivo para content/<trilha>/<grupo>/<slug>.pt.mdx
+# (e, se quiser, <slug>.en.mdx com a tradução).
+# O <slug> vira a URL: /pt/<trilha>/<grupo>/<slug>/
+#
+# Trilhas e grupos ficam em content/_tracks.json:
+#   fundamentos/redes
+#   boas-praticas/well-architected, boas-praticas/seguranca
+#   saa/security, saa/resilience, saa/performance, saa/cost
+title: "Título do conceito"
+domain: security          # informativo; o grupo de verdade é a pasta
+order: 10                 # posição dentro do grupo (menor vem primeiro)
+tags: [tag1, tag2]        # usadas na busca
+relatedServices: []       # slugs de outros conceitos (viram link) ou nomes soltos
+status: estudando         # estudando | revisado
+updatedAt: 2026-01-01
+flashcards:               # opcional; o id não deve mudar depois de estudar
+  - id: primeiro-card
+    front: "Pergunta"
+    back: "Resposta"
+    why: "Por que essa é a resposta (opcional)"
+---
+
+{/*
+  Todas as seções são opcionais: apague as que não usar.
+  O índice lateral é montado a partir dos títulos "##".
+*/}
+
+## Definição
+
+<Definicao>
+O que é, em 2–3 frases simples.
+</Definicao>
+
+## Explicação
+
+Como funciona.
+
+<Analogia>
+Uma comparação com algo do dia a dia.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Situação em que é a escolha certa
+
+</Usar>
+<Evitar>
+
+- Situação em que é a escolha errada
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Serviço A vs Serviço B">
+
+|            | Serviço A | Serviço B |
+| ---------- | --------- | --------- |
+| Critério 1 | ...       | ...       |
+| Critério 2 | ...       | ...       |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart LR
+  A[Origem] --> B[Destino]
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+O erro que a prova tenta induzir.
+</Atencao>
+
+<Dica>
+A palavra-chave que entrega a resposta.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>O conceito inteiro em uma frase.</Resumo>

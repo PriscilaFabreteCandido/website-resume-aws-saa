@@ -1,0 +1,91 @@
+---
+title: "Well-Architected: os 6 pilares"
+domain: well-architected
+order: 1
+tags: [well-architected, boas-praticas, arquitetura]
+relatedServices: [menor-privilegio, role-vs-policy, modelo de responsabilidade compartilhada]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: wa-pilares
+    front: "Quais são os 6 pilares do AWS Well-Architected Framework?"
+    back: "Excelência operacional, Segurança, Confiabilidade, Eficiência de performance, Otimização de custos e Sustentabilidade."
+  - id: wa-dominios
+    front: "Quais pilares do Well-Architected viraram domínios da SAA-C03?"
+    back: "Segurança, Confiabilidade, Eficiência de performance e Otimização de custos."
+    why: "Os 4 domínios da prova seguem esses 4 pilares; excelência operacional e sustentabilidade não têm domínio próprio."
+  - id: wa-menor-esforco
+    front: "A questão pede a solução com “menor esforço operacional”. Para que tipo de serviço isso costuma apontar?"
+    back: "Um serviço gerenciado ou serverless."
+    why: "Instalar e manter software numa EC2 é o oposto de menor esforço operacional."
+---
+
+## Definição
+
+<Definicao>
+O AWS Well-Architected Framework é o conjunto de boas práticas da AWS para avaliar e melhorar arquiteturas na nuvem. Ele é organizado em seis pilares, e cada um responde a uma pergunta diferente sobre o seu sistema.
+</Definicao>
+
+## Explicação
+
+Cada pilar traz princípios de design e perguntas de revisão. No console existe o **AWS Well-Architected Tool**, que guia essas perguntas para uma carga de trabalho e gera uma lista de melhorias.
+
+Os pilares às vezes puxam para lados opostos: mais redundância melhora a confiabilidade, mas aumenta o custo. Arquitetar bem é escolher esse equilíbrio de propósito, de acordo com o que o negócio precisa.
+
+<Analogia>
+É como a vistoria de uma casa: estrutura, elétrica, segurança, conta de luz. Cada item tem um checklist, e a casa ideal não é a que gasta mais em tudo, é a que equilibra o que importa para quem mora nela.
+</Analogia>
+
+## Por que isso importa na prova
+
+Quatro dos seis pilares viraram os quatro domínios da SAA-C03. Quando você sabe qual pilar a questão está cobrando, fica mais fácil descartar as alternativas que resolvem outro problema.
+
+## Comparação
+
+<Comparacao titulo="Pilares do Well-Architected e os domínios da prova">
+
+| Pilar                     | Pergunta central                                         | Domínio da SAA-C03                          |
+| ------------------------- | -------------------------------------------------------- | ------------------------------------------- |
+| Excelência operacional    | Como operar, monitorar e melhorar continuamente?         | Não tem domínio próprio                     |
+| Segurança                 | Como proteger dados, sistemas e identidades?             | 1 · Design Secure Architectures             |
+| Confiabilidade            | Como o sistema se recupera de falhas e atende à demanda? | 2 · Design Resilient Architectures          |
+| Eficiência de performance | Como usar os recursos certos, do jeito certo?            | 3 · Design High-Performing Architectures    |
+| Otimização de custos      | Como entregar o resultado pelo menor custo?              | 4 · Design Cost-Optimized Architectures     |
+| Sustentabilidade          | Como reduzir o impacto ambiental da carga?               | Não tem domínio próprio                     |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart TB
+  WA[Well-Architected]
+  WA --> OE[Excelência operacional]
+  WA --> SEC[Segurança]
+  WA --> REL[Confiabilidade]
+  WA --> PERF[Eficiência de performance]
+  WA --> COST[Otimização de custos]
+  WA --> SUS[Sustentabilidade]
+  classDef prova fill:#FF8FA0,stroke:#1E3A5F,color:#1E3A5F
+  class SEC,REL,PERF,COST prova
+```
+
+Em rosa, os pilares que viraram domínios da prova.
+
+## Pegadinhas da prova
+
+<Atencao>
+“Mais disponível” e “mais barato” raramente estão na mesma alternativa. Veja o que a pergunta prioriza: “com o menor custo”, “com o menor esforço operacional” ou “com a maior disponibilidade”.
+</Atencao>
+
+<Atencao>
+“Menor esforço operacional” costuma apontar para um serviço gerenciado ou serverless, não para algo que você instala e mantém numa EC2.
+</Atencao>
+
+<Dica>
+Sublinhe o adjetivo da pergunta. Ele diz qual pilar desempata as alternativas.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Seis pilares, seis perguntas: operar, proteger, se recuperar, performar, economizar e sustentar.</Resumo>

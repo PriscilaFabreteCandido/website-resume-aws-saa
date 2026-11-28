@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "title": "SAA Review",
+    "description": "Personal review tool for the AWS Certified Solutions Architect – Associate (SAA-C03)."
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "home": "Home",
+    "search": "Search by title or tag",
+    "flashcards": "Flashcards",
+    "language": "Language",
+    "toggleTheme": "Toggle dark mode",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "tracks": "Tracks and concepts",
+    "noConcepts": "No concepts yet",
+    "breadcrumb": "Breadcrumb",
+    "topics": "Topics covered",
+    "close": "Close",
+    "flashcardsDue": "Flashcards: {n} due today",
+    "switchLang": "Switch language to Português"
+  },
+  "search": {
+    "title": "Search concepts",
+    "placeholder": "Search by title or tag",
+    "results": "Results",
+    "typeToSearch": "Type to search the concepts you have written.",
+    "empty": "Nothing for “{q}” yet. Search looks at titles and tags.",
+    "move": "move",
+    "open": "open",
+    "close": "close"
+  },
+  "home": {
+    "hello": "Hi! Ready to review?",
+    "dueOne": "1 card is waiting for you today.",
+    "dueMany": "{n} cards are waiting for you today.",
+    "dueNone": "No cards due today. How about reading a new concept?",
+    "noCards": "No flashcards yet. Write the first ones in a concept's frontmatter.",
+    "start": "Start review",
+    "continueReading": "Continue reading",
+    "emptyHero": "Nothing here yet. Create the first file in content/ and it shows up on its own.",
+    "continueTitle": "Pick up where I left off",
+    "continueEmpty": "The last concept you open shows up here.",
+    "stoppedAt": "stopped at “{s}”",
+    "wrongTitle": "Cards I missed",
+    "wrongNone": "No missed cards",
+    "wrongOne": "1 card to review",
+    "wrongMany": "{n} cards to review",
+    "wrongHint": "When you mark “Missed”, the card comes back here.",
+    "wrongAction": "Review now",
+    "tracksTitle": "What you need to know",
+    "tracksSub": "Three tracks: the basics the exam assumes, AWS best practices and the concepts covered in SAA-C03.",
+    "track": "Track",
+    "openTrack": "Open track",
+    "articlesOne": "1 article",
+    "articlesMany": "{n} articles",
+    "trackEmpty": "Nothing written in this track yet.",
+    "progressTitle": "Progress by domain",
+    "progressLine": "{r} of {t} exam concepts reviewed",
+    "progressEmpty": "No exam concepts created yet",
+    "domain": "Domain",
+    "ofExam": "of the exam",
+    "reviewedOf": "{r} of {t} reviewed",
+    "noConceptsYet": "No concepts yet"
+  },
+  "progress": {
+    "localOnly": "Your progress is saved only in this browser.",
+    "export": "Export JSON",
+    "import": "Import JSON",
+    "imported": "Progress imported.",
+    "importError": "Invalid file: this is not progress exported from here.",
+    "confirmImport": "Replace your current progress with the file's?"
+  },
+  "track": {
+    "groupsTitle": "Groups in this track",
+    "domainsTitle": "Exam domains",
+    "conceptsOne": "1 concept",
+    "conceptsMany": "{n} concepts",
+    "weight": "{w}% of the exam"
+  },
+  "group": {
+    "emptyTitle": "No concepts here yet",
+    "emptyText": "Create an MDX file in this folder. It shows up here and in the menu on its own, on the next build.",
+    "templateHint": "Starting point: copy content/TEMPLATE.mdx.",
+    "studyCards": "Study this group's flashcards",
+    "concepts": "concepts",
+    "flashcards": "flashcards",
+    "reviewed": "Reviewed",
+    "notReviewed": "Not reviewed yet"
+  },
+  "concept": {
+    "minutes": "{n} min read",
+    "updated": "Updated {d}",
+    "status": {
+      "estudando": "Studying",
+      "revisado": "Reviewed"
+    },
+    "example": "EXAMPLE – delete",
+    "exampleText": "Only shows the format. Delete this concept's files in content/.",
+    "fallback": "No English version of this concept yet. Showing the Portuguese text.",
+    "toc": "On this page",
+    "markReviewed": "Mark as reviewed",
+    "reviewedShort": "✓ Reviewed",
+    "reviewedUndo": "✓ Reviewed · click to undo",
+    "prev": "← Previous",
+    "next": "Next →",
+    "related": "Related",
+    "notWritten": "Concept not written yet",
+    "flashcardsTitle": "Flashcards for this concept",
+    "flashcardsOne": "1 card · spaced repetition",
+    "flashcardsMany": "{n} cards · spaced repetition",
+    "study": "Study now",
+    "navLabel": "Concept navigation"
+  },
+  "mdx": {
+    "definition": "Definition",
+    "analogy": "Analogy",
+    "warning": "Watch out",
+    "tip": "Tip",
+    "use": "Use when",
+    "avoid": "Avoid when",
+    "diagramLoading": "Drawing the diagram…",
+    "diagramError": "Could not draw this diagram. Check the Mermaid syntax."
+  },
+  "cards": {
+    "title": "Flashcards",
+    "modeGroup": "Study mode",
+    "modes": {
+      "dia": "Today's review",
+      "errei": "Cards I missed",
+      "todos": "Study everything"
+    },
+    "modeHints": {
+      "dia": "Cards due today and new cards",
+      "errei": "Cards whose last answer was “Missed”",
+      "todos": "Every card, due or not"
+    },
+    "modesShort": {
+      "dia": "Today",
+      "errei": "Missed",
+      "todos": "All"
+    },
+    "filters": "Filters",
+    "closeFilters": "Close filters",
+    "backToFilters": "Back to filters",
+    "themeLabel": "Topic",
+    "allThemes": "All topics",
+    "searchTheme": "Search topic or service",
+    "noThemes": "No topic with that name",
+    "groupLabel": "Group",
+    "allGroups": "All groups",
+    "conceptLabel": "Concept",
+    "removeFilter": "Remove filter: {f}",
+    "clearFilters": "Clear filters",
+    "front": "Front",
+    "back": "Back",
+    "why": "Why",
+    "flipHint": "Click, Space or Enter to flip",
+    "show": "Show answer",
+    "prev": "Previous card",
+    "next": "Next card",
+    "howWasIt": "How did it go?",
+    "ratings": ["Missed", "Hard", "Good", "Easy"],
+    "backIn": "back {t}",
+    "today": "today",
+    "inOneDay": "in 1 day",
+    "inDays": "in {n} days",
+    "shortcuts": "← → navigate · Space flip · 1–4 answer",
+    "sessionProgress": "Session progress",
+    "doneTitle": "Session complete",
+    "tally": ["missed", "hard", "good", "easy"],
+    "reviewWrong": "Review the ones I missed",
+    "restart": "Start over",
+    "backHome": "Back to dashboard",
+    "openConcept": "Open the concept",
+    "empty": {
+      "dia": { "title": "Nothing to review today", "text": "Every card is up to date. Come back tomorrow or study by domain." },
+      "errei": { "title": "No missed cards", "text": "When you mark “Missed”, the card stays here until you get it right again." },
+      "todos": { "title": "No cards with these filters", "text": "Change the topic or group, or clear the filters." },
+      "filtered": { "title": "Nothing in this filter", "text": "No card in this mode matches the chosen topic, group or concept." },
+      "none": { "title": "No flashcards yet", "text": "Write cards in the flashcards field of a concept's frontmatter and they show up here." }
+    }
+  },
+  "footer": {
+    "madeBy": "Made with care by"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "That address does not exist here.",
+    "back": "Back to home"
+  }
+}

@@ -1,0 +1,146 @@
+export type Locale = "pt" | "en";
+export type Localized = Record<Locale, string>;
+
+/** Cores pastel usadas para identificar trilhas e grupos. */
+export type Tone = "sky" | "coral" | "yellow" | "mint" | "lilac";
+
+/** Uma trilha: uma certificação (SAA-C03) ou um assunto transversal (Fundamentos, Boas práticas). */
+export interface Track {
+  slug: string;
+  order: number;
+  kind: "cert" | "base" | "practices";
+  code?: string;
+  tone: Tone;
+  name: Localized;
+  description: Localized;
+  groups: Group[];
+}
+
+/** Um grupo dentro da trilha. Na SAA-C03, cada grupo é um domínio oficial da prova. */
+export interface Group {
+  slug: string;
+  order: number;
+  tone: Tone;
+  name: Localized;
+  longName?: Localized;
+  /** Peso do domínio na prova, em %. */
+  weight?: number;
+}
+
+export type ConceptStatus = "estudando" | "revisado";
+
+export interface FlashcardInput {
+  /** Identificador estável: é a chave do progresso. Não mude depois de estudar o card. */
+  id: string;
+  front: string;
+  back: string;
+  why?: string;
+}
+
+/** Frontmatter de um arquivo `content/<trilha>/<grupo>/<slug>.<lang>.mdx`. */
+export interface ConceptFrontmatter {
+  title: string;
+  /** Informativo: o grupo de verdade vem da pasta onde o arquivo está. */
+  domain?: string;
+  order: number;
+  tags: string[];
+  /** Slugs de outros conceitos (viram link) ou nomes de serviços (viram etiqueta). */
+  relatedServices: string[];
+  status: ConceptStatus;
+  updatedAt: string;
+  flashcards?: FlashcardInput[];
+  /** Marca o conceito como exemplo, com o aviso "EXEMPLO – apagar". */
+  example?: boolean;
+}
+
+export interface Heading {
+  id: string;
+  text: string;
+}
+
+export interface ConceptSummary {
+  /** `<trilha>/<grupo>/<slug>`: chave do conceito no progresso. */
+  key: string;
+  track: string;
+  group: string;
+  slug: string;
+  title: string;
+  order: number;
+  tags: string[];
+  status: ConceptStatus;
+  updatedAt: string;
+  /** Caminho sem o idioma, ex.: `/saa/security/iam-roles/`. */
+  path: string;
+  /** Idioma do arquivo servido. */
+  locale: Locale;
+  /** true quando o idioma pedido não existe e caímos no outro. */
+  isFallback: boolean;
+  example: boolean;
+  readingMinutes: number;
+  cardCount: number;
+}
+
+export interface Flashcard extends FlashcardInput {
+  /** `<trilha>/<grupo>/<slug>#<id>` */
+  key: string;
+  conceptKey: string;
+  conceptTitle: string;
+  conceptPath: string;
+  track: string;
+  group: string;
+  /** Tags do conceito: viram os temas/serviços do filtro dos flashcards. */
+  tags: string[];
+}
+
+/** Um tema (tag) para filtrar flashcards, com o nome de exibição já no idioma. */
+export interface ThemeOption {
+  value: string;
+  label: string;
+}
+
+/** 0 = Errei, 1 = Difícil, 2 = Bom, 3 = Fácil */
+export type Rating = 0 | 1 | 2 | 3;
+
+export interface CardState {
+  /** Caixa de Leitner, de 1 a 5. */
+  box: number;
+  /** Data (AAAA-MM-DD) em que o card volta. */
+  due: string;
+  lastRating: Rating;
+  lapses: number;
+  reviews: number;
+  lastReviewed: string;
+}
+
+export interface Progress {
+  version: 1;
+  concepts: Record<string, { reviewedAt?: string }>;
+  cards: Record<string, CardState>;
+  lastVisited?: {
+    key: string;
+    path: string;
+    title: string;
+    section?: string;
+    at: string;
+  };
+}
+
+/** Árvore usada pelo menu lateral. */
+export interface NavTrack {
+  slug: string;
+  name: string;
+  tone: Tone;
+  groups: {
+    slug: string;
+    name: string;
+    tone: Tone;
+    concepts: { key: string; title: string; path: string; example: boolean }[];
+  }[];
+}
+
+export interface SearchItem {
+  title: string;
+  tags: string[];
+  path: string;
+  where: string;
+}

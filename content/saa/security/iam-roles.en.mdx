@@ -1,0 +1,82 @@
+---
+title: "IAM Roles"
+domain: security
+order: 1
+tags: [iam, identity]
+relatedServices: [role-vs-policy, sts]
+status: estudando
+updatedAt: 2026-11-20
+example: true
+flashcards:
+  - id: exemplo-credencial
+    front: "EXAMPLE – delete · What kind of credential does an IAM Role give to whoever assumes it?"
+    back: "Temporary credentials, issued by STS."
+    why: "A role has no fixed password or access key. That is why it is the answer for EC2, Lambda and cross-account access."
+  - id: exemplo-ec2
+    front: "EXAMPLE – delete · An app on EC2 needs to read an S3 bucket. How do you grant access?"
+    back: "Attach an IAM Role to the instance (instance profile)."
+---
+
+## Definition
+
+<Definicao>
+An IAM Role is an identity with permissions but no fixed password or key. Whoever assumes the role gets temporary credentials.
+</Definicao>
+
+## Explanation
+
+A service, user or another account asks to assume the role. STS checks the trust policy and returns credentials that expire on their own.
+
+<Analogia>
+A visitor badge: you pick it up at the front desk, it opens only some doors and stops working at the end of the day.
+</Analogia>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar>
+
+- EC2, Lambda or ECS need to access another service
+- One AWS account needs to access another
+
+</Usar>
+<Evitar>
+
+- The service accepts a resource policy and you only need to allow access there
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="IAM Role vs IAM User">
+
+|             | IAM Role                | IAM User                     |
+| ----------- | ----------------------- | ---------------------------- |
+| Credentials | Temporary (STS)         | Fixed (password, access key) |
+| Used by     | Services, other accounts | A person or an app          |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  EC2[EC2 instance] -->|AssumeRole| STS[STS]
+  STS -->|temporary credentials| EC2
+  EC2 --> S3[(S3 bucket)]
+```
+
+## Exam traps
+
+<Atencao>
+An option that stores access keys on the instance or in code is wrong. The answer is a role.
+</Atencao>
+
+<Dica>
+“Temporary”, “cross-account” or “without storing keys” in the question: think role.
+</Dica>
+
+## One-line summary
+
+<Resumo>Role = permissions with no fixed credential; whoever assumes it gets temporary keys.</Resumo>

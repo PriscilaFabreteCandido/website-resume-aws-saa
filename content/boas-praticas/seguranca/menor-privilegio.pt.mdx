@@ -1,0 +1,98 @@
+---
+title: "Princípio do menor privilégio"
+domain: seguranca
+order: 1
+tags: [seguranca, iam, boas-praticas]
+relatedServices: [role-vs-policy, pilares, sg-vs-nacl]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: lp-definicao
+    front: "O que diz o princípio do menor privilégio?"
+    back: "Cada identidade recebe somente as permissões de que precisa para o trabalho, e nada além disso."
+  - id: lp-desempate
+    front: "Duas alternativas resolvem o problema. Uma dá AdministratorAccess, a outra uma policy específica. Qual a prova prefere?"
+    back: "A policy específica."
+    why: "Entre respostas que funcionam, a prova escolhe a que concede menos permissão."
+---
+
+## Definição
+
+<Definicao>
+Dar a cada pessoa, serviço ou aplicação somente as permissões de que ela precisa para fazer o trabalho, e nada além disso.
+</Definicao>
+
+## Explicação
+
+Comece negando tudo e libere só as ações e os recursos necessários. Revise com frequência, porque permissões tendem a se acumular com o tempo.
+
+Na AWS isso vira prática concreta: policies com `Action` e `Resource` específicos (sem `*` quando dá para evitar), uma role por aplicação, credenciais temporárias em vez de access keys fixas e MFA para pessoas.
+
+<Analogia>
+O faxineiro do prédio tem a chave das áreas comuns, não do cofre. Se a chave dele for copiada, o estrago fica limitado.
+</Analogia>
+
+## Ferramentas da AWS que ajudam
+
+- **IAM Access Analyzer**: aponta recursos compartilhados com fora da sua conta ou organização e gera policies a partir da atividade registrada no CloudTrail.
+- **Último acesso no IAM**: mostra quais serviços uma identidade não usa há tempo, para você remover essas permissões.
+- **Permissions boundary e SCP**: definem um teto que ninguém ultrapassa, mesmo com um Allow mal escrito.
+- **IAM Identity Center**: acesso de pessoas por SSO, com credenciais temporárias em vez de usuários IAM com senha fixa.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- Policies com ações e recursos específicos
+- Uma role por aplicação ou função
+- MFA na conta root e nos usuários humanos
+
+</Usar>
+<Evitar titulo="Evite">
+
+- `"Action": "*"` com `"Resource": "*"` em produção
+- Usar a conta root no dia a dia
+- Access keys fixas no código ou na instância
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Permissão ampla vs menor privilégio">
+
+|                       | Permissão ampla                     | Menor privilégio                    |
+| --------------------- | ----------------------------------- | ----------------------------------- |
+| Exemplo               | `s3:*` em todos os buckets          | `s3:GetObject` em um bucket         |
+| Se a credencial vazar | O atacante faz qualquer coisa no S3 | O atacante só lê um bucket          |
+| Esforço               | Baixo no início, alto no incidente  | Maior no início, menor no incidente |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart LR
+  A[Tudo negado] -->|libera só o necessário| B[Permissões mínimas]
+  B -->|uso real no CloudTrail| C[Revisão periódica]
+  C -->|remove o que não usa| B
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa que resolve o problema dando AdministratorAccess “para simplificar” está errada, mesmo que funcione.
+</Atencao>
+
+<Atencao>
+A conta root não é para o dia a dia. Questões sobre ela costumam pedir MFA e guardar bem as credenciais.
+</Atencao>
+
+<Dica>
+Entre duas respostas que funcionam, a prova prefere a que concede menos permissão.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Só o necessário, pelo tempo necessário, e revisado com frequência.</Resumo>

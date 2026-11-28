@@ -1,0 +1,93 @@
+---
+title: "Security Group vs Network ACL"
+domain: security
+order: 3
+tags: [vpc, redes, firewall]
+relatedServices: [role-vs-policy, duplex, vpc e subnets]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: sgnacl-estado
+    front: "Security group e NACL: qual é stateful e qual é stateless?"
+    back: "Security group é stateful. NACL é stateless."
+    why: "O SG lembra da conexão e libera a resposta sozinho; a NACL exige regra de ida e de volta."
+  - id: sgnacl-bloquear-ip
+    front: "Você precisa bloquear um IP malicioso específico. Security group ou NACL?"
+    back: "NACL."
+    why: "Security group só tem regras de Allow; só a NACL tem Deny."
+  - id: sgnacl-efemeras
+    front: "Liberou a entrada na NACL e a aplicação continua sem responder. O que costuma faltar?"
+    back: "A regra de saída para as portas efêmeras (1024–65535)."
+---
+
+## Definição
+
+<Definicao>
+Os dois são firewalls da VPC. O **security group** protege a instância e é stateful. A **network ACL** protege a subnet inteira e é stateless.
+</Definicao>
+
+## Explicação
+
+Stateful quer dizer que o security group lembra das conexões: se a entrada foi liberada, a resposta sai automaticamente, sem regra de saída.
+
+A NACL não lembra de nada. Você precisa liberar a ida e a volta, incluindo as portas efêmeras (1024–65535) por onde as respostas voltam ao cliente.
+
+<Analogia>
+O security group é o porteiro do prédio: reconhece quem entrou e deixa sair. A NACL é a guarita do condomínio: confere a lista toda vez, na entrada e na saída.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Security group para">
+
+- O controle do dia a dia de cada aplicação
+- Liberar acesso usando outro security group como origem (ex.: só o ALB acessa a EC2)
+
+</Usar>
+<Evitar titulo="NACL para">
+
+- Bloquear um IP ou faixa específica, porque só a NACL tem Deny
+- Uma camada extra de proteção na subnet inteira
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Security Group vs Network ACL">
+
+|           | Security Group                   | Network ACL                                        |
+| --------- | -------------------------------- | -------------------------------------------------- |
+| Onde atua | Na instância (interface de rede) | Na subnet                                          |
+| Estado    | Stateful                         | Stateless                                          |
+| Regras    | Só Allow                         | Allow e Deny                                       |
+| Avaliação | Todas as regras juntas           | Em ordem de número; vale a primeira que bater      |
+| Padrão    | Nega entrada, libera saída       | A NACL padrão libera tudo; uma NACL nova nega tudo |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart LR
+  I[Internet] --> N[NACL · subnet] --> SG[Security group] --> E[EC2]
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Bloquear um IP malicioso”: a resposta é NACL, porque security group não tem regra de Deny.
+</Atencao>
+
+<Atencao>
+Liberou a entrada na NACL e ainda não funciona? Faltou liberar a saída para as portas efêmeras.
+</Atencao>
+
+<Dica>
+Stateful → security group. Stateless → NACL. Se a questão fala em “regras numeradas”, é NACL.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Security group = instância, stateful, só Allow; NACL = subnet, stateless, Allow e Deny em ordem.</Resumo>

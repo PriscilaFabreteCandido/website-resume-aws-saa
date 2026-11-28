@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
+import type { MDXComponents } from "mdx/types";
+import { Mermaid } from "@/components/mdx/Mermaid";
+import type { Dictionary } from "@/lib/i18n";
+
+/**
+ * Componentes disponíveis dentro dos arquivos .mdx:
+ *   <Definicao>, <Analogia>, <Atencao>, <Dica>, <Comparacao titulo="...">,
+ *   <QuandoUsar> com <Usar> e <Evitar>, <Resumo>
+ * e blocos de código ```mermaid viram diagramas.
+ */
+
+function Label({ children, className }: { children: ReactNode; className: string }) {
+  return <span className={`font-display text-xs font-extrabold uppercase tracking-[0.12em] ${className}`}>{children}</span>;
+}
+
+function Bubble({ children, className }: { children: ReactNode; className: string }) {
+  return (
+    <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-full bg-surface font-display text-xl font-extrabold ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+export function getMdxComponents(dict: Dictionary): MDXComponents {
+  const t = dict.mdx;
+
+  return {
+    Definicao: ({ children }: { children: ReactNode }) => (
+      <div className="callout flex flex-col gap-2 rounded-[26px] bg-accent-soft px-6 py-5 text-[19px] leading-relaxed">
+        <Label className="text-accent">{t.definition}</Label>
+        <div className="callout">{children}</div>
+      </div>
+    ),
+
+    Analogia: ({ children }: { children: ReactNode }) => (
+      <div className="flex gap-4 rounded-3xl bg-yellow-soft px-6 py-5">
+        <Bubble className="text-warn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFE39A" stroke="#1E3A5F" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z" />
+            <path d="M9.5 19h5M10.5 21.5h3" fill="none" />
+          </svg>
+        </Bubble>
+        <div className="callout flex flex-col gap-1 text-base leading-relaxed">
+          <Label className="text-warn">{t.analogy}</Label>
+          {children}
+        </div>
+      </div>
+    ),
+
+    Atencao: ({ children }: { children: ReactNode }) => (
+      <div className="flex gap-4 rounded-3xl bg-warn-soft px-6 py-5">
+        <Bubble className="text-warn">!</Bubble>
+        <div className="callout flex flex-col gap-1 text-base leading-relaxed">
+          <Label className="text-warn">{t.warning}</Label>
+          {children}
+        </div>
+      </div>
+    ),
+
+    Dica: ({ children }: { children: ReactNode }) => (
+      <div className="flex gap-4 rounded-3xl bg-lilac-soft px-6 py-5">
+        <Bubble className="">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#E5DDFB" stroke="#1E3A5F" strokeWidth={1.8} strokeLinejoin="round">
+            <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
+          </svg>
+        </Bubble>
+        <div className="callout flex flex-col gap-1 text-base leading-relaxed">
+          <Label className="text-lilac">{t.tip}</Label>
+          {children}
+        </div>
+      </div>
+    ),
+
+    Comparacao: ({ titulo, children }: { titulo?: string; children: ReactNode }) => (
+      <figure className="overflow-x-auto rounded-3xl border-[1.5px] border-line">
+        {titulo && <figcaption className="px-5 pb-2 pt-4 text-sm text-muted">{titulo}</figcaption>}
+        {children}
+      </figure>
+    ),
+
+    QuandoUsar: ({ children }: { children: ReactNode }) => (
+      <div className="grid gap-3.5 sm:grid-cols-2">{children}</div>
+    ),
+    Usar: ({ titulo, children }: { titulo?: string; children: ReactNode }) => (
+      <div className="callout rounded-3xl bg-ok-soft px-6 py-5 text-base">
+        <p className="font-display text-[15px] font-extrabold text-ok">✓ {titulo ?? t.use}</p>
+        {children}
+      </div>
+    ),
+    Evitar: ({ titulo, children }: { titulo?: string; children: ReactNode }) => (
+      <div className="callout rounded-3xl bg-bad-soft px-6 py-5 text-base">
+        <p className="font-display text-[15px] font-extrabold text-bad">✕ {titulo ?? t.avoid}</p>
+        {children}
+      </div>
+    ),
+
+    Resumo: ({ children }: { children: ReactNode }) => (
+      <p className="font-display text-[23px] font-extrabold leading-[1.6]">
+        <span className="px-0.5 [background:linear-gradient(transparent_58%,var(--mark)_58%)] [box-decoration-break:clone]">
+          {children}
+        </span>
+      </p>
+    ),
+
+    // ```mermaid vira diagrama; os outros blocos de código continuam como código.
+    pre: ({ children, ...rest }: { children?: ReactNode }) => {
+      if (isValidElement(children)) {
+        const code = children as ReactElement<{ className?: string; children?: ReactNode }>;
+        if (code.props.className?.includes("language-mermaid")) {
+          return <Mermaid chart={String(code.props.children ?? "").trim()} loading={t.diagramLoading} error={t.diagramError} />;
+        }
+      }
+      return <pre {...rest}>{children}</pre>;
+    },
+
+    a: ({ href = "", children }: { href?: string; children?: ReactNode }) =>
+      href.startsWith("/") ? (
+        <Link href={href}>{children}</Link>
+      ) : (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
+      ),
+  };
+}

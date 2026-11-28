@@ -1,0 +1,373 @@
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import GithubSlugger from "github-slugger";
+import type {
+  ConceptFrontmatter,
+  ConceptSummary,
+  Flashcard,
+  Group,
+  Heading,
+  Locale,
+  NavTrack,
+  SearchItem,
+  Track,
+} from "@/types/content";
+import { locales } from "@/lib/i18n";
+
+/**
+ * Camada de conteúdo. Roda só no build (Server Components): lê `content/`,
+ * monta o índice e entrega tudo pronto para as páginas estáticas.
+ *
+ * content/
+ *   _tracks.json                     trilhas e grupos (nome, ordem, cor, peso)
+ *   <trilha>/<grupo>/<slug>.pt.mdx   um arquivo por conceito e idioma
+ *   <trilha>/<grupo>/<slug>.en.mdx
+ */
+
+const CONTENT_DIR = path.join(process.cwd(), "content");
+const FILE_RE = /^(.+)\.(pt|en)\.mdx$/;
+
+interface RawConcept {
+  track: string;
+  group: string;
+  slug: string;
+  files: Partial<Record<Locale, string>>;
+}
+
+interface ParsedFile {
+  frontmatter: ConceptFrontmatter;
+  body: string;
+}
+
+let tracksCache: Track[] | null = null;
+let rawCache: RawConcept[] | null = null;
+const parsedCache = new Map<string, ParsedFile>();
+
+function titleFromSlug(slug: string): string {
+  return slug.replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
+
+/** Trilhas declaradas em `_tracks.json` + pastas extras encontradas em disco. */
+export function getTracks(): Track[] {
+  if (tracksCache) return tracksCache;
+  const declared = JSON.parse(
+    fs.readFileSync(path.join(CONTENT_DIR, "_tracks.json"), "utf8"),
+  ) as Track[];
+
+  const tracks = declared.map((t) => ({ ...t, groups: [...t.groups] }));
+  const dirs = fs
+    .readdirSync(CONTENT_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith("_") && !d.name.startsWith("."));
+
+  for (const dir of dirs) {
+    let track = tracks.find((t) => t.slug === dir.name);
+    if (!track) {
+      const name = titleFromSlug(dir.name);
+      track = {
+        slug: dir.name,
+        order: 100 + tracks.length,
+        kind: "base",
+        tone: "lilac",
+        name: { pt: name, en: name },
+        description: { pt: "", en: "" },
+        groups: [],
+      };
+      tracks.push(track);
+    }
+    const groupDirs = fs
+      .readdirSync(path.join(CONTENT_DIR, dir.name), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && !d.name.startsWith("_") && !d.name.startsWith("."));
+    for (const g of groupDirs) {
+      if (!track.groups.some((x) => x.slug === g.name)) {
+        const name = titleFromSlug(g.name);
+        const extra: Group = {
+          slug: g.name,
+          order: 100 + track.groups.length,
+          tone: track.tone,
+          name: { pt: name, en: name },
+        };
+        track.groups.push(extra);
+      }
+    }
+  }
+
+  for (const t of tracks) t.groups.sort((a, b) => a.order - b.order);
+  tracksCache = tracks.sort((a, b) => a.order - b.order);
+  return tracksCache;
+}
+
+function getRawConcepts(): RawConcept[] {
+  if (rawCache) return rawCache;
+  const list: RawConcept[] = [];
+  for (const track of getTracks()) {
+    for (const group of track.groups) {
+      const dir = path.join(CONTENT_DIR, track.slug, group.slug);
+      if (!fs.existsSync(dir)) continue;
+      for (const file of fs.readdirSync(dir)) {
+        const m = FILE_RE.exec(file);
+        if (!m) continue;
+        const [, slug, lang] = m;
+        let item = list.find((c) => c.track === track.slug && c.group === group.slug && c.slug === slug);
+        if (!item) {
+          item = { track: track.slug, group: group.slug, slug, files: {} };
+          list.push(item);
+        }
+        item.files[lang as Locale] = path.join(dir, file);
+      }
+    }
+  }
+  rawCache = list;
+  return list;
+}
+
+function toIsoDate(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (typeof value === "string") return value.slice(0, 10);
+  return "";
+}
+
+function parseFile(file: string): ParsedFile {
+  const cached = parsedCache.get(file);
+  if (cached) return cached;
+  const { data, content } = matter(fs.readFileSync(file, "utf8"));
+  const fm: ConceptFrontmatter = {
+    title: String(data.title ?? path.basename(file)),
+    domain: data.domain ? String(data.domain) : undefined,
+    order: Number(data.order ?? 999),
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    relatedServices: Array.isArray(data.relatedServices) ? data.relatedServices.map(String) : [],
+    status: data.status === "revisado" ? "revisado" : "estudando",
+    updatedAt: toIsoDate(data.updatedAt),
+    example: data.example === true,
+    flashcards: Array.isArray(data.flashcards)
+      ? data.flashcards
+          .filter((c: Record<string, unknown>) => c && c.id && c.front && c.back)
+          .map((c: Record<string, unknown>) => ({
+            id: String(c.id),
+            front: String(c.front),
+            back: String(c.back),
+            why: c.why ? String(c.why) : undefined,
+          }))
+      : [],
+  };
+  const parsed = { frontmatter: fm, body: content };
+  parsedCache.set(file, parsed);
+  return parsed;
+}
+
+function pickFile(raw: RawConcept, locale: Locale): { file: string; locale: Locale } | null {
+  const own = raw.files[locale];
+  if (own) return { file: own, locale };
+  for (const other of locales) {
+    const f = raw.files[other];
+    if (f) return { file: f, locale: other };
+  }
+  return null;
+}
+
+/** Títulos `##` do corpo, com o mesmo id que o rehype-slug gera. */
+function extractHeadings(body: string): Heading[] {
+  const slugger = new GithubSlugger();
+  const headings: Heading[] = [];
+  let inFence = false;
+  for (const line of body.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+    if (inFence) continue;
+    const m = /^##\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m) {
+      const text = m[1].replace(/[*_`]/g, "");
+      headings.push({ id: slugger.slug(text), text });
+    }
+  }
+  return headings;
+}
+
+function readingMinutes(body: string): number {
+  const text = body
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[#>*_`|\-]/g, " ");
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
+function summarize(raw: RawConcept, locale: Locale): ConceptSummary | null {
+  const picked = pickFile(raw, locale);
+  if (!picked) return null;
+  const { frontmatter: fm, body } = parseFile(picked.file);
+  return {
+    key: `${raw.track}/${raw.group}/${raw.slug}`,
+    track: raw.track,
+    group: raw.group,
+    slug: raw.slug,
+    title: fm.title,
+    order: fm.order,
+    tags: fm.tags,
+    status: fm.status,
+    updatedAt: fm.updatedAt,
+    path: `/${raw.track}/${raw.group}/${raw.slug}/`,
+    locale: picked.locale,
+    isFallback: picked.locale !== locale,
+    example: fm.example === true,
+    readingMinutes: readingMinutes(body),
+    cardCount: fm.flashcards?.length ?? 0,
+  };
+}
+
+/** Todos os conceitos, na ordem: trilha → grupo → `order` → título. */
+export function getConcepts(locale: Locale): ConceptSummary[] {
+  const tracks = getTracks();
+  const rank = (c: ConceptSummary) => {
+    const t = tracks.findIndex((x) => x.slug === c.track);
+    const g = tracks[t]?.groups.findIndex((x) => x.slug === c.group) ?? 0;
+    return [t, g, c.order];
+  };
+  return getRawConcepts()
+    .map((r) => summarize(r, locale))
+    .filter((c): c is ConceptSummary => c !== null)
+    .sort((a, b) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+      return a.title.localeCompare(b.title);
+    });
+}
+
+export function getTrack(slug: string): Track | undefined {
+  return getTracks().find((t) => t.slug === slug);
+}
+
+export function getGroup(trackSlug: string, groupSlug: string): Group | undefined {
+  return getTrack(trackSlug)?.groups.find((g) => g.slug === groupSlug);
+}
+
+export interface ConceptPage {
+  summary: ConceptSummary;
+  frontmatter: ConceptFrontmatter;
+  body: string;
+  headings: Heading[];
+  prev?: ConceptSummary;
+  next?: ConceptSummary;
+  related: { label: string; path?: string }[];
+}
+
+export function getConcept(locale: Locale, track: string, group: string, slug: string): ConceptPage | null {
+  const raw = getRawConcepts().find((r) => r.track === track && r.group === group && r.slug === slug);
+  if (!raw) return null;
+  const picked = pickFile(raw, locale);
+  const summary = summarize(raw, locale);
+  if (!picked || !summary) return null;
+  const { frontmatter, body } = parseFile(picked.file);
+
+  const all = getConcepts(locale);
+  const sameTrack = all.filter((c) => c.track === track);
+  const i = sameTrack.findIndex((c) => c.key === summary.key);
+
+  const related = frontmatter.relatedServices.map((ref) => {
+    const hit = all.find((c) => c.slug === ref || c.key === ref);
+    return hit ? { label: hit.title, path: hit.path } : { label: ref };
+  });
+
+  return {
+    summary,
+    frontmatter,
+    body,
+    headings: extractHeadings(body),
+    prev: i > 0 ? sameTrack[i - 1] : undefined,
+    next: i >= 0 && i < sameTrack.length - 1 ? sameTrack[i + 1] : undefined,
+    related,
+  };
+}
+
+export function getFlashcards(locale: Locale): Flashcard[] {
+  const cards: Flashcard[] = [];
+  for (const raw of getRawConcepts()) {
+    const picked = pickFile(raw, locale);
+    if (!picked) continue;
+    const { frontmatter } = parseFile(picked.file);
+    const conceptKey = `${raw.track}/${raw.group}/${raw.slug}`;
+    for (const c of frontmatter.flashcards ?? []) {
+      cards.push({
+        ...c,
+        key: `${conceptKey}#${c.id}`,
+        conceptKey,
+        conceptTitle: frontmatter.title,
+        conceptPath: `/${raw.track}/${raw.group}/${raw.slug}/`,
+        track: raw.track,
+        group: raw.group,
+        tags: frontmatter.tags,
+      });
+    }
+  }
+  return cards;
+}
+
+/**
+ * Nome de exibição de cada tema (tag). Vem de `content/_temas.json` quando existe;
+ * senão: tags curtas viram sigla (iam → IAM, s3 → S3) e as outras ganham maiúscula.
+ */
+export function themeLabel(tag: string, locale: Locale): string {
+  const file = path.join(CONTENT_DIR, "_temas.json");
+  const labels = fs.existsSync(file)
+    ? (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, string | Partial<Record<Locale, string>>>)
+    : {};
+  const entry = labels[tag];
+  if (typeof entry === "string") return entry;
+  if (entry?.[locale]) return entry[locale]!;
+  if (tag.length <= 4) return tag.toUpperCase();
+  return titleFromSlug(tag);
+}
+
+/** Temas que têm pelo menos um flashcard, em ordem alfabética do nome. */
+export function getFlashcardThemes(locale: Locale): { value: string; label: string }[] {
+  const tags = new Set(getFlashcards(locale).flatMap((c) => c.tags));
+  return [...tags]
+    .map((value) => ({ value, label: themeLabel(value, locale) }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale === "pt" ? "pt-BR" : "en"));
+}
+
+export function getNavTree(locale: Locale): NavTrack[] {
+  const concepts = getConcepts(locale);
+  return getTracks().map((t) => ({
+    slug: t.slug,
+    name: t.name[locale],
+    tone: t.tone,
+    groups: t.groups.map((g) => ({
+      slug: g.slug,
+      name: t.kind === "cert" ? `${g.order} · ${g.name[locale]}` : g.name[locale],
+      tone: g.tone,
+      concepts: concepts
+        .filter((c) => c.track === t.slug && c.group === g.slug)
+        .map((c) => ({ key: c.key, title: c.title, path: c.path, example: c.example })),
+    })),
+  }));
+}
+
+export function getSearchIndex(locale: Locale): SearchItem[] {
+  const tracks = getTracks();
+  return getConcepts(locale).map((c) => {
+    const t = tracks.find((x) => x.slug === c.track);
+    const g = t?.groups.find((x) => x.slug === c.group);
+    return {
+      title: c.title,
+      tags: c.tags,
+      path: c.path,
+      where: [t?.name[locale], g?.name[locale]].filter(Boolean).join(" · "),
+    };
+  });
+}
+
+/** Parâmetros para `generateStaticParams` de cada nível de rota. */
+export function trackParams() {
+  return getTracks().map((t) => ({ track: t.slug }));
+}
+
+export function groupParams() {
+  return getTracks().flatMap((t) => t.groups.map((g) => ({ track: t.slug, group: g.slug })));
+}
+
+export function conceptParams() {
+  return getRawConcepts().map((r) => ({ track: r.track, group: r.group, concept: r.slug }));
+}

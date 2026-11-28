@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "title": "Revisão SAA",
+    "description": "Ferramenta pessoal de revisão para a AWS Certified Solutions Architect – Associate (SAA-C03)."
+  },
+  "nav": {
+    "skip": "Pular para o conteúdo",
+    "home": "Início",
+    "search": "Buscar por título ou tag",
+    "flashcards": "Flashcards",
+    "language": "Idioma",
+    "toggleTheme": "Alternar modo escuro",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "tracks": "Trilhas e conceitos",
+    "noConcepts": "Nenhum conceito ainda",
+    "breadcrumb": "Trilha",
+    "topics": "Temas abordados",
+    "close": "Fechar",
+    "flashcardsDue": "Flashcards: {n} para revisar hoje",
+    "switchLang": "Mudar o idioma para English"
+  },
+  "search": {
+    "title": "Buscar conceitos",
+    "placeholder": "Buscar por título ou tag",
+    "results": "Resultados",
+    "typeToSearch": "Digite para buscar entre os conceitos que você já escreveu.",
+    "empty": "Nada com “{q}” ainda. A busca olha título e tags.",
+    "move": "mover",
+    "open": "abrir",
+    "close": "fechar"
+  },
+  "home": {
+    "hello": "Oi! Bora revisar?",
+    "dueOne": "1 card está esperando você hoje.",
+    "dueMany": "{n} cards estão esperando você hoje.",
+    "dueNone": "Nenhum card vencido hoje. Que tal ler um conceito novo?",
+    "noCards": "Ainda não há flashcards. Escreva os primeiros no frontmatter de um conceito.",
+    "start": "Começar revisão",
+    "continueReading": "Continuar a leitura",
+    "emptyHero": "Ainda não tem nada por aqui. Crie o primeiro arquivo em content/ e ele aparece sozinho.",
+    "continueTitle": "Continuar de onde parei",
+    "continueEmpty": "O último conceito que você abrir aparece aqui.",
+    "stoppedAt": "parou em “{s}”",
+    "wrongTitle": "Os que errei",
+    "wrongNone": "Nenhum card errado",
+    "wrongOne": "1 card para rever",
+    "wrongMany": "{n} cards para rever",
+    "wrongHint": "Quando você marcar “Errei”, o card volta aqui.",
+    "wrongAction": "Rever agora",
+    "tracksTitle": "O que você precisa saber",
+    "tracksSub": "Três trilhas: a base que a prova assume, as boas práticas da AWS e os conceitos cobrados na SAA-C03.",
+    "track": "Trilha",
+    "openTrack": "Abrir trilha",
+    "articlesOne": "1 artigo",
+    "articlesMany": "{n} artigos",
+    "trackEmpty": "Nada escrito ainda nesta trilha.",
+    "progressTitle": "Progresso por domínio",
+    "progressLine": "{r} de {t} conceitos da prova revisados",
+    "progressEmpty": "Nenhum conceito da prova criado ainda",
+    "domain": "Domínio",
+    "ofExam": "da prova",
+    "reviewedOf": "{r} de {t} revisados",
+    "noConceptsYet": "Nenhum conceito ainda"
+  },
+  "progress": {
+    "localOnly": "Seu progresso fica salvo só neste navegador.",
+    "export": "Exportar JSON",
+    "import": "Importar JSON",
+    "imported": "Progresso importado.",
+    "importError": "Arquivo inválido: não é um progresso exportado daqui.",
+    "confirmImport": "Substituir o progresso atual pelo do arquivo?"
+  },
+  "track": {
+    "groupsTitle": "Grupos desta trilha",
+    "domainsTitle": "Domínios da prova",
+    "conceptsOne": "1 conceito",
+    "conceptsMany": "{n} conceitos",
+    "weight": "{w}% da prova"
+  },
+  "group": {
+    "emptyTitle": "Nenhum conceito aqui ainda",
+    "emptyText": "Crie um arquivo MDX nesta pasta. Ele aparece aqui e no menu sozinho, no próximo build.",
+    "templateHint": "Ponto de partida: copie content/TEMPLATE.mdx.",
+    "studyCards": "Estudar os flashcards deste grupo",
+    "concepts": "conceitos",
+    "flashcards": "flashcards",
+    "reviewed": "Revisado",
+    "notReviewed": "Ainda não revisado"
+  },
+  "concept": {
+    "minutes": "{n} min de leitura",
+    "updated": "Atualizado em {d}",
+    "status": {
+      "estudando": "Estudando",
+      "revisado": "Revisado"
+    },
+    "example": "EXEMPLO – apagar",
+    "exampleText": "Só demonstra o formato. Apague os arquivos deste conceito em content/.",
+    "fallback": "Este conceito ainda não tem versão em português. Mostrando o texto em inglês.",
+    "toc": "Nesta página",
+    "markReviewed": "Marcar como revisado",
+    "reviewedShort": "✓ Revisado",
+    "reviewedUndo": "✓ Revisado · clique para desfazer",
+    "prev": "← Anterior",
+    "next": "Próximo →",
+    "related": "Relacionados",
+    "notWritten": "Conceito ainda não escrito",
+    "flashcardsTitle": "Flashcards deste conceito",
+    "flashcardsOne": "1 card · repetição espaçada",
+    "flashcardsMany": "{n} cards · repetição espaçada",
+    "study": "Estudar agora",
+    "navLabel": "Navegação entre conceitos"
+  },
+  "mdx": {
+    "definition": "Definição",
+    "analogy": "Analogia",
+    "warning": "Atenção",
+    "tip": "Dica",
+    "use": "Use quando",
+    "avoid": "Evite quando",
+    "diagramLoading": "Desenhando o diagrama…",
+    "diagramError": "Não consegui desenhar este diagrama. Confira a sintaxe Mermaid."
+  },
+  "cards": {
+    "title": "Flashcards",
+    "modeGroup": "Modo de estudo",
+    "modes": {
+      "dia": "Revisão do dia",
+      "errei": "Os que errei",
+      "todos": "Estudar tudo"
+    },
+    "modeHints": {
+      "dia": "Cards vencidos até hoje e cards novos",
+      "errei": "Cards cuja última resposta foi “Errei”",
+      "todos": "Todos os cards, vencidos ou não"
+    },
+    "modesShort": {
+      "dia": "Hoje",
+      "errei": "Errei",
+      "todos": "Tudo"
+    },
+    "filters": "Filtros",
+    "closeFilters": "Fechar filtros",
+    "backToFilters": "Voltar aos filtros",
+    "themeLabel": "Tema",
+    "allThemes": "Todos os temas",
+    "searchTheme": "Buscar tema ou serviço",
+    "noThemes": "Nenhum tema com esse nome",
+    "groupLabel": "Grupo",
+    "allGroups": "Todos os grupos",
+    "conceptLabel": "Conceito",
+    "removeFilter": "Remover filtro: {f}",
+    "clearFilters": "Limpar filtros",
+    "front": "Frente",
+    "back": "Verso",
+    "why": "Por quê",
+    "flipHint": "Clique, Espaço ou Enter para virar",
+    "show": "Mostrar resposta",
+    "prev": "Card anterior",
+    "next": "Próximo card",
+    "howWasIt": "Como foi?",
+    "ratings": ["Errei", "Difícil", "Bom", "Fácil"],
+    "backIn": "volta {t}",
+    "today": "hoje",
+    "inOneDay": "em 1 dia",
+    "inDays": "em {n} dias",
+    "shortcuts": "← → navegar · Espaço virar · 1–4 responder",
+    "sessionProgress": "Progresso da sessão",
+    "doneTitle": "Sessão concluída",
+    "tally": ["errei", "difícil", "bom", "fácil"],
+    "reviewWrong": "Rever os que errei",
+    "restart": "Recomeçar",
+    "backHome": "Voltar ao painel",
+    "openConcept": "Abrir o conceito",
+    "empty": {
+      "dia": { "title": "Nada para revisar hoje", "text": "Todos os cards estão em dia. Volte amanhã ou estude por domínio." },
+      "errei": { "title": "Nenhum card errado", "text": "Quando você marcar “Errei”, o card fica aqui até você acertar de novo." },
+      "todos": { "title": "Nenhum card com esses filtros", "text": "Troque o tema ou o grupo, ou limpe os filtros." },
+      "filtered": { "title": "Nada neste filtro", "text": "Nenhum card deste modo bate com o tema, grupo ou conceito escolhido." },
+      "none": { "title": "Nenhum flashcard ainda", "text": "Escreva cards no campo flashcards do frontmatter de um conceito e eles aparecem aqui." }
+    }
+  },
+  "footer": {
+    "madeBy": "Feito com carinho por"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "text": "Esse endereço não existe por aqui.",
+    "back": "Voltar ao início"
+  }
+}

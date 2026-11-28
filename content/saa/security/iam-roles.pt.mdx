@@ -1,0 +1,82 @@
+---
+title: "IAM Roles"
+domain: security
+order: 1
+tags: [iam, identidade]
+relatedServices: [role-vs-policy, sts]
+status: estudando
+updatedAt: 2026-11-20
+example: true
+flashcards:
+  - id: exemplo-credencial
+    front: "EXEMPLO – apagar · Que tipo de credencial uma IAM Role entrega a quem a assume?"
+    back: "Credenciais temporárias, emitidas pelo STS."
+    why: "A role não tem senha nem access key fixa. Por isso ela é a resposta para EC2, Lambda e acesso entre contas."
+  - id: exemplo-ec2
+    front: "EXEMPLO – apagar · Uma aplicação na EC2 precisa ler um bucket S3. Como dar o acesso?"
+    back: "Anexar uma IAM Role à instância (instance profile)."
+---
+
+## Definição
+
+<Definicao>
+Uma IAM Role é uma identidade com permissões, mas sem senha nem chave fixa. Quem assume a role recebe credenciais temporárias.
+</Definicao>
+
+## Explicação
+
+Um serviço, usuário ou outra conta pede para assumir a role. O STS confere a trust policy e devolve credenciais que expiram sozinhas.
+
+<Analogia>
+Crachá de visitante: você retira na portaria, ele abre só algumas portas e para de funcionar no fim do dia.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- EC2, Lambda ou ECS precisam acessar outro serviço
+- Uma conta AWS precisa acessar outra
+
+</Usar>
+<Evitar>
+
+- O serviço aceita resource policy e basta liberar o acesso nele
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="IAM Role vs IAM User">
+
+|              | IAM Role                | IAM User                  |
+| ------------ | ----------------------- | ------------------------- |
+| Credenciais  | Temporárias (STS)       | Fixas (senha, access key) |
+| Quem usa     | Serviços, outras contas | Uma pessoa ou app         |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid
+flowchart LR
+  EC2[Instância EC2] -->|AssumeRole| STS[STS]
+  STS -->|credenciais temporárias| EC2
+  EC2 --> S3[(Bucket S3)]
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa que guarda access keys na instância ou no código está errada. A resposta é role.
+</Atencao>
+
+<Dica>
+“Temporário”, “entre contas” ou “sem guardar chaves” no enunciado: pense em role.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Role = permissões sem credencial fixa; quem assume recebe chaves temporárias.</Resumo>

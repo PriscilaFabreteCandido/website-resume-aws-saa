@@ -1,0 +1,77 @@
+[
+  {
+    "slug": "fundamentos",
+    "order": 1,
+    "kind": "base",
+    "tone": "lilac",
+    "name": { "pt": "Fundamentos", "en": "Fundamentals" },
+    "description": {
+      "pt": "A base que a prova assume que você já sabe: redes, protocolos e segurança básica.",
+      "en": "The basics the exam assumes you already know: networking, protocols and basic security."
+    },
+    "groups": [
+      { "slug": "redes", "order": 1, "tone": "lilac", "name": { "pt": "Redes", "en": "Networking" } }
+    ]
+  },
+  {
+    "slug": "boas-praticas",
+    "order": 2,
+    "kind": "practices",
+    "tone": "yellow",
+    "name": { "pt": "Boas práticas AWS", "en": "AWS best practices" },
+    "description": {
+      "pt": "Como a AWS recomenda construir: Well-Architected e princípios que desempatam questões.",
+      "en": "How AWS recommends building: Well-Architected and the principles that break ties in questions."
+    },
+    "groups": [
+      { "slug": "well-architected", "order": 1, "tone": "yellow", "name": { "pt": "Well-Architected", "en": "Well-Architected" } },
+      { "slug": "seguranca", "order": 2, "tone": "yellow", "name": { "pt": "Segurança", "en": "Security" } }
+    ]
+  },
+  {
+    "slug": "saa",
+    "order": 3,
+    "kind": "cert",
+    "code": "SAA-C03",
+    "tone": "sky",
+    "name": { "pt": "SAA-C03", "en": "SAA-C03" },
+    "description": {
+      "pt": "Os conceitos cobrados na prova, organizados pelos 4 domínios oficiais.",
+      "en": "The concepts covered in the exam, organized by the 4 official domains."
+    },
+    "groups": [
+      {
+        "slug": "security",
+        "order": 1,
+        "tone": "sky",
+        "weight": 30,
+        "name": { "pt": "Segurança", "en": "Security" },
+        "longName": { "pt": "Design Secure Architectures", "en": "Design Secure Architectures" }
+      },
+      {
+        "slug": "resilience",
+        "order": 2,
+        "tone": "coral",
+        "weight": 26,
+        "name": { "pt": "Resiliência", "en": "Resilience" },
+        "longName": { "pt": "Design Resilient Architectures", "en": "Design Resilient Architectures" }
+      },
+      {
+        "slug": "performance",
+        "order": 3,
+        "tone": "yellow",
+        "weight": 24,
+        "name": { "pt": "Performance", "en": "Performance" },
+        "longName": { "pt": "Design High-Performing Architectures", "en": "Design High-Performing Architectures" }
+      },
+      {
+        "slug": "cost",
+        "order": 4,
+        "tone": "mint",
+        "weight": 20,
+        "name": { "pt": "Custo", "en": "Cost" },
+        "longName": { "pt": "Design Cost-Optimized Architectures", "en": "Design Cost-Optimized Architectures" }
+      }
+    ]
+  }
+]
