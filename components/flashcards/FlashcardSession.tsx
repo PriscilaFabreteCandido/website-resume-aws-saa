@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useDict } from "@/components/DictProvider";
 import { EmptyState } from "@/components/EmptyState";
 import { Mascot } from "@/components/Mascot";
@@ -346,6 +347,7 @@ function OptionList({
   onEscape,
   searchPlaceholder,
   listClassName = "max-h-[320px]",
+  autoFocusSearch = true,
 }: {
   id: string;
   label: string;
@@ -357,6 +359,8 @@ function OptionList({
   onEscape?: () => void;
   searchPlaceholder?: string;
   listClassName?: string;
+  /** false no celular: focar a busca abre o teclado e cobre a lista. */
+  autoFocusSearch?: boolean;
 }) {
   const { dict } = useDict();
   const [query, setQuery] = useState("");
@@ -366,8 +370,8 @@ function OptionList({
 
   // Foco ao abrir: no campo de busca, ou na própria lista.
   useEffect(() => {
-    (searchPlaceholder ? inputRef.current : listRef.current)?.focus();
-  }, [searchPlaceholder]);
+    (searchPlaceholder && autoFocusSearch ? inputRef.current : listRef.current)?.focus({ preventScroll: true });
+  }, [searchPlaceholder, autoFocusSearch]);
 
   const options = useMemo(() => {
     const all: PickerOption[] = [{ value: "", label: allLabel, count: total }, ...rawOptions];
@@ -420,10 +424,10 @@ function OptionList({
         id={`lista-${id}`}
         role="listbox"
         aria-label={label}
-        tabIndex={searchPlaceholder ? undefined : -1}
+        tabIndex={-1}
         onKeyDown={searchPlaceholder ? undefined : onKeyDown}
         aria-activedescendant={searchPlaceholder || !options[active] ? undefined : `${id}-${active}`}
-        className={`overflow-y-auto p-1.5 outline-none ${listClassName}`}
+        className={`overflow-y-auto overscroll-contain p-1.5 outline-none ${listClassName}`}
       >
         {options.map((o, i) => {
           const selected = o.value === value;
@@ -577,11 +581,14 @@ function FilterSheet({
       if (e.key === "Escape") onClose();
     }
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
+    // Trava a página de trás (no iOS só o body não basta).
+    const html = document.documentElement;
+    const prev = [document.body.style.overflow, html.style.overflow];
     document.body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      [document.body.style.overflow, html.style.overflow] = prev;
     };
   }, [onClose]);
 
@@ -598,8 +605,13 @@ function FilterSheet({
 
   return (
     <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={t.filters}>
-      <div className="absolute inset-0 bg-[#1e3a5f]/40" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[85svh] flex-col rounded-t-[28px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl">
+      <div className="absolute inset-0 touch-none bg-[#1e3a5f]/40" onClick={onClose} />
+      {/* Na lista de temas o painel tem altura fixa: buscar não faz ele pular. */}
+      <div
+        className={`absolute inset-x-0 bottom-0 flex flex-col overscroll-contain rounded-t-[28px] bg-surface pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl ${
+          view === "main" ? "max-h-[85svh]" : "h-[85svh]"
+        }`}
+      >
         <span aria-hidden className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line" />
 
         <div className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
@@ -617,7 +629,7 @@ function FilterSheet({
         </div>
 
         {view === "main" && (
-          <div className="flex flex-col gap-1 overflow-y-auto px-2 pb-2">
+          <div className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-2 pb-2">
             {row(t.themeLabel, themeName, Boolean(currentTheme), () => setView("tema"))}
             {filters.conceito && (
               <div className="px-2 pt-1">
@@ -652,6 +664,7 @@ function FilterSheet({
               }}
               onEscape={() => setView("main")}
               searchPlaceholder={t.searchTheme}
+              autoFocusSearch={false}
               listClassName="min-h-0 flex-1 px-2"
             />
           </div>
@@ -895,16 +908,21 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
-        <span className="md:hidden">{t.swipeHint}</span>
         <span className="hidden md:inline">{t.shortcuts}</span>
         <Link href={href(lang, card!.conceptPath)}>{t.openConcept} →</Link>
       </div>
 
       <RatingHelp />
+      <CardTutorial />
 
 
       {/* Celular: barra fixa no rodapé (alcance do polegar). Desktop: fica no fluxo, abaixo do card. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:static md:-order-none md:border-0 md:bg-transparent md:p-0">
+      {/* No celular a barra só aparece depois de virar (Errei/Acertei): virar é tocar no card, pular é arrastar. */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:static md:block md:-order-none md:border-0 md:bg-transparent md:p-0 ${
+          flipped ? "" : "hidden"
+        }`}
+      >
         <div className="mx-auto max-w-[760px]">
           {!flipped ? (
             <div className="flex items-center justify-between gap-3">
@@ -941,6 +959,75 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         </div>
       </div>
     </div>
+  );
+}
+
+const TUTORIAL_KEY = "saa-review:tutorial-cards:v1";
+function readTutorialSeen(): boolean {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Celular, primeira visita: mostra que tocar vira o card e arrastar pula.
+ * Some ao tocar em "Entendi" e não volta mais (marcado no localStorage).
+ */
+function CardTutorial() {
+  const { dict } = useDict();
+  const t = dict.cards.tutorial;
+  // No HTML estático conta como "já visto", para não piscar antes de hidratar.
+  const seen = useSyncExternalStore(noop, readTutorialSeen, () => true);
+  const [closed, setClosed] = useState(false);
+  if (seen || closed) return null;
+
+  function close() {
+    try {
+      localStorage.setItem(TUTORIAL_KEY, "1");
+    } catch {
+      // sem localStorage: mostra de novo na próxima visita, sem problema
+    }
+    setClosed(true);
+  }
+
+  const steps = [
+    { icon: "👆", text: t.tap },
+    { icon: "↔️", text: t.swipe },
+    { icon: "✓", text: t.answer },
+  ];
+
+  // Portal no <body>: o card 3D (preserve-3d) desenharia por cima da sobreposição.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e3a5f]/60 p-4 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <div className="rise flex w-full max-w-[420px] flex-col items-center gap-4 rounded-[28px] bg-surface px-6 pb-6 pt-7 text-center shadow-2xl">
+        {/* Mini card balançando para os lados, com o dedo por cima. */}
+        <div aria-hidden className="relative grid h-36 w-full place-items-center overflow-hidden">
+          <div className="tutorial-swipe grid h-32 w-24 place-items-center rounded-2xl border-[1.5px] border-line bg-surface shadow-[0_10px_24px_rgba(30,58,95,0.15)]">
+            <span className="block h-2 w-12 rounded bg-line" />
+          </div>
+          <span className="tutorial-swipe absolute bottom-1 text-3xl">👆</span>
+        </div>
+        <h2 id="tutorial-title" className="font-display text-xl font-extrabold">
+          {t.title}
+        </h2>
+        <ul className="flex w-full flex-col gap-2.5 text-left text-[15px] leading-snug">
+          {steps.map((s) => (
+            <li key={s.text} className="flex items-center gap-3 rounded-2xl bg-sunken px-4 py-3">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-base font-extrabold text-accent">
+                {s.icon}
+              </span>
+              {s.text}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={close} autoFocus className="h-12 w-full rounded-full bg-cta font-display text-base font-extrabold text-on-cta">
+          {t.ok}
+        </button>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

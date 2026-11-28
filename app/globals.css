@@ -286,12 +286,32 @@
 .rise {
   animation: rise 0.7s ease-out both;
 }
+/* Tutorial dos flashcards: o mini card vai para a esquerda, volta e vai para a direita. */
+@keyframes swipe-demo {
+  0%,
+  15%,
+  50%,
+  65%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  32% {
+    transform: translateX(-56px) rotate(-9deg);
+  }
+  82% {
+    transform: translateX(56px) rotate(9deg);
+  }
+}
+.tutorial-swipe {
+  animation: swipe-demo 2.8s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cloud-a,
   .cloud-b,
   .cloud-c,
-  .rise {
+  .rise,
+  .tutorial-swipe {
     animation: none;
   }
   .flip-inner {

@@ -217,7 +217,6 @@
     ],
     "helpNote": "Tudo fica salvo neste navegador. Não quer responder? Use as setas para pular.",
     "right": "Acertei",
-    "swipeHint": "Arraste para o lado para pular",
     "stats": {
       "title": "Seu desempenho",
       "summary": "{a} de {n} respondidos · {p}% de acerto",
@@ -236,7 +235,14 @@
     },
     "tapHint": "Toque para virar",
     "helpNoteMobile": "Tudo fica salvo neste navegador. Não quer responder? Arraste o card para o lado.",
-    "skip": "Pular sem responder"
+    "skip": "Pular sem responder",
+    "tutorial": {
+      "title": "Como estudar com os cards",
+      "tap": "Toque no card para ver a resposta.",
+      "swipe": "Arraste o card para o lado para pular, sem responder.",
+      "answer": "Depois de virar, marque Errei ou Acertei. Fica salvo neste navegador.",
+      "ok": "Entendi"
+    }
   },
   "footer": {
     "madeBy": "Feito com carinho por"

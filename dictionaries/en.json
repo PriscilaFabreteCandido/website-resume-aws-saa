@@ -217,7 +217,6 @@
     ],
     "helpNote": "Everything is saved in this browser. Don't want to answer? Use the arrows to skip.",
     "right": "Got it",
-    "swipeHint": "Swipe sideways to skip",
     "stats": {
       "title": "Your performance",
       "summary": "{a} of {n} answered · {p}% right",
@@ -236,7 +235,14 @@
     },
     "tapHint": "Tap to flip",
     "helpNoteMobile": "Everything is saved in this browser. Don't want to answer? Swipe the card aside.",
-    "skip": "Skip without answering"
+    "skip": "Skip without answering",
+    "tutorial": {
+      "title": "How to study with the cards",
+      "tap": "Tap the card to see the answer.",
+      "swipe": "Swipe the card sideways to skip it without answering.",
+      "answer": "After flipping, mark Missed or Got it. It's saved in this browser.",
+      "ok": "Got it"
+    }
   },
   "footer": {
     "madeBy": "Made with care by"
