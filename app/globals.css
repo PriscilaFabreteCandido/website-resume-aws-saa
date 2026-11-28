@@ -117,6 +117,19 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
+
+  /* O Tailwind v4 deixa botões com a seta padrão; aqui tudo que é clicável mostra a mãozinha. */
+  button:not(:disabled),
+  [role="button"],
+  [role="option"],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 .kbd {

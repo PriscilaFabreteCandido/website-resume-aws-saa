@@ -206,7 +206,9 @@
         "title": "No flashcards yet",
         "text": "Write cards in the flashcards field of a concept's frontmatter and they show up here."
       }
-    }
+    },
+    "registered": "Saved: {r} · back {t}",
+    "sessionTally": "This session"
   },
   "footer": {
     "madeBy": "Made with care by"

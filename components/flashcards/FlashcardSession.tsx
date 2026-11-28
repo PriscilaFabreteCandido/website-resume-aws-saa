@@ -626,6 +626,9 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [tally, setTally] = useState([0, 0, 0, 0]);
+  // Aviso "Registrado: Bom · volta em 2 dias" depois de cada resposta (some sozinho).
+  const [feedback, setFeedback] = useState<{ r: Rating; days: number; id: number } | null>(null);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardRef = useRef<HTMLButtonElement>(null);
 
   const total = queue.length;
@@ -644,8 +647,12 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
     (r: Rating) => {
       if (!card) return;
       const day = today();
+      const days = previewDays(readProgress().cards[card.key], r);
       updateProgress((p) => ({ ...p, cards: { ...p.cards, [card.key]: nextState(p.cards[card.key], r, day) } }));
       setTally((tl) => tl.map((n, i) => (i === r ? n + 1 : n)));
+      setFeedback({ r, days, id: Date.now() });
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+      feedbackTimer.current = setTimeout(() => setFeedback(null), 2800);
       setIdx((i) => i + 1);
       setFlipped(false);
       cardRef.current?.focus({ preventScroll: true });
@@ -733,13 +740,31 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         </span>
       </div>
 
+      {/* Placar da sessão + confirmação da última resposta (lida por leitores de tela). */}
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <ul aria-label={t.sessionTally} className="flex flex-wrap gap-1.5">
+          {t.ratings.map((label, i) => (
+            <li key={label} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tally[i] ? RATING_STYLES[i] : "border-line text-muted"}`}>
+              {label} {tally[i]}
+            </li>
+          ))}
+        </ul>
+        <p role="status" aria-live="polite" className="min-h-6">
+          {feedback && (
+            <span key={feedback.id} className={`rise inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-bold ${RATING_STYLES[feedback.r]}`}>
+              ✓ {fmt(t.registered, { r: t.ratings[feedback.r], t: when(feedback.days) })}
+            </span>
+          )}
+        </p>
+      </div>
+
       {/* No celular o card ocupa a altura que sobra na tela; no desktop fica com 360px. */}
       <button
         ref={cardRef}
         type="button"
         onClick={() => setFlipped((f) => !f)}
         aria-label={flipped ? `${t.back}: ${card!.back}` : `${t.front}: ${card!.front}. ${t.flipHint}`}
-        className="flip-scene block h-[clamp(260px,calc(100svh-300px),460px)] w-full cursor-pointer rounded-[26px] text-left md:h-[360px]"
+        className="flip-scene block h-[clamp(260px,calc(100svh-300px),460px)] w-full cursor-pointer rounded-[26px] text-left transition-transform duration-200 hover:-translate-y-1 md:h-[360px]"
       >
         <span aria-live="polite" className={`flip-inner block ${flipped ? "is-flipped" : ""}`}>
           <span className="flip-face flex flex-col rounded-[26px] border-[1.5px] border-line bg-surface px-6 py-6 shadow-[0_10px_30px_rgba(30,58,95,0.07)] md:px-8 md:py-7">
@@ -773,13 +798,13 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         <div className="mx-auto max-w-[760px]">
           {!flipped ? (
             <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => move(-1)} disabled={idx === 0} aria-label={t.prev} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line disabled:opacity-40">
+              <button type="button" onClick={() => move(-1)} disabled={idx === 0} aria-label={t.prev} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent">
                 <ChevronLeft />
               </button>
-              <button type="button" onClick={() => setFlipped(true)} className="h-12 max-w-[320px] flex-1 rounded-full bg-cta font-display text-base font-extrabold text-on-cta">
+              <button type="button" onClick={() => setFlipped(true)} className="h-12 max-w-[320px] flex-1 rounded-full bg-cta font-display text-base font-extrabold text-on-cta transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(255,143,160,0.45)] active:translate-y-0 active:scale-[0.98]">
                 {t.show}
               </button>
-              <button type="button" onClick={() => move(1)} disabled={idx >= total - 1} aria-label={t.next} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line disabled:opacity-40">
+              <button type="button" onClick={() => move(1)} disabled={idx >= total - 1} aria-label={t.next} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent">
                 <ChevronRight />
               </button>
             </div>
@@ -792,7 +817,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
                     key={label}
                     type="button"
                     onClick={() => rate(i as Rating)}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-1 md:min-h-16 md:px-2 ${RATING_STYLES[i]}`}
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-1 transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(30,58,95,0.14)] active:translate-y-0 active:scale-95 md:min-h-16 md:px-2 ${RATING_STYLES[i]}`}
                   >
                     <span className="flex items-center gap-2 font-display text-[14px] font-extrabold md:text-[15px]">
                       <span className="kbd hidden md:inline">{i + 1}</span>

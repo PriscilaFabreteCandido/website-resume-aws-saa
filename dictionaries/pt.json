@@ -206,7 +206,9 @@
         "title": "Nenhum flashcard ainda",
         "text": "Escreva cards no campo flashcards do frontmatter de um conceito e eles aparecem aqui."
       }
-    }
+    },
+    "registered": "Registrado: {r} · volta {t}",
+    "sessionTally": "Nesta sessão"
   },
   "footer": {
     "madeBy": "Feito com carinho por"
