@@ -2,14 +2,15 @@ import Image from "next/image";
 
 /**
  * Avatar 3D do rodapé (gerado no Figma: arquivo "Revisão SAA — ilustrações").
- * Animação em CSS (globals.css): flutua e balança de leve, um coração sobe e uma
- * estrelinha pisca. Quem pede menos movimento vê o avatar parado.
+ * Animação em CSS (globals.css): a moldura flutua; dentro dela a menina inclina a
+ * cabeça, se esconde atrás do parapeito e volta com um pulinho (esconde-esconde).
+ * Um coração sobe e uma estrelinha pisca. Quem pede menos movimento vê o avatar parado.
  */
 export function Girl({ size = 64 }: { size?: number }) {
   return (
     <span aria-hidden className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span className="girl-float block size-full overflow-hidden rounded-full shadow-[0_6px_16px_rgba(140,118,224,0.35)] ring-2 ring-[#e5ddfb]">
-        <Image src="/img/menina.jpg" alt="" width={size} height={size} className="size-full object-cover" />
+        <Image src="/img/menina.jpg" alt="" width={size} height={size} className="girl-peek size-full object-cover" />
       </span>
       <svg className="girl-heart absolute -right-2 -top-1" width="18" height="18" viewBox="0 0 24 24" aria-hidden>
         <path
