@@ -83,6 +83,16 @@ export function useProgress(): Progress {
   return useSyncExternalStore(subscribe, readProgress, () => EMPTY);
 }
 
+/** Apaga todo o progresso deste navegador (revisados, flashcards e "de onde parei"). */
+export function clearProgress(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // sem armazenamento: basta zerar a memória
+  }
+  writeProgress(emptyProgress());
+}
+
 export function exportProgress(): void {
   const blob = new Blob([JSON.stringify(readProgress(), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);

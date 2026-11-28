@@ -69,7 +69,10 @@
     "import": "Import JSON",
     "imported": "Progress imported.",
     "importError": "Invalid file: this is not progress exported from here.",
-    "confirmImport": "Replace your current progress with the file's?"
+    "confirmImport": "Replace your current progress with the file's?",
+    "clear": "Clear data",
+    "confirmClear": "Delete all progress in this browser (reviewed concepts, flashcards and “where I left off”)? This can't be undone; export the JSON first if you want to keep it.",
+    "cleared": "Data cleared. Everything starts from scratch."
   },
   "track": {
     "groupsTitle": "Groups in this track",

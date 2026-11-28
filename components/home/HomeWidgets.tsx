@@ -6,7 +6,7 @@ import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
 import { BookIcon, RetryIcon, TopicIcon } from "@/components/icons";
 import { fmt, href, plural } from "@/lib/i18n";
-import { exportProgress, importProgress, useProgress } from "@/lib/progress";
+import { clearProgress, exportProgress, importProgress, useProgress } from "@/lib/progress";
 import { isDue, today } from "@/lib/srs";
 import { tones } from "@/lib/tones";
 import type { Tone } from "@/types/content";
@@ -228,7 +228,7 @@ export function ProgressBackup() {
           </p>
         )}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={exportProgress}
@@ -242,6 +242,17 @@ export function ProgressBackup() {
           className="h-11 rounded-full border-[1.5px] border-line bg-surface px-5 text-sm font-bold text-ink"
         >
           {dict.progress.import}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!window.confirm(dict.progress.confirmClear)) return;
+            clearProgress();
+            setMessage({ ok: true, text: dict.progress.cleared });
+          }}
+          className="h-11 rounded-full border-[1.5px] border-bad/40 bg-surface px-5 text-sm font-bold text-bad"
+        >
+          {dict.progress.clear}
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
       </div>

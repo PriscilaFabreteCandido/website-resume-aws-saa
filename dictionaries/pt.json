@@ -69,7 +69,10 @@
     "import": "Importar JSON",
     "imported": "Progresso importado.",
     "importError": "Arquivo inválido: não é um progresso exportado daqui.",
-    "confirmImport": "Substituir o progresso atual pelo do arquivo?"
+    "confirmImport": "Substituir o progresso atual pelo do arquivo?",
+    "clear": "Limpar dados",
+    "confirmClear": "Apagar todo o progresso deste navegador (conceitos revisados, flashcards e “de onde parei”)? Não dá para desfazer; exporte o JSON antes se quiser guardar.",
+    "cleared": "Dados apagados. Tudo começa do zero."
   },
   "track": {
     "groupsTitle": "Grupos desta trilha",

@@ -114,22 +114,25 @@ export function AppShell({
       </div>
 
       {/* Nos flashcards (celular) sobra espaço embaixo para a barra fixa de botões não cobrir o rodapé. */}
-      <footer
-        className={`flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-line px-6 py-5 text-[15px] text-muted ${isCards ? "pb-28 md:pb-5" : ""}`}
-      >
-        <Girl size={60} />
-        {dict.footer.madeBy}
-        <a
-          href={`https://www.linkedin.com/in/${LINKEDIN}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 font-display font-extrabold text-accent no-underline"
-        >
-          <span aria-hidden className="grid size-6 place-items-center rounded-md bg-[#2f6fb0] text-[13px] font-extrabold text-white">
-            in
-          </span>
-          @{LINKEDIN}
-        </a>
+      {/* Menina à esquerda e o texto em duas linhas à direita: o bloco fica centralizado e não quebra feio no celular. */}
+      <footer className={`flex justify-center border-t-[1.5px] border-line px-6 py-5 ${isCards ? "pb-28 md:pb-5" : ""}`}>
+        <div className="flex items-center gap-3">
+          <Girl size={64} />
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm text-muted">{dict.footer.madeBy}</span>
+            <a
+              href={`https://www.linkedin.com/in/${LINKEDIN}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-9 items-center gap-2 font-display text-[15px] font-extrabold text-accent no-underline"
+            >
+              <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-[#2f6fb0] text-[13px] font-extrabold text-white">
+                in
+              </span>
+              <span className="truncate">@{LINKEDIN}</span>
+            </a>
+          </div>
+        </div>
       </footer>
 
       <SearchDialog items={search} open={searchOpen} onClose={() => setSearchOpen(false)} />
