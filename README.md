@@ -37,7 +37,7 @@ site/
 │  ├─ TEMPLATE.mdx               modelo para copiar
 │  ├─ fundamentos/redes/
 │  ├─ boas-praticas/well-architected/ e boas-praticas/seguranca/
-│  └─ saa/security/ resilience/ performance/ cost/
+│  └─ saa/iam/ vpc/ ec2/ ebs/ s3/  (um serviço por pasta; o domínio vem do campo `domain`)
 ├─ dictionaries/pt.json, en.json textos da interface
 ├─ lib/                          content.ts (leitura no build), mdx, srs, progress, i18n
 └─ types/content.ts              Track, Group, Concept, Flashcard, Progress
@@ -46,7 +46,9 @@ site/
 ## Adicionar um conceito
 
 1. Copie `content/TEMPLATE.mdx` para `content/<trilha>/<grupo>/<slug>.pt.mdx`.
-   Ex.: `content/saa/resilience/sqs-vs-sns.pt.mdx` vira `/pt/saa/resilience/sqs-vs-sns/`.
+   Ex.: `content/saa/ec2/ec2-auto-scaling.pt.mdx` vira `/pt/saa/ec2/ec2-auto-scaling/`.
+   Na SAA-C03, a pasta é o **serviço** (IAM, VPC, EC2, EBS, S3). Serviço novo: crie a pasta e adicione em `groups` da
+   trilha `saa` no `_tracks.json`. Se mover um conceito de pasta, registre a troca em `KEY_MOVES` (`lib/progress.ts`).
 2. Preencha o frontmatter e as seções. **Toda seção é opcional**: apague as que não usar. O índice lateral sai dos títulos `##`.
 3. (Opcional) Crie `<slug>.en.mdx` com a tradução. Sem ela, `/en/...` mostra o texto em português com um aviso.
 4. `npm run dev` ou `npm run build`. O conceito aparece no menu, na trilha, no grupo e na busca sem mexer em código.
@@ -56,8 +58,8 @@ site/
 | Campo             | Exemplo                       | Para quê                                                    |
 | ----------------- | ----------------------------- | ----------------------------------------------------------- |
 | `title`           | `"SQS vs SNS"`                | Título da página, do menu e da busca                        |
-| `topic`           | `IAM`                         | Agrupa dentro do grupo: Segurança › IAM › conceitos (opcional) |
-| `domain`          | `resilience`                  | Informativo; o grupo de verdade é a pasta                   |
+| `domain`          | `resilience`                  | SAA: domínio da prova (selo, seção “Domínios da prova”, progresso por domínio) |
+| `topic`           | `IAM`                         | Fora da SAA: subgrupo no menu (opcional)                    |
 | `order`           | `2`                           | Ordem dentro do grupo e do anterior/próximo                 |
 | `tags`            | `[sqs, mensageria]`           | Busca                                                       |
 | `relatedServices` | `[sqs, kinesis]`              | Slug de outro conceito vira link; o resto vira etiqueta     |
@@ -106,7 +108,7 @@ Cada conceito tem também o `<slug>.en.mdx`, com os **mesmos `id`** de cards (o 
   - **Tema**: organizado como o menu "Temas abordados": trilha › grupo › tópico (o `topic` do conceito: IAM, S3, VPC…).
     O seletor tem busca e mostra quantos cards cada opção tem no modo atual.
   - **Conceito**: aparece quando você vem do botão "Estudar agora" de um conceito.
-  - A URL guarda tudo: `/pt/flashcards/?modo=dia&grupo=saa/security&topico=IAM`.
+  - A URL guarda tudo: `/pt/flashcards/?modo=dia&grupo=saa/ec2`.
 - **Atalhos**: clique, Espaço ou Enter vira; ← → pulam; 1 = errei, 2 = acertei.
 - **Repetição espaçada (Leitner, 5 caixas; intervalos 1, 2, 4, 8, 16 dias)**:
   - Errei → volta para a caixa 1 e vence hoje

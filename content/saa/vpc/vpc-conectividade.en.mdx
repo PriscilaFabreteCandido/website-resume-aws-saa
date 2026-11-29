@@ -1,0 +1,145 @@
+---
+title: "VPC: connecting networks (peering, Transit Gateway, VPN and Direct Connect)"
+domain: performance
+order: 5
+tags: [vpc, networking, peering, transit-gateway, vpn, direct-connect]
+relatedServices: [vpc-fundamentos, sg-vs-nacl, duplex]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: vpcconn-peering
+    front: "What is VPC Peering?"
+    back: "A private connection between two VPCs (same or another account, same or another region), over the AWS network."
+    why: "The two VPCs' CIDRs can't overlap, and each side needs a route in its route table."
+  - id: vpcconn-transitivo
+    front: "VPC A peers with B, and B peers with C. Can A reach C through B?"
+    back: "No. Peering isn't transitive: you'd need a direct peering between A and C."
+  - id: vpcconn-tgw
+    front: "Dozens of VPCs and the on-premises network must talk to each other. What is the easiest solution to manage?"
+    back: "AWS Transit Gateway: a central hub every VPC and VPN connects to, with transitive routing."
+    why: "With peering it would be a mesh of one-to-one connections that grows far too fast."
+  - id: vpcconn-privatelink
+    front: "You want to expose a service in your VPC to hundreds of customer VPCs, without peering and without the internet. What do you use?"
+    back: "AWS PrivateLink: an endpoint service in front of a Network Load Balancer; customers create interface endpoints."
+    why: "It works even with overlapping CIDRs and exposes only the service, not the whole VPC."
+  - id: vpcconn-vpn
+    front: "What is the fastest way to connect the on-premises network to the VPC securely?"
+    back: "AWS Site-to-Site VPN: IPsec tunnels over the internet, between a Virtual Private Gateway (or Transit Gateway) and the on-premises Customer Gateway."
+  - id: vpcconn-dx
+    front: "You need high bandwidth and consistent latency between the data center and AWS, without the internet. What do you use?"
+    back: "AWS Direct Connect: a dedicated, private physical connection."
+    why: "It takes weeks to provision; if the deadline is short, start with a VPN."
+  - id: vpcconn-dx-criptografia
+    front: "Is traffic over Direct Connect encrypted by default?"
+    back: "No. To encrypt it, use an IPsec VPN over Direct Connect (or MACsec, on supported dedicated connections)."
+  - id: vpcconn-dx-backup
+    front: "What is the most cost-effective backup for a Direct Connect link?"
+    back: "A Site-to-Site VPN. For maximum resilience, a second Direct Connect at another location."
+  - id: vpcconn-dx-gateway
+    front: "A single Direct Connect must reach VPCs in several regions. What do you use?"
+    back: "Direct Connect Gateway."
+  - id: vpcconn-client-vpn
+    front: "Remote employees need to reach private VPC resources from their laptops. What do you use?"
+    back: "AWS Client VPN (based on OpenVPN)."
+    why: "Site-to-Site VPN connects whole networks; Client VPN connects people, one at a time."
+---
+
+## Definition
+
+<Definicao>
+A VPC starts isolated. To talk to **other VPCs** or to the **company network**, AWS offers different pieces: **VPC Peering**, **Transit Gateway** and **PrivateLink** between VPCs; **Site-to-Site VPN**, **Direct Connect** and **Client VPN** with the outside world.
+</Definicao>
+
+## Explanation
+
+Between VPCs:
+
+- **VPC Peering**: a virtual cable between two VPCs. Simple and with no hourly cost, but **not transitive**, and the CIDRs can't overlap.
+- **Transit Gateway**: a regional hub. Every VPC and VPN attaches to it, and routing becomes transitive. It's the answer when there are many VPCs.
+- **PrivateLink**: exposes **one service** (behind an NLB) to other VPCs, without connecting the whole networks.
+
+With the on-premises network:
+
+- **Site-to-Site VPN**: encrypted IPsec tunnels over the internet. Up in minutes.
+- **Direct Connect**: a dedicated physical link. High bandwidth and consistent latency, but it takes weeks and isn't encrypted by default.
+- **Client VPN**: access for people, one at a time, from their laptops.
+
+<Analogia>
+Peering is a bridge between two neighboring towns: you can't use the town in the middle as a shortcut. Transit Gateway is a central bus station linked to every town. A VPN is an armored truck on the public highway; Direct Connect is a private road of your own.
+</Analogia>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Choose">
+
+- Peering for a few VPCs, point to point
+- Transit Gateway for many VPCs and VPNs in one place
+- PrivateLink to offer a service to many VPCs or other accounts
+- VPN to get started fast; Direct Connect for steady bandwidth and latency
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- A peering mesh with dozens of VPCs
+- Relying on a single Direct Connect with no backup
+- Waiting for Direct Connect when the deadline is days away
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="Connecting VPCs">
+
+|                     | VPC Peering                | Transit Gateway                  | PrivateLink                         |
+| ------------------- | -------------------------- | -------------------------------- | ----------------------------------- |
+| Connects            | Two VPCs                   | Many VPCs and VPNs (hub)         | One service to many VPCs            |
+| Transitive?         | No                         | Yes                              | Not applicable                      |
+| Overlapping CIDR    | Not allowed                | Not allowed                      | Allowed                             |
+| Cost                | Data transfer only         | Per attachment per hour + per GB | Per endpoint per hour + per GB      |
+
+</Comparacao>
+
+<Comparacao titulo="Connecting the on-premises network">
+
+|                      | Site-to-Site VPN             | Direct Connect                           |
+| -------------------- | ---------------------------- | ---------------------------------------- |
+| Path                 | Internet, with IPsec tunnels | Dedicated physical link                  |
+| Time to set up       | Minutes                      | Weeks                                    |
+| Encryption           | Yes (IPsec)                  | Not by default; VPN on top or MACsec     |
+| Latency and bandwidth | Vary with the internet      | Consistent, up to 100 Gbps               |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  DC[(Data center)]:::cinza -->|Direct Connect| DXG[Direct Connect Gateway]:::lilas
+  DC -.->|backup VPN| TGW
+  DXG --> TGW([Transit Gateway]):::destaque
+  TGW --> A[Production VPC]:::azul
+  TGW --> B[Dev VPC]:::azul
+  TGW --> C[Shared VPC]:::menta
+```
+
+The data center reaches every VPC through the Transit Gateway, with the VPN as the backup path.
+
+## Exam traps
+
+<Atencao>
+Peering isn't transitive. An option that “goes through the VPC in the middle” is wrong; use direct peering or Transit Gateway.
+</Atencao>
+
+<Atencao>
+“Must be working this week” is not Direct Connect, which takes weeks. Start with Site-to-Site VPN.
+</Atencao>
+
+<Dica>
+“Many VPCs” → Transit Gateway. “Expose a service without connecting the networks” or “overlapping CIDRs” → PrivateLink. “Encrypt Direct Connect” → VPN over DX.
+</Dica>
+
+## One-line summary
+
+<Resumo>Two VPCs → peering; many → Transit Gateway; one service → PrivateLink; on-premises fast → VPN, steady → Direct Connect.</Resumo>

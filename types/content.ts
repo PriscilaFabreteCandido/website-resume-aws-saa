@@ -14,9 +14,14 @@ export interface Track {
   name: Localized;
   description: Localized;
   groups: Group[];
+  /**
+   * Só na certificação: os domínios oficiais da prova (Segurança, Resiliência...).
+   * Os grupos são os serviços (IAM, EC2...); o domínio de cada conceito vem do campo `domain`.
+   */
+  domains?: Group[];
 }
 
-/** Um grupo dentro da trilha. Na SAA-C03, cada grupo é um domínio oficial da prova. */
+/** Um grupo dentro da trilha. Na SAA-C03, cada grupo é um serviço (IAM, VPC, EC2...). */
 export interface Group {
   slug: string;
   order: number;
@@ -84,6 +89,8 @@ export interface ConceptSummary {
   isFallback: boolean;
   example: boolean;
   topic?: string;
+  /** Na SAA-C03: slug do domínio oficial da prova (security, resilience, performance, cost). */
+  domain?: string;
   readingMinutes: number;
   cardCount: number;
 }

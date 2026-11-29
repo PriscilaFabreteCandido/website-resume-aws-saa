@@ -1,0 +1,160 @@
+---
+title: "EC2: Auto Scaling (políticas, health checks e pegadinhas)"
+domain: resilience
+order: 5
+tags: [ec2, auto-scaling, escalabilidade, alta-disponibilidade]
+relatedServices: [elb-load-balancers, ec2-compra, ec2-tipos-instancia]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: asg-o-que-e
+    front: "O que um Auto Scaling group faz?"
+    back: "Mantém o número de instâncias EC2 entre um mínimo e um máximo: substitui as que falham e adiciona ou remove conforme a carga."
+    why: "Se uma instância cai, ele cria outra para voltar à capacidade desejada."
+  - id: asg-launch-template
+    front: "O que o Auto Scaling usa para saber como criar cada instância?"
+    back: "Um launch template (AMI, tipo, security groups, user data...). Launch configuration é o modelo antigo, que a AWS não recomenda mais."
+    why: "Só o launch template tem versões e permite misturar tipos de instância e Spot no mesmo grupo."
+  - id: asg-multi-az
+    front: "Como deixar uma aplicação em EC2 resistente à queda de uma AZ?"
+    back: "Auto Scaling group espalhado por várias AZs, atrás de um load balancer."
+    why: "Um Auto Scaling group fica numa região só: abrange AZs, não regiões."
+  - id: asg-target-tracking
+    front: "Você quer manter a CPU média do grupo perto de 50%. Qual política de scaling?"
+    back: "Target tracking."
+    why: "Você define a meta e o Auto Scaling cria os alarmes e ajusta a quantidade sozinho."
+  - id: asg-step-simple
+    front: "Qual a diferença entre step scaling e simple scaling?"
+    back: "Simple: uma ação por alarme e depois espera o cooldown. Step: vários degraus conforme o tamanho da violação (ex.: +1 com CPU 60%, +3 com CPU 80%), sem esperar cooldown."
+  - id: asg-scheduled
+    front: "A carga sobe toda segunda às 9h, de forma previsível. Como escalar antes do pico?"
+    back: "Scheduled scaling (ou predictive scaling, que aprende o padrão pelo histórico)."
+  - id: asg-sqs
+    front: "Workers processam mensagens de uma fila SQS. Como escalar conforme a fila cresce?"
+    back: "Target tracking numa métrica de mensagens por instância (backlog per instance), calculada a partir do tamanho da fila."
+  - id: asg-memoria
+    front: "Você quer escalar pelo uso de memória RAM das instâncias. O que precisa?"
+    back: "Instalar o CloudWatch agent para publicar a memória como métrica personalizada, e escalar por ela."
+    why: "A EC2 não manda uso de memória para o CloudWatch por padrão; CPU, rede e disco ela manda."
+  - id: asg-health-check
+    front: "A instância está rodando, mas a aplicação dentro dela parou de responder. Como fazer o Auto Scaling substituí-la?"
+    back: "Ligar o health check do ELB no Auto Scaling group."
+    why: "O health check padrão é o da EC2, que só vê se a máquina está de pé, não a aplicação."
+  - id: asg-grace-period
+    front: "Instâncias novas são encerradas logo depois de subir, antes de a aplicação terminar de iniciar. O que ajustar?"
+    back: "O health check grace period: o tempo que o Auto Scaling espera antes de começar a checar a instância nova."
+  - id: asg-cooldown
+    front: "Para que serve o cooldown do Auto Scaling?"
+    back: "Dá um tempo (padrão de 300 s) depois de uma ação de scaling, para as métricas estabilizarem antes da próxima."
+    why: "Vale para o simple scaling; target tracking e step usam o tempo de aquecimento da instância."
+  - id: asg-terminacao
+    front: "Na hora de reduzir o grupo, qual instância a política de término padrão remove?"
+    back: "Primeiro equilibra as AZs (tira da AZ com mais instâncias); dentro dela, prefere a que usa o launch template ou configuração mais antigo."
+  - id: asg-lifecycle-hook
+    front: "Antes de uma instância ser encerrada pelo Auto Scaling, você precisa copiar os logs dela. Como?"
+    back: "Com um lifecycle hook no término: a instância fica em espera enquanto o script roda."
+    why: "Também existe hook no lançamento, para instalar ou configurar algo antes de a instância receber tráfego."
+  - id: asg-warm-pool
+    front: "A aplicação demora muito para iniciar e o scale-out fica lento. Como acelerar?"
+    back: "Warm pool: instâncias já iniciadas e paradas, prontas para entrar no grupo rapidamente."
+  - id: asg-instance-refresh
+    front: "Como trocar todas as instâncias do grupo por uma AMI nova, aos poucos e sem derrubar a aplicação?"
+    back: "Instance refresh, com uma versão nova do launch template."
+---
+
+## Definição
+
+<Definicao>
+O **Auto Scaling group** mantém a quantidade certa de instâncias EC2 vivas, em várias AZs de uma região. Ele substitui as que falham e aumenta ou diminui o grupo conforme a carga, seguindo as **políticas de scaling** que você define.
+</Definicao>
+
+## Pontos-chave
+
+- Três números: **mínimo**, **desejado** e **máximo**. Uma instância falhou? Ele cria outra para voltar ao desejado.
+- Usa um **launch template** (o launch configuration é o modelo antigo).
+- Abrange **várias AZs de uma região**, nunca várias regiões.
+- O health check padrão é o da **EC2**. Para trocar instâncias com a **aplicação travada**, ligue o **health check do ELB**.
+- **Memória** não é métrica padrão: precisa do **CloudWatch agent**.
+- O **cooldown** padrão é **300 s** (simple scaling).
+- Na redução, primeiro **equilibra as AZs**.
+- O Auto Scaling não tem custo: você paga só as instâncias.
+
+## Explicação
+
+As políticas mudam a capacidade desejada:
+
+- **Target tracking**: mantém uma métrica numa meta (ex.: CPU em 50%). É a mais simples e a mais cobrada.
+- **Step**: reage a alarmes do CloudWatch em degraus, conforme o tamanho do problema.
+- **Simple**: uma ação por alarme, depois espera o cooldown.
+- **Scheduled**: muda a capacidade em horários fixos.
+- **Predictive**: aprende o padrão pelo histórico e escala antes do pico.
+
+Ferramentas que caem em questões de “como fazer”:
+
+- **Lifecycle hooks**: rodam algo quando a instância entra ou sai do grupo (ex.: copiar logs antes de encerrar).
+- **Warm pool**: instâncias pré-iniciadas para acelerar o scale-out.
+- **Instance refresh**: troca as instâncias aos poucos por uma AMI ou template novo.
+
+<Analogia>
+O Auto Scaling é o gerente da loja: tem um mínimo de caixas abertos, abre mais quando a fila cresce (scale-out), fecha quando esvazia (scale-in) e chama alguém para substituir o caixa que passou mal (health check).
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Políticas de scaling">
+
+| Política         | Como decide                                   | Quando usar                                        |
+| ---------------- | --------------------------------------------- | -------------------------------------------------- |
+| Target tracking  | Mantém uma métrica numa meta                  | O padrão: “CPU em 50%”, “mensagens por instância”  |
+| Step             | Degraus conforme o tamanho do alarme          | Reações diferentes para picos pequenos e grandes   |
+| Simple           | Uma ação por alarme, espera o cooldown        | Casos simples (legado)                             |
+| Scheduled        | Horário marcado                               | Picos previsíveis (segunda às 9h, Black Friday)    |
+| Predictive       | Previsão pelo histórico                       | Padrão diário/semanal que se repete                |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  CW[CloudWatch · CPU acima da meta]:::amarelo -->|scale-out| ASG([Auto Scaling group]):::destaque
+  ASG -->|cria pelo launch template| N1([EC2 nova · AZ a]):::menta
+  ASG -->|cria pelo launch template| N2([EC2 nova · AZ b]):::menta
+  ELB[Load balancer]:::lilas -.->|health check falhou| X([EC2 com problema]):::coral
+  X -.->|substituída| ASG
+```
+
+```mermaid-en
+flowchart LR
+  CW[CloudWatch · CPU above target]:::amarelo -->|scale-out| ASG([Auto Scaling group]):::destaque
+  ASG -->|launches from the template| N1([New EC2 · AZ a]):::menta
+  ASG -->|launches from the template| N2([New EC2 · AZ b]):::menta
+  ELB[Load balancer]:::lilas -.->|failed health check| X([Faulty EC2]):::coral
+  X -.->|replaced| ASG
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Auto Scaling numa AZ só não é alta disponibilidade. Procure a alternativa com pelo menos duas AZs (e um load balancer).
+</Atencao>
+
+<Atencao>
+“A aplicação travou, mas a instância está de pé, e o Auto Scaling não substitui” → falta ligar o health check do ELB. O da EC2 não enxerga a aplicação.
+</Atencao>
+
+<Atencao>
+“Escalar por memória” não funciona direto: memória não é métrica padrão da EC2. Precisa do CloudWatch agent.
+</Atencao>
+
+<Atencao>
+“Instâncias encerradas logo depois de subir” → aumentar o health check grace period, não o cooldown.
+</Atencao>
+
+<Dica>
+“Manter CPU em X%” → target tracking. “Pico toda segunda” → scheduled. “Fila SQS crescendo” → mensagens por instância. “Copiar logs antes de encerrar” → lifecycle hook. “Scale-out lento” → warm pool. “Nova AMI em todas” → instance refresh.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Auto Scaling mantém o desejado entre mínimo e máximo, em várias AZs; target tracking é o padrão e o health check do ELB troca instâncias com a aplicação travada.</Resumo>

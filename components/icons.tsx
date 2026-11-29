@@ -167,6 +167,47 @@ export function TopicIcon({ slug, size = 28 }: { slug: string; size?: number }) 
           <path d="m9.8 9 1.6 1.6 3-3" />
         </svg>
       );
+    // Serviços da SAA-C03
+    case "iam":
+      return (
+        <svg {...common} fill="none">
+          <circle cx="8" cy="12" r="4.5" fill="#FFFFFF" />
+          <path d="M12.5 12H21M18 12v3M21 12v2.5" />
+        </svg>
+      );
+    case "vpc":
+      return (
+        <svg {...common} fill="none">
+          <rect x="3" y="4" width="18" height="16" rx="3" fill="#FFFFFF" />
+          <circle cx="8" cy="10" r="1.6" />
+          <circle cx="16" cy="10" r="1.6" />
+          <circle cx="12" cy="15.5" r="1.6" />
+          <path d="M9.4 10.8 11 14.2M14.6 10.8 13 14.2M9.6 10h4.8" />
+        </svg>
+      );
+    case "ec2":
+      return (
+        <svg {...common} fill="none">
+          <rect x="6" y="6" width="12" height="12" rx="2" fill="#FFFFFF" />
+          <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
+          <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />
+        </svg>
+      );
+    case "ebs":
+      return (
+        <svg {...common} fill="none">
+          <rect x="4" y="5" width="16" height="14" rx="3" fill="#FFFFFF" />
+          <circle cx="12" cy="12" r="3.2" />
+          <path d="M16.5 8.5h.01" />
+        </svg>
+      );
+    case "s3":
+      return (
+        <svg {...common} fill="none">
+          <path d="M4 6.5 6 19c.2 1.2 2.8 2 6 2s5.8-.8 6-2l2-12.5" fill="#FFFFFF" />
+          <ellipse cx="12" cy="6.5" rx="8" ry="3" fill="#FFFFFF" />
+        </svg>
+      );
     default:
       return (
         <svg {...common} fill="#FFFFFF">

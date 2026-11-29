@@ -5,7 +5,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { EmptyState } from "@/components/EmptyState";
 import { ReviewedDot } from "@/components/concept/ConceptClient";
 import { TopicIcon } from "@/components/icons";
-import { getConcepts, getGroup, getTrack, groupByTopic, groupParams } from "@/lib/content";
+import { DomainBadge } from "@/components/DomainBadge";
+import { getConcepts, getDomain, getGroup, getTrack, groupByTopic, groupParams } from "@/lib/content";
 import { fmt, getDictionary, href, isLocale } from "@/lib/i18n";
 import { tones } from "@/lib/tones";
 
@@ -42,7 +43,7 @@ export default async function GroupPage({ params }: { params: Params }) {
         items={[
           { name: dict.nav.home, href: href(lang) },
           { name: track.name[lang], href: href(lang, `/${track.slug}/`) },
-          { name: `${isCert ? `${group.order} · ` : ""}${group.name[lang]}` },
+          { name: group.name[lang] },
         ]}
       />
 
@@ -54,7 +55,7 @@ export default async function GroupPage({ params }: { params: Params }) {
           <div className="flex flex-col gap-1">
             {(group.weight || isCert) && (
               <p className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-muted">
-                {isCert ? `${dict.home.domain} ${group.order}` : track.name[lang]}
+                {track.name[lang]}
                 {group.weight ? ` · ${fmt(dict.track.weight, { w: group.weight })}` : ""}
               </p>
             )}
@@ -92,8 +93,11 @@ export default async function GroupPage({ params }: { params: Params }) {
                   <li key={c.key} className="border-b-[1.5px] border-line last:border-b-0">
                     <Link href={href(lang, c.path)} className="flex items-center gap-3.5 px-5 py-4 text-ink no-underline hover:bg-sunken">
                       <ReviewedDot conceptKey={c.key} />
-                      <span className="flex flex-1 flex-col">
-                        <span className="font-bold">{c.title}</span>
+                      <span className="flex flex-1 flex-col gap-1">
+                        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold">
+                          {c.title}
+                          {isCert && <DomainBadge domain={getDomain(track.slug, c.domain)} lang={lang} />}
+                        </span>
                         {c.tags.length > 0 && <span className="font-mono text-xs text-muted">#{c.tags.join(" #")}</span>}
                       </span>
                       <span className="text-sm text-muted">{fmt(dict.concept.minutes, { n: c.readingMinutes })}</span>

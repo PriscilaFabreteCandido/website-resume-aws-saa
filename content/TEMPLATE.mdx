@@ -6,10 +6,10 @@
 # Trilhas e grupos ficam em content/_tracks.json:
 #   fundamentos/redes
 #   boas-praticas/well-architected, boas-praticas/seguranca
-#   saa/security, saa/resilience, saa/performance, saa/cost
+#   saa/iam, saa/vpc, saa/ec2, saa/ebs, saa/s3   (SAA-C03: uma pasta por serviço)
 title: "Título do conceito"
-topic: IAM                # opcional: agrupa no menu (Segurança › IAM › conceitos)
-domain: security          # informativo; o grupo de verdade é a pasta
+domain: security          # SAA: domínio da prova (security | resilience | performance | cost), vira o selo
+# topic: IAM              # opcional, fora da SAA: subgrupo no menu (ex.: Boas práticas › Segurança › IAM)
 order: 10                 # posição dentro do grupo (menor vem primeiro)
 tags: [tag1, tag2]        # usadas na busca
 relatedServices: []       # slugs de outros conceitos (viram link) ou nomes soltos

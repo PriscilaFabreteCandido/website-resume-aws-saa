@@ -1,0 +1,147 @@
+---
+title: "EC2: Load Balancers (ALB, NLB, GWLB)"
+domain: resilience
+order: 6
+tags: [ec2, elb, alb, nlb, gwlb]
+relatedServices: [ec2-auto-scaling, security-groups, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: elb-alb
+    front: "Você precisa rotear por caminho da URL (/api, /imagens) ou por nome de domínio. Qual load balancer?"
+    back: "Application Load Balancer (camada 7, HTTP/HTTPS)."
+    why: "As regras do ALB também olham header, query string, método HTTP e IP de origem."
+  - id: elb-nlb
+    front: "Você precisa de latência ultra baixa, milhões de requisições por segundo, TCP/UDP e IP fixo. Qual load balancer?"
+    back: "Network Load Balancer (camada 4)."
+    why: "O NLB tem um IP estático por AZ e aceita Elastic IP; o ALB não tem IP fixo."
+  - id: elb-gwlb
+    front: "O tráfego precisa passar por firewalls ou IDS de terceiros antes de chegar à aplicação. Qual load balancer?"
+    back: "Gateway Load Balancer (usa o protocolo GENEVE na porta 6081)."
+  - id: elb-targets
+    front: "Para quais tipos de destino (target) o ALB e o NLB mandam tráfego?"
+    back: "ALB: instâncias, IPs e funções Lambda. NLB: instâncias, IPs e um ALB."
+    why: "NLB não manda para Lambda."
+  - id: elb-xff
+    front: "Atrás de um ALB, a aplicação só vê o IP do load balancer. Como descobrir o IP do cliente?"
+    back: "Pelo header X-Forwarded-For, que o ALB adiciona à requisição."
+    why: "O NLB, em geral, preserva o IP do cliente direto no pacote."
+  - id: elb-ip-fixo-alb
+    front: "Você precisa das regras HTTP do ALB, mas os clientes exigem IP fixo para liberar no firewall deles. O que fazer?"
+    back: "Colocar um NLB (com Elastic IPs) na frente, tendo o ALB como destino; ou usar o AWS Global Accelerator."
+  - id: elb-cross-zone
+    front: "Cross-zone load balancing vem ligado por padrão em qual load balancer?"
+    back: "No ALB, sempre ligado. No NLB e no GWLB, desligado por padrão."
+    why: "Com cross-zone, cada nó distribui entre os destinos de todas as AZs, e não só da própria."
+  - id: elb-tls
+    front: "Onde terminar o HTTPS e como servir vários domínios com certificados diferentes no mesmo listener?"
+    back: "Terminar o TLS no load balancer com certificados do ACM; vários domínios no mesmo listener usam SNI."
+  - id: elb-redirect
+    front: "Como obrigar quem acessa por HTTP a ir para HTTPS?"
+    back: "Uma regra no listener HTTP (porta 80) do ALB redirecionando para HTTPS (porta 443)."
+  - id: elb-waf
+    front: "Você quer proteger a aplicação contra SQL injection e XSS na frente do load balancer. Qual combinação?"
+    back: "AWS WAF associado ao ALB."
+    why: "O WAF não se associa ao NLB; para tráfego TCP/UDP, a proteção é outra (Shield, security groups, NACL)."
+  - id: elb-sticky
+    front: "O usuário perde a sessão porque cada requisição cai numa instância diferente. O que ligar no load balancer?"
+    back: "Sticky sessions (afinidade de sessão por cookie)."
+    why: "No ALB, o cookie pode ser do load balancer (por duração) ou da aplicação. O mais robusto é guardar a sessão fora da instância (ElastiCache, DynamoDB)."
+  - id: elb-draining
+    front: "Como evitar cortar requisições em andamento quando uma instância sai do load balancer?"
+    back: "Com o deregistration delay (connection draining): o LB para de mandar requisições novas e espera as atuais terminarem. O padrão é 300 segundos."
+  - id: elb-nlb-sg
+    front: "Dá para usar security group num Network Load Balancer?"
+    back: "Sim. Hoje o NLB aceita security groups, como o ALB."
+    why: "Materiais antigos dizem que não. O grupo precisa ser associado ao NLB na criação."
+  - id: elb-regional
+    front: "Um load balancer protege contra a queda de uma região inteira?"
+    back: "Não. O ELB é regional e distribui entre AZs. Para várias regiões, use Route 53 (failover) ou Global Accelerator."
+---
+
+## Definição
+
+<Definicao>
+O **Elastic Load Balancing** distribui o tráfego entre vários destinos (instâncias, IPs, Lambda) em várias AZs e só manda requisições para os que estão saudáveis. Existem três tipos que importam: **ALB** (HTTP), **NLB** (TCP/UDP, alta performance) e **GWLB** (appliances de rede).
+</Definicao>
+
+## Pontos-chave
+
+- **ALB** = camada 7: roteia por **caminho, host, header, query string, método e IP de origem**. Destinos: instâncias, IPs e **Lambda**.
+- **NLB** = camada 4: **latência ultra baixa**, **IP fixo por AZ** (aceita **Elastic IP**) e preserva o IP do cliente. Destinos: instâncias, IPs e **um ALB**.
+- **GWLB** = camada 3: manda o tráfego para **firewalls e IDS** de terceiros (GENEVE, porta 6081).
+- Atrás do ALB, o IP do cliente vem no header **X-Forwarded-For**.
+- **Cross-zone**: sempre ligado no ALB; **desligado por padrão** no NLB e no GWLB.
+- **WAF** vai no **ALB**, não no NLB.
+- **Deregistration delay** padrão: **300 s**.
+- O ELB é **regional**: para várias regiões, Route 53 ou Global Accelerator.
+
+## Explicação
+
+O load balancer tem **listeners** (porta e protocolo que ele escuta) e **target groups** (os destinos). Cada target group faz **health checks** e só manda tráfego para os destinos saudáveis.
+
+O HTTPS normalmente termina no load balancer, com certificado do **ACM**. Vários domínios no mesmo listener funcionam com **SNI**. No ALB, uma regra no listener da porta 80 redireciona tudo para HTTPS.
+
+<Analogia>
+O ALB é o recepcionista que lê o assunto de cada carta e manda para o setor certo. O NLB é a esteira rápida que só olha o número da porta, sem abrir a carta. O GWLB é o raio-X do aeroporto: tudo passa por ele antes de seguir viagem.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="ALB vs NLB vs GWLB">
+
+|                     | ALB                                 | NLB                                    | GWLB                              |
+| ------------------- | ----------------------------------- | -------------------------------------- | --------------------------------- |
+| Camada              | 7 (HTTP, HTTPS, gRPC, WebSocket)    | 4 (TCP, UDP, TLS)                      | 3 (pacotes IP, GENEVE 6081)       |
+| Roteia por          | Caminho, host, header, query, método, IP | Porta e protocolo                 | Envia tudo para os appliances     |
+| Destinos            | Instâncias, IPs, Lambda             | Instâncias, IPs, ALB                   | Appliances (instâncias, IPs)      |
+| IP fixo             | Não                                 | Sim, um por AZ (aceita Elastic IP)     | Não se aplica                     |
+| IP do cliente       | Header X-Forwarded-For              | Preservado no pacote                   | Preservado                        |
+| Cross-zone padrão   | Sempre ligado                       | Desligado                              | Desligado                         |
+| AWS WAF             | Sim                                 | Não                                    | Não                               |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  C([Clientes]):::azul -->|IP fixo| NLB[NLB · Elastic IPs]:::lilas
+  NLB --> ALB[ALB · regras HTTP]:::destaque
+  ALB -->|/api| TG1[Target group API]:::menta
+  ALB -->|/imagens| TG2[Target group imagens]:::menta
+  ALB -->|/eventos| L([Lambda]):::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  C([Clients]):::azul -->|fixed IP| NLB[NLB · Elastic IPs]:::lilas
+  NLB --> ALB[ALB · HTTP rules]:::destaque
+  ALB -->|/api| TG1[API target group]:::menta
+  ALB -->|/images| TG2[Images target group]:::menta
+  ALB -->|/events| L([Lambda]):::amarelo
+```
+
+NLB na frente para ter IP fixo, ALB atrás para rotear por caminho.
+
+## Pegadinhas da prova
+
+<Atencao>
+“IP estático” ou “Elastic IP no load balancer” → NLB. O ALB não tem IP fixo; se precisar das regras do ALB, coloque um NLB na frente ou use Global Accelerator.
+</Atencao>
+
+<Atencao>
+“Proteger contra SQL injection/XSS” → WAF no ALB. Alternativa com WAF no NLB está errada.
+</Atencao>
+
+<Atencao>
+“A aplicação precisa registrar o IP real do usuário, atrás do ALB” → ler o X-Forwarded-For. O IP de origem do pacote é o do load balancer.
+</Atencao>
+
+<Dica>
+“Roteamento por caminho ou host” → ALB. “Appliances de segurança de terceiros” → GWLB. “Milhões de requisições, TCP/UDP” → NLB. “Lambda atrás do load balancer” → ALB.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>ALB lê HTTP e roteia por regra; NLB é rápido, TCP/UDP e tem IP fixo; GWLB passa por appliances; WAF só no ALB.</Resumo>

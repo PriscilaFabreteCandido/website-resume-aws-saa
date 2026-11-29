@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ReviewButton, Toc } from "@/components/concept/ConceptClient";
 import { ClockIcon, GlobeIcon } from "@/components/icons";
-import { conceptParams, getConcept, getGroup, getTrack } from "@/lib/content";
+import { DomainBadge } from "@/components/DomainBadge";
+import { conceptParams, getConcept, getDomain, getGroup, getTrack } from "@/lib/content";
 import { fmt, formatDate, getDictionary, href, isLocale, plural } from "@/lib/i18n";
 import { renderMdx } from "@/lib/mdx";
 import { tones } from "@/lib/tones";
@@ -38,7 +39,8 @@ export default async function ConceptPage({ params }: { params: Params }) {
   const { summary, frontmatter, headings, prev, next, related } = data;
   const content = await renderMdx(data.body, dict, lang);
   const cards = frontmatter.flashcards?.length ?? 0;
-  const groupName = `${track.kind === "cert" ? `${group.order} · ` : ""}${group.name[lang]}`;
+  const groupName = group.name[lang];
+  const domain = getDomain(track.slug, summary.domain);
 
   return (
     <div className="mx-auto flex max-w-[1080px] flex-wrap items-start justify-center gap-12 px-5 pb-16 pt-8 sm:px-10">
@@ -53,11 +55,19 @@ export default async function ConceptPage({ params }: { params: Params }) {
               { name: summary.title },
             ]}
           />
-          <span
-            className="self-start rounded-full px-3.5 py-1 font-display text-xs font-extrabold uppercase tracking-[0.08em] text-[#1e3a5f]"
-            style={{ background: tones[track.tone].soft }}
-          >
-            {track.name[lang]}
+          <span className="flex flex-wrap items-center gap-2">
+            <span
+              className="rounded-full px-3.5 py-1 font-display text-xs font-extrabold uppercase tracking-[0.08em] text-[#1e3a5f]"
+              style={{ background: tones[track.tone].soft }}
+            >
+              {track.name[lang]}
+            </span>
+            {/* Na SAA-C03: de qual domínio oficial da prova é este conceito. */}
+            {domain && (
+              <Link href={href(lang, `/${track.slug}/#dominio-${domain.slug}`)} className="no-underline" aria-label={`${dict.home.domain}: ${domain.name[lang]}`}>
+                <DomainBadge domain={domain} lang={lang} size="md" />
+              </Link>
+            )}
           </span>
           {summary.example && (
             <p className="flex flex-wrap gap-x-2.5 rounded-2xl border-2 border-dashed border-warn bg-warn-soft px-4 py-3 text-sm text-warn">

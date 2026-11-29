@@ -1,0 +1,115 @@
+---
+title: "EC2: placement groups, instance store e hibernate"
+domain: performance
+order: 2
+tags: [ec2, instance-store, placement-group, hibernate]
+relatedServices: [ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: ec2-pg-cluster
+    front: "Uma aplicação HPC precisa da menor latência e da maior vazão de rede entre instâncias. Qual placement group?"
+    back: "Cluster: as instâncias ficam juntas, no mesmo rack e na mesma AZ."
+    why: "O risco: uma falha naquele hardware ou AZ derruba todas."
+  - id: ec2-pg-spread
+    front: "Poucas instâncias críticas não podem falhar juntas por causa de hardware. Qual placement group?"
+    back: "Spread: cada instância em um hardware diferente, no máximo 7 por AZ por grupo."
+  - id: ec2-pg-partition
+    front: "Qual placement group usar para Hadoop, Cassandra ou Kafka, com centenas de instâncias?"
+    back: "Partition: as instâncias são divididas em partições (até 7 por AZ), cada uma em racks separados."
+  - id: ec2-instance-store
+    front: "O que acontece com os dados de um instance store quando a instância é parada?"
+    back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
+    why: "Os dados sobrevivem a um reboot, mas não a stop, hibernate ou terminate."
+  - id: ec2-hibernate
+    front: "O que o hibernate da EC2 faz?"
+    back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
+    why: "O volume raiz precisa ser EBS e estar criptografado."
+---
+
+## Definição
+
+<Definicao>
+Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**), se vai usar o disco local temporário (**instance store**) e se pode **hibernar** para voltar mais rápido. O disco persistente, o EBS, tem um tópico só dele.
+</Definicao>
+
+## Explicação
+
+Placement groups controlam se as instâncias ficam juntas (menor latência) ou separadas (menos risco de cair junto).
+
+Para armazenamento:
+
+- **Instance store**: disco físico do host. É o mais rápido, mas os dados somem ao parar ou encerrar a instância.
+- **EBS**: disco de rede que persiste e fica preso a uma AZ (veja o tópico EBS).
+- **EFS**: sistema de arquivos compartilhado entre várias instâncias e várias AZs (Linux).
+
+O **hibernate** salva a memória RAM no volume EBS raiz: ao iniciar de novo, a instância volta com tudo carregado.
+
+<Analogia>
+A instância é um carro alugado. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
+</Analogia>
+
+## Placement groups
+
+<Comparacao titulo="Placement groups">
+
+| Tipo      | Como distribui                                | Para que serve                                        |
+| --------- | --------------------------------------------- | ----------------------------------------------------- |
+| Cluster   | Juntas, mesmo rack, uma AZ                    | HPC: menor latência e maior vazão entre instâncias    |
+| Spread    | Cada uma em hardware diferente (máx. 7 por AZ) | Poucas instâncias críticas que não podem cair juntas |
+| Partition | Partições em racks separados (até 7 por AZ)   | Big data distribuído: Hadoop, Cassandra, Kafka        |
+
+</Comparacao>
+
+## Comparação
+
+<Comparacao titulo="Instance store vs EBS">
+
+|                          | Instance store                    | EBS                                   |
+| ------------------------ | --------------------------------- | ------------------------------------- |
+| Onde fica                | Disco físico do host              | Na rede, na mesma AZ da instância     |
+| Sobrevive a stop?        | Não                               | Sim                                   |
+| Performance              | A mais alta de I/O                | Alta, conforme o tipo de volume       |
+| Snapshot                 | Não                               | Sim                                   |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  Q{O que a carga precisa?}:::amarelo
+  Q -->|latência mínima entre instâncias| C[Cluster]:::azul
+  Q -->|não falhar junto| S[Spread]:::menta
+  Q -->|big data em muitos nós| P[Partition]:::lilas
+  Q -->|disco que sobrevive ao stop| E[(EBS)]:::destaque
+  Q -->|I/O máximo e temporário| I[(Instance store)]:::coral
+```
+
+```mermaid-en
+flowchart TD
+  Q{What does the workload need?}:::amarelo
+  Q -->|lowest latency between instances| C[Cluster]:::azul
+  Q -->|must not fail together| S[Spread]:::menta
+  Q -->|big data on many nodes| P[Partition]:::lilas
+  Q -->|disk that survives a stop| E[(EBS)]:::destaque
+  Q -->|max I/O, temporary| I[(Instance store)]:::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Instance store não é para dado que precisa sobreviver. “Dados não podem ser perdidos ao parar a instância” → EBS.
+</Atencao>
+
+<Atencao>
+Placement group cluster fica numa AZ só: ótimo para latência, ruim para disponibilidade.
+</Atencao>
+
+<Dica>
+“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition. “Voltar rápido com a memória carregada” → hibernate.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Placement group para o arranjo físico, instance store para velocidade temporária e hibernate para voltar com a RAM carregada.</Resumo>

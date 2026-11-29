@@ -24,6 +24,70 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Conceitos que mudaram de pasta. A chave do progresso é `<trilha>/<grupo>/<slug>` (e `...#<id>` nos cards),
+ * então, ao mover um conceito, a chave antiga é trocada pela nova na leitura, sem perder o que foi estudado.
+ * 2026-11-29: a SAA-C03 deixou de ser organizada por domínio e passou a ser por serviço.
+ */
+const KEY_MOVES: Record<string, string> = {
+  "saa/security/iam-fundamentos": "saa/iam/iam-fundamentos",
+  "saa/security/iam-policy": "saa/iam/iam-policy",
+  "saa/security/iam-roles": "saa/iam/iam-roles",
+  "saa/security/role-vs-policy": "saa/iam/role-vs-policy",
+  "saa/security/vpc-fundamentos": "saa/vpc/vpc-fundamentos",
+  "saa/security/security-groups": "saa/vpc/security-groups",
+  "saa/security/network-acl": "saa/vpc/network-acl",
+  "saa/security/sg-vs-nacl": "saa/vpc/sg-vs-nacl",
+  "saa/security/s3-seguranca": "saa/s3/s3-seguranca",
+  "saa/resilience/ec2-auto-scaling": "saa/ec2/ec2-auto-scaling",
+  "saa/resilience/elb-load-balancers": "saa/ec2/elb-load-balancers",
+  "saa/resilience/s3-versionamento-replicacao": "saa/s3/s3-versionamento-replicacao",
+  "saa/performance/ec2-tipos-instancia": "saa/ec2/ec2-tipos-instancia",
+  "saa/performance/ec2-instancias": "saa/ec2/ec2-instancias",
+  "saa/performance/ebs-volumes": "saa/ebs/ebs-volumes",
+  "saa/performance/vpc-conectividade": "saa/vpc/vpc-conectividade",
+  "saa/cost/ec2-compra": "saa/ec2/ec2-compra",
+  "saa/cost/ec2-reserved-savings": "saa/ec2/ec2-reserved-savings",
+  "saa/cost/s3-classes": "saa/s3/s3-classes",
+};
+
+function movedKey(key: string): string {
+  const [concept, card] = key.split("#");
+  const to = KEY_MOVES[concept];
+  if (!to) return key;
+  return card === undefined ? to : `${to}#${card}`;
+}
+
+function renameKeys<T>(record: Record<string, T>): { next: Record<string, T>; changed: boolean } {
+  let changed = false;
+  const next: Record<string, T> = {};
+  for (const [k, v] of Object.entries(record)) {
+    const nk = movedKey(k);
+    if (nk !== k) changed = true;
+    // Se a chave nova já existe (estudado depois da mudança), ela vale mais.
+    if (!(nk in next) || nk === k) next[nk] = v;
+  }
+  return { next, changed };
+}
+
+/** Troca as chaves de conceitos que mudaram de pasta. `changed` diz se precisa salvar de novo. */
+function migrate(p: Progress): { progress: Progress; changed: boolean } {
+  const concepts = renameKeys(p.concepts);
+  const cards = renameKeys(p.cards);
+  let lastVisited = p.lastVisited;
+  let lvChanged = false;
+  if (lastVisited?.path) {
+    const m = /^\/([^/]+\/[^/]+\/[^/]+)\/(.*)$/.exec(lastVisited.path);
+    const to = m && KEY_MOVES[m[1]];
+    if (to) {
+      lastVisited = { ...lastVisited, path: `/${to}/${m![2]}`, key: movedKey(lastVisited.key) };
+      lvChanged = true;
+    }
+  }
+  const changed = concepts.changed || cards.changed || lvChanged;
+  return { progress: changed ? { ...p, concepts: concepts.next, cards: cards.next, lastVisited } : p, changed };
+}
+
 /** Aceita só o formato exportado por este site. */
 export function parseProgress(value: unknown): Progress | null {
   if (!isRecord(value) || value.version !== 1) return null;
@@ -42,7 +106,14 @@ export function readProgress(): Progress {
   if (cache) return cache;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    cache = (raw && parseProgress(JSON.parse(raw))) || emptyProgress();
+    const parsed = raw ? parseProgress(JSON.parse(raw)) : null;
+    if (parsed) {
+      const { progress, changed } = migrate(parsed);
+      cache = progress;
+      if (changed) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } else {
+      cache = emptyProgress();
+    }
   } catch {
     cache = emptyProgress();
   }

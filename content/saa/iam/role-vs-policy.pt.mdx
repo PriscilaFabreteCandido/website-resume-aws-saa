@@ -1,0 +1,124 @@
+---
+title: "IAM Role vs IAM Policy"
+domain: security
+order: 4
+tags: [iam, identidade, permissoes]
+relatedServices: [iam-roles, menor-privilegio, aws organizations]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: rp-diferenca
+    front: "Qual a diferença entre IAM Role e IAM Policy?"
+    back: "Role é uma identidade (quem age). Policy é um documento JSON de permissões (o que pode ser feito)."
+  - id: rp-deny
+    front: "Uma policy dá Allow e outra dá Deny explícito para a mesma ação. Quem vence?"
+    back: "O Deny explícito."
+    why: "Na avaliação do IAM, um Deny explícito sempre prevalece sobre qualquer Allow."
+  - id: rp-scp
+    front: "Uma SCP concede permissões às contas da organização?"
+    back: "Não. SCP (e permissions boundary) só limitam o máximo; ainda é preciso um Allow."
+---
+
+## Definição
+
+<Definicao>
+A **policy** é um documento JSON que diz o que é permitido ou negado. A **role** é uma identidade que alguém assume para receber essas permissões. Role é o “quem”; policy é o “o quê”.
+</Definicao>
+
+## Explicação
+
+Uma role sozinha não faz nada: ela só ganha poder quando você anexa policies a ela. Toda role tem duas peças. A **trust policy** diz quem pode assumir a role. As **permission policies** dizem o que ela pode fazer depois de assumida.
+
+A mesma policy pode ser anexada a várias roles, usuários ou grupos. Por isso a prática comum é escrever poucas policies bem definidas e reaproveitá-las.
+
+<Analogia>
+A role é o crachá; a policy é a lista de portas que o crachá abre. Mudar a lista muda o acesso de todo mundo que usa aquele crachá.
+</Analogia>
+
+## Tipos de policy que caem na prova
+
+Nem toda policy concede permissão. Algumas só limitam o máximo possível.
+
+- **Identity-based**: anexada a um usuário, grupo ou role. Diz o que essa identidade pode fazer.
+- **Resource-based**: fica no próprio recurso (bucket policy do S3, policy da fila SQS, key policy do KMS). Diz quem pode acessar aquele recurso.
+- **Trust policy**: a resource-based policy da role. Diz quem pode assumi-la: um serviço, outra conta, um usuário federado.
+- **Permissions boundary**: teto de permissões para uma identidade. Não concede nada, só limita.
+- **SCP (Organizations)**: teto de permissões para contas inteiras da organização. Também não concede nada.
+
+Uma identity-based policy que permite ler objetos de um bucket:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::meu-bucket/*"
+    }
+  ]
+}
+```
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Crie uma role quando">
+
+- Um serviço (EC2, Lambda, ECS) precisa chamar outro serviço
+- Uma conta precisa acessar recursos de outra conta
+- Pessoas entram por SSO ou federação
+
+</Usar>
+<Evitar titulo="Ajuste só a policy quando">
+
+- Você só quer mudar o que uma role ou grupo existente pode fazer
+- O recurso aceita resource-based policy e basta liberar o acesso nele
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="IAM Role vs IAM Policy">
+
+|                   | IAM Role                             | IAM Policy                                       |
+| ----------------- | ------------------------------------ | ------------------------------------------------ |
+| O que é           | Identidade sem credencial fixa       | Documento JSON de permissões                     |
+| Responde          | Quem está agindo                     | O que pode ser feito, e em qual recurso          |
+| Peças             | Trust policy + policies anexadas     | Effect, Action, Resource, Condition              |
+| Sozinha funciona? | Existe, mas não pode nada sem policy | Só tem efeito anexada a uma identidade ou recurso |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  U[Serviço ou usuário]:::azul -->|trust policy| R([IAM Role]):::destaque
+  R -->|permission policy| S[(Bucket S3)]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  U[Service or user]:::azul -->|trust policy| R([IAM Role]):::destaque
+  R -->|permission policy| S[(S3 bucket)]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Deny explícito sempre vence. Se qualquer policy aplicável diz Deny, nenhum Allow libera a ação.
+</Atencao>
+
+<Atencao>
+SCP e permissions boundary não concedem permissão. Ainda é preciso um Allow numa identity-based ou resource-based policy.
+</Atencao>
+
+<Dica>
+Acesso entre contas: crie a role na conta de destino com uma trust policy que confia na conta de origem.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Role é quem age; policy é o que pode ser feito, e Deny explícito sempre ganha.</Resumo>

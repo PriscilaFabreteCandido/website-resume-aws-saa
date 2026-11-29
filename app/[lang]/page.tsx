@@ -21,15 +21,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const cardKeys = getFlashcards(lang).map((c) => c.key);
   const cert = tracks.find((t) => t.kind === "cert");
 
-  const domains: DomainInfo[] = (cert?.groups ?? []).map((g) => ({
-    slug: g.slug,
-    path: `/${cert!.slug}/${g.slug}/`,
-    num: g.order,
-    name: g.name[lang],
-    longName: g.longName?.[lang] ?? "",
-    weight: g.weight,
-    tone: g.tone,
-    conceptKeys: concepts.filter((c) => c.track === cert!.slug && c.group === g.slug).map((c) => c.key),
+  // Os grupos da SAA são serviços; o progresso por domínio sai do campo `domain` de cada conceito.
+  const domains: DomainInfo[] = (cert?.domains ?? []).map((d) => ({
+    slug: d.slug,
+    path: `/${cert!.slug}/#dominio-${d.slug}`,
+    num: d.order,
+    name: d.name[lang],
+    longName: d.longName?.[lang] ?? "",
+    weight: d.weight,
+    tone: d.tone,
+    conceptKeys: concepts.filter((c) => c.track === cert!.slug && c.domain === d.slug).map((c) => c.key),
   }));
 
   return (

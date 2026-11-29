@@ -133,7 +133,7 @@ export function FlashcardSession({
   const [round, setRound] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // URL: ?modo=dia|errei|acertei|todos&grupo=saa/security&topico=IAM&conceito=saa/security/iam-roles
+  // URL: ?modo=dia|errei|acertei|todos&grupo=saa/ec2&topico=IAM&conceito=saa/iam/iam-roles
   // (links antigos ?modo=dominio|conceito&alvo=... continuam funcionando)
   const rawMode = search.get("modo");
   const legacyTarget = search.get("alvo") ?? "";

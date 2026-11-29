@@ -78,7 +78,9 @@
     "domainsTitle": "Domínios da prova",
     "conceptsOne": "1 conceito",
     "conceptsMany": "{n} conceitos",
-    "weight": "{w}% da prova"
+    "weight": "{w}% da prova",
+    "servicesTitle": "Serviços",
+    "domainsHint": "Os mesmos conceitos, separados pelos 4 domínios oficiais da prova."
   },
   "group": {
     "emptyTitle": "Nenhum conceito aqui ainda",

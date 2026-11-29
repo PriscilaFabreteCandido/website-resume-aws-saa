@@ -1,0 +1,105 @@
+---
+title: "EC2: placement groups, instance store and hibernate"
+domain: performance
+order: 2
+tags: [ec2, instance-store, placement-group, hibernate]
+relatedServices: [ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: ec2-pg-cluster
+    front: "An HPC application needs the lowest latency and highest network throughput between instances. Which placement group?"
+    back: "Cluster: the instances sit together, on the same rack and in the same AZ."
+    why: "The risk: a failure of that hardware or AZ takes all of them down."
+  - id: ec2-pg-spread
+    front: "A few critical instances must not fail together because of hardware. Which placement group?"
+    back: "Spread: each instance on different hardware, at most 7 per AZ per group."
+  - id: ec2-pg-partition
+    front: "Which placement group do you use for Hadoop, Cassandra or Kafka with hundreds of instances?"
+    back: "Partition: instances are split into partitions (up to 7 per AZ), each on separate racks."
+  - id: ec2-instance-store
+    front: "What happens to instance store data when the instance is stopped?"
+    back: "It's gone. Instance store is a temporary physical disk: the highest I/O performance, but not persistent."
+    why: "Data survives a reboot, but not a stop, hibernate or terminate."
+  - id: ec2-hibernate
+    front: "What does EC2 hibernate do?"
+    back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
+    why: "The root volume must be EBS and encrypted."
+---
+
+## Definition
+
+<Definicao>
+After choosing the instance type, you still decide where it sits physically (**placement group**), whether to use the temporary local disk (**instance store**) and whether it can **hibernate** to come back faster. The persistent disk, EBS, has a topic of its own.
+</Definicao>
+
+## Explanation
+
+Placement groups control whether instances sit together (lowest latency) or apart (less risk of failing together).
+
+For storage:
+
+- **Instance store**: the host's physical disk. The fastest, but data is gone when the instance stops or terminates.
+- **EBS**: a network disk that persists and is locked to one AZ (see the EBS topic).
+- **EFS**: a file system shared across many instances and many AZs (Linux).
+
+**Hibernate** saves RAM to the root EBS volume: when started again, the instance comes back with everything loaded.
+
+<Analogia>
+The instance is a rental car. EBS is your suitcase, which goes with you to the next car. Instance store is the glove box: handy and quick, but it stays with the car when you return it.
+</Analogia>
+
+## Placement groups
+
+<Comparacao titulo="Placement groups">
+
+| Type      | How it spreads instances                      | What it's for                                          |
+| --------- | --------------------------------------------- | ------------------------------------------------------ |
+| Cluster   | Together, same rack, one AZ                   | HPC: lowest latency and highest throughput between instances |
+| Spread    | Each on different hardware (max 7 per AZ)     | A few critical instances that must not fail together   |
+| Partition | Partitions on separate racks (up to 7 per AZ) | Distributed big data: Hadoop, Cassandra, Kafka         |
+
+</Comparacao>
+
+## Comparison
+
+<Comparacao titulo="Instance store vs EBS">
+
+|                     | Instance store              | EBS                                    |
+| ------------------- | --------------------------- | -------------------------------------- |
+| Where it lives      | The host's physical disk    | On the network, in the instance's AZ   |
+| Survives a stop?    | No                          | Yes                                    |
+| Performance         | The highest I/O             | High, depending on the volume type     |
+| Snapshots           | No                          | Yes                                    |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart TD
+  Q{What does the workload need?}:::amarelo
+  Q -->|lowest latency between instances| C[Cluster]:::azul
+  Q -->|must not fail together| S[Spread]:::menta
+  Q -->|big data on many nodes| P[Partition]:::lilas
+  Q -->|disk that survives a stop| E[(EBS)]:::destaque
+  Q -->|max I/O, temporary| I[(Instance store)]:::coral
+```
+
+## Exam traps
+
+<Atencao>
+Instance store is not for data that must survive. “Data can't be lost when the instance stops” → EBS.
+</Atencao>
+
+<Atencao>
+A cluster placement group lives in a single AZ: great for latency, bad for availability.
+</Atencao>
+
+<Dica>
+“HPC, low latency” → cluster. “Hadoop/Cassandra/Kafka” → partition. “Come back fast with memory loaded” → hibernate.
+</Dica>
+
+## One-line summary
+
+<Resumo>A placement group for the physical layout, instance store for temporary speed and hibernate to come back with RAM loaded.</Resumo>

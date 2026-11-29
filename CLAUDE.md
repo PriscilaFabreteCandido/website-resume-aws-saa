@@ -42,7 +42,8 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilience`, `performance`, `cost`).
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`; o domínio da prova
+vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)
 
@@ -50,9 +51,16 @@ Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilienc
 2. Frontmatter:
    - `title`, `order`, `tags` (usadas na busca; inclua a do serviço: `s3`, `iam`, `vpc`…),
      `relatedServices` (slugs de outros conceitos viram link), `status: estudando`, `updatedAt: AAAA-MM-DD`.
-   - `topic`: agrupa dentro do grupo no menu (**Segurança › IAM › conceitos**). Use o nome do serviço: `IAM`, `S3`, `VPC`.
-     Um serviço que aparece em vários domínios tem um conceito em cada grupo com o mesmo `topic`
-     (ex.: S3 em Segurança, Resiliência e Custo).
+   - **SAA-C03 é organizada por serviço**: a pasta é o serviço (`content/saa/ec2/`, `iam/`, `vpc/`, `ebs/`, `s3/`).
+     Cada serviço fica num lugar só (pedido do usuário: “fica confuso” com o mesmo serviço em vários domínios).
+     Serviço novo (ex.: RDS) → nova pasta + entrada em `groups` da trilha `saa` no `_tracks.json`.
+   - `domain` (**obrigatório na SAA**): `security`, `resilience`, `performance` ou `cost`. Vira o selo do domínio no
+     conceito, a seção “Domínios da prova” da trilha e o “Progresso por domínio” da home. Os domínios ficam em
+     `domains` da trilha `saa` no `_tracks.json`.
+   - `topic` (opcional): subgrupo dentro do grupo no menu. Na SAA não use (o grupo já é o serviço); nas outras trilhas,
+     ex.: `IAM` em Boas práticas › Segurança.
+   - **Mover um conceito de pasta muda a chave do progresso**: adicione `"antiga": "nova"` em `KEY_MOVES`
+     (`lib/progress.ts`) para não perder o que já foi estudado.
 3. Seções, nesta ordem (todas opcionais; o índice lateral sai dos `##`):
    `## Definição` (`<Definicao>`), `## Pontos-chave` (opcional: lista curta de fatos para decorar, um por linha,
    com o essencial em negrito), `## Explicação` (texto + `<Analogia>`), seções específicas do assunto

@@ -1,0 +1,127 @@
+---
+title: "S3: durabilidade, versionamento e replicação"
+domain: resilience
+order: 2
+tags: [s3, versionamento, replicacao, object-lock]
+relatedServices: [s3-seguranca, s3-classes]
+status: estudando
+updatedAt: 2026-11-28
+flashcards:
+  - id: s3res-durabilidade
+    front: "Qual a durabilidade do S3 Standard?"
+    back: "99,999999999% (11 noves), com os dados guardados em pelo menos 3 AZs."
+    why: "A exceção é o S3 One Zone-IA, que fica em uma única AZ."
+  - id: s3res-versionamento
+    front: "O que o versionamento do S3 protege?"
+    back: "Contra apagar ou sobrescrever por engano: cada gravação vira uma nova versão e dá para voltar a uma anterior."
+  - id: s3res-delete-marker
+    front: "Com versionamento ligado, o que acontece ao apagar um objeto sem informar a versão?"
+    back: "O S3 cria um delete marker; as versões antigas continuam lá e dá para restaurar."
+  - id: s3res-desligar
+    front: "Dá para desligar o versionamento de um bucket?"
+    back: "Não. Só suspender; as versões que já existem continuam guardadas."
+  - id: s3res-replicacao-requisito
+    front: "O que é obrigatório para configurar replicação no S3?"
+    back: "Versionamento ligado no bucket de origem e no de destino."
+  - id: s3res-crr-srr
+    front: "Qual a diferença entre CRR e SRR?"
+    back: "CRR replica para outra região (DR, latência, compliance). SRR replica na mesma região (juntar logs, cópia entre contas)."
+  - id: s3res-objetos-antigos
+    front: "Liguei a replicação. Os objetos que já estavam no bucket são copiados?"
+    back: "Não. Só objetos novos. Para os antigos, use S3 Batch Replication."
+  - id: s3res-rtc
+    front: "Como garantir que a replicação aconteça em até 15 minutos?"
+    back: "Com S3 Replication Time Control (RTC)."
+  - id: s3res-object-lock
+    front: "Arquivos não podem ser apagados nem alterados por 7 anos, nem pelo root. O que usar?"
+    back: "S3 Object Lock no modo Compliance."
+    why: "No modo Governance, usuários com permissão especial ainda conseguem apagar; no Compliance, ninguém."
+  - id: s3res-legal-hold
+    front: "O que é um legal hold no S3 Object Lock?"
+    back: "Uma trava sem data de fim: o objeto fica protegido até alguém remover o legal hold."
+  - id: s3res-mfa-delete
+    front: "O que o MFA Delete exige?"
+    back: "Código MFA para apagar versões de objetos ou suspender o versionamento. Só o root liga."
+---
+
+## Definição
+
+<Definicao>
+O S3 guarda cada objeto em várias zonas de disponibilidade, com **11 noves de durabilidade**. Para se proteger de erros humanos e desastres, você soma **versionamento**, **replicação** e, quando a lei exige, **Object Lock**.
+</Definicao>
+
+## Explicação
+
+- **Versionamento**: toda gravação cria uma versão nova. Apagar sem informar a versão só coloca um *delete marker*; dá para voltar atrás. Uma vez ligado, só pode ser suspenso.
+- **Replicação**: copia objetos novos para outro bucket, automaticamente. Exige versionamento nos dois lados. Pode ser para outra região (CRR) ou na mesma (SRR).
+- **Object Lock**: modelo WORM (grava uma vez, lê muitas). No modo **Compliance**, ninguém apaga antes do prazo, nem o root.
+
+<Analogia>
+Versionamento é o histórico de versões de um documento no Google Docs. Replicação é ter uma cópia automática do documento em outra cidade. Object Lock é registrar em cartório: ninguém altera até a data combinada.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Replicação: CRR vs SRR">
+
+|                   | CRR (Cross-Region)                       | SRR (Same-Region)                         |
+| ----------------- | ---------------------------------------- | ----------------------------------------- |
+| Destino           | Outra região                             | Mesma região                              |
+| Para que serve    | DR, menor latência, compliance geográfica | Juntar logs, cópia para outra conta, teste |
+| Requisito         | Versionamento nos dois buckets           | Versionamento nos dois buckets            |
+| Objetos antigos   | Não; use Batch Replication               | Não; use Batch Replication                |
+
+</Comparacao>
+
+<Comparacao titulo="Object Lock: modos">
+
+|            | Governance                                   | Compliance                         |
+| ---------- | -------------------------------------------- | ---------------------------------- |
+| Quem apaga antes do prazo | Quem tem permissão especial de bypass | Ninguém, nem o root          |
+| Uso típico | Proteger contra erro, com saída de emergência | Exigência legal ou regulatória    |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  subgraph R1["us-east-1"]
+    A[(Bucket origem · versionado)]:::azul
+  end
+  subgraph R2["sa-east-1"]
+    B[(Bucket destino · versionado)]:::menta
+  end
+  A -->|CRR · só objetos novos| B
+  A -.->|objetos antigos: Batch Replication| B
+```
+
+```mermaid-en
+flowchart LR
+  subgraph R1["us-east-1"]
+    A[(Source bucket · versioned)]:::azul
+  end
+  subgraph R2["sa-east-1"]
+    B[(Destination bucket · versioned)]:::menta
+  end
+  A -->|CRR · new objects only| B
+  A -.->|existing objects: Batch Replication| B
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Replicação não copia o que já estava no bucket. “Replicar objetos existentes” → S3 Batch Replication.
+</Atencao>
+
+<Atencao>
+“Ninguém pode apagar, nem o administrador” → Object Lock em modo Compliance, não Governance.
+</Atencao>
+
+<Dica>
+“Recuperar de exclusão acidental” → versionamento. “Cópia em outra região” → CRR (com versionamento nos dois lados).
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Versionamento volta no tempo, replicação copia para longe, Object Lock tranca; replicação exige versionamento.</Resumo>

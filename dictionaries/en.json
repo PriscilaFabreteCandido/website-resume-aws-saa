@@ -78,7 +78,9 @@
     "domainsTitle": "Exam domains",
     "conceptsOne": "1 concept",
     "conceptsMany": "{n} concepts",
-    "weight": "{w}% of the exam"
+    "weight": "{w}% of the exam",
+    "servicesTitle": "Services",
+    "domainsHint": "The same concepts, split by the exam's 4 official domains."
   },
   "group": {
     "emptyTitle": "No concepts here yet",

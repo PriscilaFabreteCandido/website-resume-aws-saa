@@ -216,6 +216,7 @@ function summarize(raw: RawConcept, locale: Locale): ConceptSummary | null {
     isFallback: picked.locale !== locale,
     example: fm.example === true,
     topic: fm.topic,
+    domain: fm.domain,
     readingMinutes: readingMinutes(body),
     cardCount: fm.flashcards?.length ?? 0,
   };
@@ -246,6 +247,12 @@ export function getTrack(slug: string): Track | undefined {
 
 export function getGroup(trackSlug: string, groupSlug: string): Group | undefined {
   return getTrack(trackSlug)?.groups.find((g) => g.slug === groupSlug);
+}
+
+/** Domínio oficial da prova (Segurança, Resiliência...) a partir do slug do campo `domain` de um conceito. */
+export function getDomain(trackSlug: string, domainSlug: string | undefined): Group | undefined {
+  if (!domainSlug) return undefined;
+  return getTrack(trackSlug)?.domains?.find((d) => d.slug === domainSlug);
 }
 
 export interface ConceptPage {
@@ -327,7 +334,7 @@ export function getFlashcardThemes(locale: Locale): ThemeOption[] {
         .map((s) => s.topic)
         .filter((x): x is string => Boolean(x));
       return [
-        { value: `g|${gv}`, label: `${t.kind === "cert" ? `${g.order} · ` : ""}${g.name[locale]}`, section, depth: 0 },
+        { value: `g|${gv}`, label: g.name[locale], section, depth: 0 },
         ...topics.map((tp) => ({ value: `t|${gv}|${tp}`, label: tp, section, depth: 1 as const })),
       ];
     }),
@@ -368,7 +375,7 @@ export function getNavTree(locale: Locale): NavTrack[] {
     tone: t.tone,
     groups: t.groups.map((g) => ({
       slug: g.slug,
-      name: t.kind === "cert" ? `${g.order} · ${g.name[locale]}` : g.name[locale],
+      name: g.name[locale],
       tone: g.tone,
       ...navGroupConcepts(concepts.filter((c) => c.track === t.slug && c.group === g.slug)),
     })),

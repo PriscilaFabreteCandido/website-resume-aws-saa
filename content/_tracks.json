@@ -36,10 +36,17 @@
     "tone": "sky",
     "name": { "pt": "SAA-C03", "en": "SAA-C03" },
     "description": {
-      "pt": "Os conceitos cobrados na prova, organizados pelos 4 domínios oficiais.",
-      "en": "The concepts covered in the exam, organized by the 4 official domains."
+      "pt": "Os conceitos cobrados na prova, organizados por serviço. Cada conceito mostra de qual domínio oficial ele é.",
+      "en": "The concepts covered in the exam, organized by service. Each concept shows which official domain it belongs to."
     },
     "groups": [
+      { "slug": "iam", "order": 1, "tone": "sky", "name": { "pt": "IAM", "en": "IAM" } },
+      { "slug": "vpc", "order": 2, "tone": "lilac", "name": { "pt": "VPC", "en": "VPC" } },
+      { "slug": "ec2", "order": 3, "tone": "yellow", "name": { "pt": "EC2", "en": "EC2" } },
+      { "slug": "ebs", "order": 4, "tone": "mint", "name": { "pt": "EBS", "en": "EBS" } },
+      { "slug": "s3", "order": 5, "tone": "coral", "name": { "pt": "S3", "en": "S3" } }
+    ],
+    "domains": [
       {
         "slug": "security",
         "order": 1,
