@@ -1,84 +1,116 @@
 ---
-title: "EC2: Auto Scaling and load balancers (ALB, NLB, GWLB)"
+title: "EC2: Auto Scaling (policies, health checks and traps)"
 topic: EC2
 domain: resilience
 order: 1
-tags: [ec2, auto-scaling, elb, alb, nlb]
-relatedServices: [ec2-instancias, ec2-compra, vpc-fundamentos]
+tags: [ec2, auto-scaling, scalability, high-availability]
+relatedServices: [elb-load-balancers, ec2-compra, ec2-tipos-instancia]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-11-29
 flashcards:
   - id: asg-o-que-e
     front: "What does an Auto Scaling group do?"
-    back: "It keeps the right number of EC2 instances between a minimum and a maximum: replaces those that fail and adds or removes instances with the load."
-    why: "It uses a launch template to know how to create each instance."
+    back: "It keeps the number of EC2 instances between a minimum and a maximum: replaces those that fail and adds or removes instances with the load."
+    why: "If an instance goes down, it launches another to get back to the desired capacity."
+  - id: asg-launch-template
+    front: "What does Auto Scaling use to know how to create each instance?"
+    back: "A launch template (AMI, type, security groups, user data...). Launch configuration is the old model, which AWS no longer recommends."
+    why: "Only launch templates have versions and let you mix instance types and Spot in the same group."
   - id: asg-multi-az
     front: "How do you make an EC2 application survive the loss of an AZ?"
     back: "An Auto Scaling group spread across several AZs, behind a load balancer."
+    why: "An Auto Scaling group lives in a single region: it spans AZs, not regions."
   - id: asg-target-tracking
     front: "You want to keep the group's average CPU near 50%. Which scaling policy?"
     back: "Target tracking."
     why: "You set the target and Auto Scaling creates the alarms and adjusts the count on its own."
+  - id: asg-step-simple
+    front: "What is the difference between step scaling and simple scaling?"
+    back: "Simple: one action per alarm, then it waits for the cooldown. Step: several steps by breach size (e.g. +1 at 60% CPU, +3 at 80% CPU), without waiting for a cooldown."
   - id: asg-scheduled
     front: "Load goes up every Monday at 9 a.m., predictably. How do you scale before the spike?"
     back: "Scheduled scaling (or predictive scaling, which learns the pattern from history)."
+  - id: asg-sqs
+    front: "Workers process messages from an SQS queue. How do you scale as the queue grows?"
+    back: "Target tracking on a messages-per-instance metric (backlog per instance), computed from the queue size."
+  - id: asg-memoria
+    front: "You want to scale on the instances' RAM usage. What do you need?"
+    back: "Install the CloudWatch agent to publish memory as a custom metric, and scale on it."
+    why: "EC2 doesn't send memory usage to CloudWatch by default; it does send CPU, network and disk."
   - id: asg-health-check
     front: "The instance is running, but the application inside stopped responding. How do you make Auto Scaling replace it?"
     back: "Turn on the ELB health check in the Auto Scaling group."
     why: "The default health check is the EC2 one, which only sees whether the machine is up, not the application."
+  - id: asg-grace-period
+    front: "New instances are terminated right after launching, before the app finishes starting. What do you adjust?"
+    back: "The health check grace period: how long Auto Scaling waits before it starts checking a new instance."
   - id: asg-cooldown
     front: "What is the Auto Scaling cooldown for?"
     back: "It waits a while (300 s by default) after a scaling action so metrics settle before the next one."
-  - id: elb-alb
-    front: "You need to route by URL path (/api, /images) or by domain name. Which load balancer?"
-    back: "Application Load Balancer (layer 7, HTTP/HTTPS)."
-  - id: elb-nlb
-    front: "You need ultra-low latency, millions of requests per second, TCP/UDP and a fixed IP. Which load balancer?"
-    back: "Network Load Balancer (layer 4)."
-    why: "The NLB has one static IP per AZ and supports Elastic IPs; the ALB has no fixed IP."
-  - id: elb-gwlb
-    front: "Traffic must go through third-party firewalls or IDS before reaching the application. Which load balancer?"
-    back: "Gateway Load Balancer (uses the GENEVE protocol on port 6081)."
-  - id: elb-sticky
-    front: "Users lose their session because each request lands on a different instance. What do you turn on in the load balancer?"
-    back: "Sticky sessions (session affinity via a cookie)."
-    why: "The more robust fix is keeping the session outside the instance, e.g. in ElastiCache or DynamoDB."
-  - id: elb-draining
-    front: "How do you avoid cutting off in-flight requests when an instance leaves the load balancer?"
-    back: "With the deregistration delay (connection draining): the LB stops sending new requests and waits for the current ones to finish."
+    why: "It applies to simple scaling; target tracking and step use instance warmup instead."
+  - id: asg-terminacao
+    front: "When scaling in, which instance does the default termination policy remove?"
+    back: "It first balances the AZs (removes from the AZ with the most instances); within it, it prefers the one using the oldest launch template or configuration."
+  - id: asg-lifecycle-hook
+    front: "Before Auto Scaling terminates an instance, you need to copy its logs. How?"
+    back: "With a termination lifecycle hook: the instance waits while the script runs."
+    why: "There's also a launch hook, to install or configure something before the instance takes traffic."
+  - id: asg-warm-pool
+    front: "The application takes a long time to start and scale-out is slow. How do you speed it up?"
+    back: "A warm pool: instances already initialized and stopped, ready to join the group quickly."
+  - id: asg-instance-refresh
+    front: "How do you replace every instance in the group with a new AMI, gradually and without taking the app down?"
+    back: "Instance refresh, with a new launch template version."
 ---
 
 ## Definition
 
 <Definicao>
-An **Auto Scaling group** keeps the right number of EC2 instances alive, across several AZs, replacing those that fail. **Elastic Load Balancing** spreads traffic across them and only sends requests to healthy ones. Together, they are the foundation of high availability with EC2.
+An **Auto Scaling group** keeps the right number of EC2 instances alive, across several AZs in one region. It replaces those that fail and grows or shrinks the group with the load, following the **scaling policies** you define.
 </Definicao>
+
+## Key points
+
+- Three numbers: **minimum**, **desired** and **maximum**. An instance failed? It launches another to get back to desired.
+- It uses a **launch template** (launch configuration is the old model).
+- It spans **several AZs in one region**, never several regions.
+- The default health check is **EC2**. To replace instances with a **hung application**, turn on the **ELB health check**.
+- **Memory** isn't a default metric: you need the **CloudWatch agent**.
+- The default **cooldown** is **300 s** (simple scaling).
+- When scaling in, it first **balances the AZs**.
+- Auto Scaling itself is free: you only pay for the instances.
 
 ## Explanation
 
-An Auto Scaling group has three numbers: **minimum**, **desired** and **maximum**. Scaling policies change the desired count with the load:
+Policies change the desired capacity:
 
-- **Target tracking**: keeps a metric at a target (e.g. CPU at 50%).
-- **Step / simple**: reacts to CloudWatch alarms with defined steps.
+- **Target tracking**: keeps a metric at a target (e.g. CPU at 50%). The simplest and the most tested.
+- **Step**: reacts to CloudWatch alarms in steps, based on how big the problem is.
+- **Simple**: one action per alarm, then waits for the cooldown.
 - **Scheduled**: changes capacity at fixed times.
 - **Predictive**: learns the pattern from history and scales before the spike.
 
-The load balancer runs health checks and only sends traffic to healthy instances. With the ELB health check turned on in the group, Auto Scaling also replaces instances whose application stopped.
+Tools that show up in “how do you” questions:
+
+- **Lifecycle hooks**: run something when an instance joins or leaves the group (e.g. copy logs before termination).
+- **Warm pool**: pre-initialized instances to speed up scale-out.
+- **Instance refresh**: gradually replaces instances with a new AMI or template.
 
 <Analogia>
-The load balancer is the host who sends customers to the open checkouts. Auto Scaling is the manager: opens more checkouts when the line grows, closes them when it empties, and replaces the cashier who fell ill.
+Auto Scaling is the store manager: keeps a minimum of checkouts open, opens more when the line grows (scale-out), closes them when it empties (scale-in) and calls someone to replace the cashier who fell ill (health check).
 </Analogia>
 
 ## Comparison
 
-<Comparacao titulo="Load balancer types">
+<Comparacao titulo="Scaling policies">
 
-|                 | ALB                               | NLB                                    | GWLB                                  |
-| --------------- | --------------------------------- | -------------------------------------- | ------------------------------------- |
-| Layer           | 7 (HTTP, HTTPS, gRPC)             | 4 (TCP, UDP, TLS)                      | 3 (IP packets, GENEVE)                |
-| Routes by       | Path, host, header, query         | Port and protocol                      | Sends everything to the appliances    |
-| Fixed IP        | No                                | Yes, one per AZ (supports Elastic IP)  | Not applicable                        |
-| What it's for   | Web apps and microservices        | Ultra-low latency, huge volume         | Third-party firewalls, IDS/IPS        |
+| Policy           | How it decides                              | When to use                                        |
+| ---------------- | ------------------------------------------- | -------------------------------------------------- |
+| Target tracking  | Keeps a metric at a target                  | The default: “CPU at 50%”, “messages per instance” |
+| Step             | Steps based on the alarm size               | Different reactions for small and large spikes     |
+| Simple           | One action per alarm, waits for cooldown    | Simple cases (legacy)                              |
+| Scheduled        | Set time                                    | Predictable spikes (Monday 9 a.m., Black Friday)   |
+| Predictive       | Forecast from history                       | Daily/weekly pattern that repeats                  |
 
 </Comparacao>
 
@@ -86,39 +118,35 @@ The load balancer is the host who sends customers to the open checkouts. Auto Sc
 
 ```mermaid
 flowchart LR
-  U([Users]):::azul --> ALB[Application Load Balancer]:::lilas
-  subgraph ASG["Auto Scaling group"]
-    subgraph AZ1["AZ a"]
-      E1([EC2]):::menta
-      E2([EC2]):::menta
-    end
-    subgraph AZ2["AZ b"]
-      E3([EC2]):::menta
-      E4([Failed EC2]):::coral
-    end
-  end
-  ALB --> E1
-  ALB --> E2
-  ALB --> E3
-  ALB -.->|failed health check| E4
+  CW[CloudWatch · CPU above target]:::amarelo -->|scale-out| ASG([Auto Scaling group]):::destaque
+  ASG -->|launches from the template| N1([New EC2 · AZ a]):::menta
+  ASG -->|launches from the template| N2([New EC2 · AZ b]):::menta
+  ELB[Load balancer]:::lilas -.->|failed health check| X([Faulty EC2]):::coral
+  X -.->|replaced| ASG
 ```
-
-The ALB stops sending traffic to the failed instance, and Auto Scaling launches a replacement.
 
 ## Exam traps
 
 <Atencao>
-Auto Scaling in a single AZ is not high availability. Look for the option with at least two AZs.
+Auto Scaling in a single AZ is not high availability. Look for the option with at least two AZs (and a load balancer).
 </Atencao>
 
 <Atencao>
-“Static IP” or “Elastic IP on the load balancer” → NLB. The ALB has no fixed IP.
+“The app hung but the instance is up, and Auto Scaling doesn't replace it” → the ELB health check is missing. The EC2 check can't see the application.
+</Atencao>
+
+<Atencao>
+“Scale on memory” doesn't work out of the box: memory isn't a default EC2 metric. You need the CloudWatch agent.
+</Atencao>
+
+<Atencao>
+“Instances terminated right after launching” → increase the health check grace period, not the cooldown.
 </Atencao>
 
 <Dica>
-“Routing by path or host” → ALB. “Third-party security appliances” → GWLB. “The app hung but the instance is up” → ELB health check in Auto Scaling.
+“Keep CPU at X%” → target tracking. “Spike every Monday” → scheduled. “SQS queue growing” → messages per instance. “Copy logs before termination” → lifecycle hook. “Slow scale-out” → warm pool. “New AMI everywhere” → instance refresh.
 </Dica>
 
 ## One-line summary
 
-<Resumo>Auto Scaling keeps healthy instances across AZs; ALB routes HTTP, NLB brings speed and a fixed IP, GWLB passes through appliances.</Resumo>
+<Resumo>Auto Scaling keeps desired between min and max, across AZs; target tracking is the default, and the ELB health check replaces instances with a hung app.</Resumo>
