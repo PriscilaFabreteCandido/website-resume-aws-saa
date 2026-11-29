@@ -67,6 +67,7 @@ site/
 | `updatedAt`       | `2026-11-28`                  | "Atualizado em"                                             |
 | `flashcards`      | ver abaixo                    | Cards deste conceito                                        |
 | `example`         | `true`                        | Mostra o aviso "EXEMPLO – apagar"                           |
+| `references`      | lista de `title` + `url`      | “Referências da AWS” no fim da página (docs oficiais, só https) |
 
 ### Componentes MDX
 

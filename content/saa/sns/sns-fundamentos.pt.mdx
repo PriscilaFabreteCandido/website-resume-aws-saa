@@ -1,0 +1,155 @@
+---
+title: "SNS: tópicos, assinantes, fan-out e filtros"
+domain: resilience
+order: 1
+tags: [sns, mensageria, pub-sub, fan-out]
+relatedServices: [lambda-simultaneidade, lambda-fundamentos, cotas-aws]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "O que é o Amazon SNS? (guia do desenvolvedor)"
+    url: "https://docs.aws.amazon.com/sns/latest/dg/welcome.html"
+  - title: "Amazon SNS: página do serviço"
+    url: "https://aws.amazon.com/sns/"
+  - title: "Amazon SNS: perguntas frequentes (FAQ)"
+    url: "https://aws.amazon.com/sns/faqs/"
+  - title: "Tópicos FIFO do SNS"
+    url: "https://docs.aws.amazon.com/sns/latest/dg/sns-fifo-topics.html"
+  - title: "Filtro de mensagens do SNS"
+    url: "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+  - title: "Retentativas de entrega do SNS"
+    url: "https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html"
+  - title: "Cotas do SNS"
+    url: "https://docs.aws.amazon.com/general/latest/gr/sns.html"
+flashcards:
+  - id: sns-o-que-e
+    front: "O que é o Amazon SNS?"
+    back: "Um serviço gerenciado de pub/sub: quem publica manda a mensagem para um tópico, e o SNS empurra uma cópia para cada assinante."
+    why: "É push: os assinantes não precisam ficar perguntando (polling) se chegou mensagem."
+  - id: sns-assinantes
+    front: "Quais tipos de assinante um tópico SNS padrão aceita?"
+    back: "Filas SQS, funções Lambda, endpoints HTTP/HTTPS, e-mail, SMS, notificação push para celular e Amazon Data Firehose."
+  - id: sns-fanout
+    front: "A mesma mensagem precisa chegar a vários sistemas, e cada um processa no seu ritmo. Qual padrão usar?"
+    back: "Fan-out: SNS publica e várias filas SQS assinam o tópico; cada sistema lê a sua fila."
+    why: "A fila guarda a mensagem se o consumidor estiver lento ou fora do ar."
+  - id: sns-vs-sqs
+    front: "Qual a diferença entre SNS e SQS?"
+    back: "SNS empurra a mensagem para vários assinantes ao mesmo tempo (pub/sub). SQS guarda a mensagem numa fila até um consumidor buscar e processar."
+  - id: sns-fifo
+    front: "O que muda num tópico FIFO do SNS?"
+    back: "Entrega em ordem dentro de cada grupo de mensagens e remove duplicadas. Os assinantes são filas SQS (FIFO ou padrão), até 100 assinaturas."
+    why: "Tópico FIFO não entrega para Lambda, e-mail ou HTTP."
+  - id: sns-filtro
+    front: "Cada assinante só deve receber parte das mensagens do tópico. Como fazer sem criar vários tópicos?"
+    back: "Filter policy (política de filtro) na assinatura, que olha os atributos ou o corpo da mensagem."
+  - id: sns-tamanho
+    front: "Qual o tamanho máximo de mensagem no SNS?"
+    back: "256 KiB por padrão; até 1 MiB ajustando o tópico. Acima disso, até 2 GB com a Extended Client Library, que guarda o conteúdo no S3."
+  - id: sns-retries
+    front: "O que o SNS faz quando não consegue entregar uma mensagem?"
+    back: "Retenta. Para SQS e Lambda, por até 23 dias; para HTTP/HTTPS, segue a política de entrega que você configura. Esgotou? Vai para a DLQ da assinatura, se houver; senão é descartada."
+  - id: sns-lambda-async
+    front: "Como o SNS chama uma função Lambda?"
+    back: "De forma assíncrona: entrega o evento e não espera o resultado."
+    why: "Se o Lambda estiver no limite de simultaneidade, o evento fica na fila interna do Lambda, que retenta por até 6 horas e depois descarta."
+  - id: sns-seguranca
+    front: "Como proteger as mensagens de um tópico SNS?"
+    back: "Criptografia com KMS, política de acesso no tópico (quem publica e quem assina, inclusive outras contas) e PrivateLink para publicar de dentro da VPC sem internet."
+  - id: sns-cota-publicacao
+    front: "Existe limite de mensagens publicadas por segundo no SNS?"
+    back: "Sim, por conta e por região, e varia conforme a região (ex.: 30.000/s no tópico padrão em us-east-1). É uma cota que dá para pedir aumento."
+  - id: sns-replay
+    front: "Um assinante novo de um tópico FIFO precisa receber mensagens antigas. O que o SNS oferece?"
+    back: "Arquivamento e replay de mensagens, disponíveis em tópicos FIFO."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon SNS** (Simple Notification Service) é um serviço gerenciado de **publicação e assinatura (pub/sub)**. Quem publica manda uma mensagem para um **tópico**, e o SNS **empurra** uma cópia para cada **assinante**: filas SQS, funções Lambda, HTTP, e-mail, SMS e push no celular.
+</Definicao>
+
+## Pontos-chave
+
+- Modelo **pub/sub e push**: o assinante não precisa ficar perguntando se tem mensagem.
+- Serve para **app → app** (desacoplar sistemas) e **app → pessoa** (SMS, e-mail, push).
+- **Fan-out**: SNS + várias filas SQS = a mesma mensagem para vários sistemas, cada um no seu ritmo.
+- **Filter policy** na assinatura: cada assinante recebe só o que interessa.
+- **FIFO**: ordem e sem duplicadas, mas só para filas SQS (até 100 assinaturas).
+- Mensagem: **256 KiB** padrão, até **1 MiB** ajustando o tópico, até **2 GB** com a Extended Client Library (S3).
+- Para SQS e Lambda, o SNS **retenta por 23 dias**. Para não perder mensagem, use **DLQ** na assinatura.
+- O SNS chama o Lambda de forma **assíncrona**: o limite de simultaneidade do Lambda passa a importar (veja “Lambda: simultaneidade”).
+- Tem **cotas por região** (ex.: mensagens publicadas por segundo), e dá para pedir aumento.
+
+## Explicação
+
+Pense num sistema de notificações: o pedido foi pago, e isso interessa ao estoque, à nota fiscal e ao e-mail do cliente. Em vez de a aplicação chamar os três, ela publica **uma** mensagem no tópico `pedido-pago`. Cada sistema assina o tópico e recebe a sua cópia.
+
+Se um assinante for lento ou cair, ele não atrasa os outros. Por isso o par **SNS + SQS** é tão comum: a fila segura as mensagens até o consumidor dar conta.
+
+<Analogia>
+O SNS é o grupo de avisos do condomínio: o síndico manda uma mensagem só, e todo mundo que entrou no grupo recebe. O SQS é a caixa de correio de cada apartamento: a carta fica lá até o morador abrir.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="SNS vs SQS">
+
+|                     | SNS                                         | SQS                                              |
+| ------------------- | ------------------------------------------- | ------------------------------------------------ |
+| Modelo              | Pub/sub: um publica, vários recebem          | Fila: a mensagem espera um consumidor            |
+| Entrega             | Push (o SNS envia)                          | Pull (o consumidor busca)                        |
+| Guarda a mensagem?  | Não fica guardada para depois (exceto replay FIFO) | Sim, até ser processada ou expirar        |
+| Uso típico          | Notificar vários sistemas ou pessoas        | Desacoplar e absorver picos                      |
+
+</Comparacao>
+
+<Comparacao titulo="Tópico padrão vs FIFO">
+
+|                     | Padrão                                       | FIFO                                        |
+| ------------------- | -------------------------------------------- | ------------------------------------------- |
+| Ordem               | Melhor esforço (pode sair de ordem)          | Garantida por grupo de mensagens            |
+| Duplicadas          | Podem acontecer (processe de forma idempotente) | Removidas                                |
+| Assinantes          | SQS, Lambda, HTTP/S, e-mail, SMS, push, Firehose | Filas SQS (FIFO ou padrão)              |
+| Assinaturas por tópico | Até 12,5 milhões                          | Até 100                                     |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  P([Aplicação publica]):::azul --> T[Tópico SNS · pedido-pago]:::destaque
+  T --> Q1[(Fila SQS · estoque)]:::menta
+  T --> Q2[(Fila SQS · nota fiscal)]:::menta
+  T --> L([Lambda · e-mail ao cliente]):::lilas
+  T -.->|filter policy: só pedidos acima de R$ 1.000| Q3[(Fila SQS · antifraude)]:::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  P([App publishes]):::azul --> T[SNS topic · order-paid]:::destaque
+  T --> Q1[(SQS queue · inventory)]:::menta
+  T --> Q2[(SQS queue · invoicing)]:::menta
+  T --> L([Lambda · customer email]):::lilas
+  T -.->|filter policy: only orders above $1,000| Q3[(SQS queue · fraud check)]:::amarelo
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“A mesma mensagem para vários sistemas, sem perder nada se um deles cair” → SNS + SQS (fan-out). SNS sozinho não segura a mensagem para um consumidor fora do ar.
+</Atencao>
+
+<Atencao>
+SNS → Lambda em pico e mensagens se perdendo: o gargalo costuma ser a **cota de simultaneidade do Lambda** na conta, não o SNS. A solução é pedir aumento da cota (ou colocar uma fila SQS no meio para absorver o pico).
+</Atencao>
+
+<Dica>
+“Cada assinante quer só um tipo de mensagem” → filter policy. “Ordem garantida” → tópico FIFO + fila SQS FIFO. “Mensagem maior que 1 MiB” → Extended Client Library (S3).
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>SNS publica uma vez e entrega para todos os assinantes; com SQS vira fan-out, com filtro cada um recebe o seu, e o FIFO garante ordem.</Resumo>

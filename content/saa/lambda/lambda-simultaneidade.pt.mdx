@@ -1,0 +1,149 @@
+---
+title: "Lambda: simultaneidade (concurrency), throttling e a cota de 1.000"
+domain: resilience
+order: 2
+tags: [lambda, concurrency, throttling, cotas]
+relatedServices: [lambda-fundamentos, sns-fundamentos, cotas-aws]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "Simultaneidade do Lambda (como a função escala)"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+  - title: "Comportamento de escala do Lambda"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/scaling-behavior.html"
+  - title: "Provisioned concurrency"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+  - title: "Cotas do Lambda"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "Usar o Lambda com o SNS"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/with-sns.html"
+  - title: "Pedir aumento de cota (Service Quotas)"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
+flashcards:
+  - id: lconc-1000
+    front: "Qual a cota padrão de execuções simultâneas do AWS Lambda?"
+    back: "1.000 execuções simultâneas por conta em cada região, somando todas as funções."
+    why: "É ajustável (soft limit): dá para pedir aumento para dezenas de milhares pelo Service Quotas."
+  - id: lconc-o-que-e
+    front: "O que é a simultaneidade (concurrency) de uma função Lambda?"
+    back: "Quantas execuções estão rodando ao mesmo tempo. Uma conta rápida: requisições por segundo × duração média em segundos."
+  - id: lconc-calculo
+    front: "Chegam 5.000 eventos por segundo e cada execução leva 0,5 s. Quanta simultaneidade é preciso?"
+    back: "5.000 × 0,5 = 2.500 execuções simultâneas, mais que a cota padrão de 1.000. O excedente sofre throttling."
+  - id: lconc-throttle-sync
+    front: "O que acontece com uma invocação síncrona quando o Lambda está no limite de simultaneidade?"
+    back: "Quem chamou recebe um erro de throttling (HTTP 429) na hora e precisa tentar de novo."
+  - id: lconc-throttle-async
+    front: "E numa invocação assíncrona (SNS, S3) no limite de simultaneidade?"
+    back: "O evento volta para a fila interna do Lambda, que retenta por até 6 horas. Se não conseguir, descarta, a menos que haja DLQ ou destino on-failure."
+    why: "É assim que notificações “somem” num pico: ninguém vê erro, os eventos expiram."
+  - id: lconc-questao-sns
+    front: "SNS chama um Lambda; o tráfego sobe de 100 para 5.000 req/s e muitas notificações não chegam. Qual a melhor solução?"
+    back: "A cota de simultaneidade da conta foi ultrapassada: pedir aumento do limite à AWS (Service Quotas / suporte)."
+    why: "Não é algo que se ajuste na função: a cota é da conta, por região, e só a AWS aumenta."
+  - id: lconc-por-que-aws
+    front: "Por que é preciso pedir à AWS para passar de 1.000 execuções simultâneas?"
+    back: "Porque é uma cota da conta definida pela AWS, não uma configuração da função. Ela protege você de gastos descontrolados (ex.: um loop infinito) e ajuda a AWS a planejar capacidade."
+    why: "Pedidos pequenos costumam ser aprovados sozinhos; os grandes viram chamado no suporte e podem levar alguns dias, então peça antes do pico."
+  - id: lconc-reserved
+    front: "O que é reserved concurrency?"
+    back: "Uma fatia da cota separada só para uma função: garante esse mínimo para ela e também limita o máximo dela. Não tem custo."
+    why: "A AWS sempre deixa 100 sem reserva para as outras funções; por padrão, dá para reservar no máximo 900."
+  - id: lconc-provisioned
+    front: "O que é provisioned concurrency?"
+    back: "Ambientes de execução já iniciados e prontos, para não ter cold start. É cobrado e também conta na cota da conta."
+  - id: lconc-escala
+    front: "Com que velocidade uma função Lambda aumenta a simultaneidade?"
+    back: "Até 1.000 novos ambientes de execução a cada 10 segundos, por função."
+  - id: lconc-sqs-buffer
+    front: "Além de aumentar a cota, como evitar perder eventos num pico que passa da capacidade do Lambda?"
+    back: "Colocar uma fila SQS no meio (SNS → SQS → Lambda): a fila segura as mensagens e o Lambda processa no ritmo que consegue."
+  - id: lconc-contas-novas
+    front: "Uma conta AWS nova tem a mesma cota de simultaneidade do Lambda que uma conta antiga?"
+    back: "Não necessariamente: contas novas podem começar com cotas menores, e a AWS aumenta automaticamente conforme o uso."
+---
+
+## Definição
+
+<Definicao>
+**Simultaneidade** (concurrency) é quantas execuções de Lambda estão rodando **ao mesmo tempo**. Por padrão, a conta tem **1.000 execuções simultâneas em cada região**, somando **todas** as funções. Quando o tráfego pede mais que isso, o Lambda faz **throttling**: recusa ou adia as execuções que passaram do limite.
+</Definicao>
+
+## Pontos-chave
+
+- Cota padrão: **1.000 execuções simultâneas por conta em cada região**, compartilhada por todas as funções.
+- É uma cota **ajustável**: dá para pedir aumento (até dezenas de milhares) no **Service Quotas**.
+- Conta rápida: **simultaneidade ≈ requisições por segundo × duração (s)**.
+- Throttling **síncrono**: erro **429** para quem chamou.
+- Throttling **assíncrono** (SNS, S3): o Lambda **retenta por até 6 horas** e depois **descarta** (sem DLQ, o evento some).
+- **Reserved concurrency**: garante e limita uma função; **100** ficam sempre livres para as outras.
+- **Provisioned concurrency**: ambientes prontos, sem cold start (cobrado).
+- Escala: até **1.000 ambientes novos a cada 10 s** por função.
+
+## A questão do clube de futebol, passo a passo
+
+> Um sistema de notificações usa **SNS**, que chama uma função **Lambda**. Fora de temporada são **100 req/s**; na temporada, **5.000 req/s**, e muitas notificações não chegam aos usuários. Qual a melhor solução?
+
+**1. Quanta simultaneidade o pico pede?** Se cada execução leva, digamos, 0,5 s: 5.000 × 0,5 = **2.500 execuções ao mesmo tempo**. Mesmo com execuções bem rápidas, 5.000 req/s fica perto ou acima de **1.000**, a cota padrão da conta naquela região (e ela ainda é dividida com as outras funções da conta).
+
+**2. O que acontece com o excedente?** O SNS chama o Lambda de forma **assíncrona**. O que passa do limite sofre **throttling**: o evento volta para a fila interna do Lambda, que retenta por até **6 horas**. Com o pico durando horas, muitos eventos **expiram e são descartados**. Ninguém vê erro; a notificação simplesmente não chega.
+
+**3. Por que a resposta é “falar com a AWS”?** Porque o limite **não é da função nem do SNS**: é uma **cota da conta**, definida pela AWS, por região. Nenhuma configuração dentro da função passa de 1.000. Só a AWS aumenta, e o pedido é feito pelo **Service Quotas** (pedidos grandes viram um **chamado no suporte**).
+
+**4. Por que a AWS tem esse limite?** Para **proteger você** (um bug em loop ou um pico inesperado não vira uma conta gigante) e para a AWS **planejar capacidade** na região. Por isso o aumento é um pedido, e **pode levar alguns dias**: peça **antes** da alta temporada.
+
+<Analogia>
+A conta é uma cozinha com no máximo 1.000 cozinheiros ao mesmo tempo, regra do dono do prédio (a AWS). Na final do campeonato chegam 2.500 pedidos de uma vez: 1.500 ficam esperando no balcão. Depois de 6 horas, o pedido que esfriou é jogado fora. Contratar mais cozinheiros não depende de você: é preciso pedir ao dono do prédio para liberar mais vagas na cozinha.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Reserved vs provisioned concurrency">
+
+|                          | Reserved concurrency                          | Provisioned concurrency                          |
+| ------------------------ | --------------------------------------------- | ------------------------------------------------ |
+| Para que serve           | Garantir (e limitar) a fatia de uma função    | Eliminar o cold start                            |
+| Ambientes prontos?       | Não                                           | Sim, já iniciados                                |
+| Custo                    | Sem custo extra                               | Cobrado                                          |
+| Conta na cota da conta?  | Sim                                           | Sim                                              |
+| Aumenta a cota da conta? | Não                                           | Não                                              |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  SNS([SNS · 5.000 req/s]):::lilas -->|assíncrona| Q[(Fila interna do Lambda)]:::amarelo
+  Q -->|até 1.000 ao mesmo tempo| F[Lambda · cota da conta]:::destaque
+  Q -.->|excedente: retenta até 6 h| Q
+  Q -.->|expirou| X([Notificação perdida]):::coral
+  F --> U([Usuários]):::menta
+```
+
+```mermaid-en
+flowchart LR
+  SNS([SNS · 5,000 req/s]):::lilas -->|asynchronous| Q[(Lambda internal queue)]:::amarelo
+  Q -->|up to 1,000 at once| F[Lambda · account quota]:::destaque
+  Q -.->|excess: retries up to 6 h| Q
+  Q -.->|expired| X([Lost notification]):::coral
+  F --> U([Users]):::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Reserved e provisioned concurrency **não aumentam** a cota da conta: os dois tiram fatias dela. Se o problema é passar de 1.000 no total, a resposta é **pedir aumento da cota**.
+</Atencao>
+
+<Atencao>
+“Aumentar a memória” ou “aumentar o timeout” não resolve throttling: a função continua limitada a 1.000 execuções ao mesmo tempo na conta.
+</Atencao>
+
+<Dica>
+“Pico de tráfego, Lambda, mensagens/eventos não processados” → cota de simultaneidade da conta → pedir aumento à AWS (e, se possível, SQS no meio para absorver o pico).
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Lambda roda até 1.000 execuções ao mesmo tempo por conta em cada região; passou disso, há throttling, e só a AWS aumenta a cota, por pedido feito com antecedência.</Resumo>

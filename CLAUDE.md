@@ -57,6 +57,12 @@ vem do campo `domain` de cada conceito).
    - `domain` (**obrigatório na SAA**): `security`, `resilience`, `performance` ou `cost`. Vira o selo do domínio no
      conceito, a seção “Domínios da prova” da trilha e o “Progresso por domínio” da home. Os domínios ficam em
      `domains` da trilha `saa` no `_tracks.json`.
+   - `references` (**obrigatório na SAA**): lista de `title` + `url` com a documentação oficial da AWS
+     (`docs.aws.amazon.com`, `aws.amazon.com`). Viram a seção “Referências da AWS” no fim da página. Só `https://`.
+     **Confira cada link e os números na documentação atual antes de escrever** (o usuário pede isso); números que
+     mudaram (ex.: gp3 80.000 IOPS, payload assíncrono do Lambda 1 MB) entram com a observação “materiais antigos dizem X”.
+   - Quando a resposta da prova é “falar com a AWS / pedir aumento de limite”, explique o porquê (cota da conta,
+     por região, Service Quotas, antecedência) e ligue ao conceito `cotas-aws`.
    - `topic` (opcional): **subtópico** dentro do grupo (menu, página do grupo e filtro de flashcards).
      Na SAA, use quando o serviço tiver muitos conceitos, juntando os do mesmo assunto. Ex. no EC2:
      `Instâncias` · `Opções de compra` · `Escalabilidade e balanceamento` (no `.en.mdx`: `Instances` ·

@@ -201,6 +201,28 @@ export function TopicIcon({ slug, size = 28 }: { slug: string; size?: number }) 
           <path d="M16.5 8.5h.01" />
         </svg>
       );
+    case "lambda":
+      return (
+        <svg {...common} fill="none">
+          <rect x="4" y="4" width="16" height="16" rx="4" fill="#FFFFFF" />
+          <path d="M8.5 8h2l4.5 9M12.6 12.4 9.5 17" />
+        </svg>
+      );
+    case "sns":
+      return (
+        <svg {...common} fill="none">
+          <path d="M4 10v4h3l6 4V6l-6 4z" fill="#FFFFFF" />
+          <path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" />
+        </svg>
+      );
+    case "service-quotas":
+      return (
+        <svg {...common} fill="none">
+          <path d="M4 16a8 8 0 1 1 16 0z" fill="#FFFFFF" />
+          <path d="m12 16 3.5-5" />
+          <path d="M4 16h16" />
+        </svg>
+      );
     case "s3":
       return (
         <svg {...common} fill="none">

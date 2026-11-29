@@ -114,7 +114,9 @@
     "flashcardsOne": "1 card · repetição espaçada",
     "flashcardsMany": "{n} cards · repetição espaçada",
     "study": "Estudar agora",
-    "navLabel": "Navegação entre conceitos"
+    "navLabel": "Navegação entre conceitos",
+    "references": "Referências da AWS",
+    "referencesHint": "Documentação oficial da AWS, para conferir os números e se aprofundar."
   },
   "mdx": {
     "definition": "Definição",

@@ -1,0 +1,139 @@
+---
+title: "AWS quotas: when and why to contact AWS (Lambda, EC2, SNS, ALB on Black Friday)"
+domain: resilience
+order: 1
+tags: [service-quotas, quotas, limits, scalability]
+relatedServices: [lambda-simultaneidade, elb-load-balancers, sns-fundamentos]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "What is Service Quotas?"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html"
+  - title: "Requesting a quota increase"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
+  - title: "AWS service quotas (general reference)"
+    url: "https://docs.aws.amazon.com/general/latest/gr/aws_service_limits.html"
+  - title: "Lambda quotas"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "EC2 instance quotas (On-Demand vCPUs)"
+    url: "https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html"
+  - title: "SNS quotas"
+    url: "https://docs.aws.amazon.com/general/latest/gr/sns.html"
+  - title: "ALB: Capacity Unit Reservation"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/capacity-unit-reservation.html"
+flashcards:
+  - id: sq-o-que-e
+    front: "What are AWS service quotas?"
+    back: "Limits AWS sets per account for each service, like Lambda concurrent executions or EC2 vCPUs. Most apply per region."
+  - id: sq-ajustavel
+    front: "Can every AWS quota be increased?"
+    back: "No. Adjustable quotas (soft limits) accept increase requests; fixed quotas (hard limits) don't change."
+    why: "In the Service Quotas console, the “Adjustable” column shows which ones you can raise."
+  - id: sq-como-pedir
+    front: "How do you request a quota increase?"
+    back: "In the Service Quotas console (or via CLI/API): pick the service, the quota and “Request increase”. Small requests are usually approved automatically; large ones become a Support case."
+  - id: sq-antecedencia
+    front: "You expect a big spike two weeks from now. When do you request the quota increase?"
+    back: "Now. The increase can take a few days to apply, and large requests go through Support."
+  - id: sq-regiao
+    front: "I raised the Lambda quota in us-east-1. Does it also apply in sa-east-1?"
+    back: "No. Most quotas are per region: you request them in each region where you need them."
+  - id: sq-por-que
+    front: "Why does AWS have quotas if the cloud “scales without limit”?"
+    back: "To protect customers from runaway costs (a looping bug, a leaked credential) and so AWS can plan capacity in each region."
+  - id: sq-lambda
+    front: "A Lambda starts throttling whenever traffic gets close to 1,000 executions at once. What do you do?"
+    back: "Request an increase of the Lambda concurrent executions quota (1,000 per account in each region by default) in Service Quotas."
+  - id: sq-ec2-vcpu
+    front: "You can't launch more On-Demand EC2 instances and get a limit error. What do you increase?"
+    back: "The On-Demand vCPU quota for the instance family group (e.g. “Running On-Demand Standard instances”), in Service Quotas."
+    why: "EC2 quotas are measured in vCPUs per family group, not number of instances. New accounts start with low quotas."
+  - id: sq-alb-black-friday
+    front: "You expect a huge, sudden spike on the site on Black Friday. How do you prepare the ALB?"
+    back: "Reserve capacity before the event with ALB Capacity Unit Reservation (minimum 100 LCU). The ALB still scales above that."
+    why: "Older materials say to ask AWS Support to “pre-warm” it. The idea is the same: warn and prepare capacity before the peak."
+  - id: sq-sns
+    front: "SNS starts rejecting publishes during a spike. What can the cause be?"
+    back: "The account's messages-published-per-second quota in that region. It's adjustable: request an increase."
+---
+
+## Definition
+
+<Definicao>
+**Quotas** (service quotas, or limits) are ceilings AWS sets **per account** for each service: how many concurrent Lambda executions, how many EC2 vCPUs, how many SNS messages per second. Most apply **per region**. Many are **adjustable**: you request an increase in **Service Quotas**, and large requests become an **AWS Support case**.
+</Definicao>
+
+## Key points
+
+- The cloud scales, but **within your account's quotas**.
+- **Adjustable** (soft) quotas accept increase requests; **fixed** (hard) ones don't change.
+- Most are **per region**: raising one region doesn't change the others.
+- Request through **Service Quotas** (console, CLI or API). Small: automatic approval. Large: **Support**.
+- It can take **a few days**: ask **before** a big event.
+- Classic examples: **Lambda** (1,000 concurrent executions per account in each region), **EC2** (On-Demand vCPUs per family), **SNS** (publishes per second), **ALB** (reserve capacity for spikes).
+
+## Why do you need to contact AWS?
+
+Because the quota belongs to the **account**, set by AWS, and isn't a resource setting. You don't raise it “inside” Lambda, EC2 or SNS: you ask AWS to allow more.
+
+AWS has these limits for two reasons:
+
+1. **To protect you**: a bug that fires Lambdas in a loop, or a leaked credential used to mine crypto, stops at the limit instead of becoming a huge bill.
+2. **To plan capacity**: each region has physical machines. Knowing you'll need much more lets AWS get ready.
+
+That's why the exam often has questions where the right answer is **“contact AWS / request a limit increase”**: the rest of the architecture is fine, but the account hit a quota.
+
+<Analogia>
+A quota is your credit card limit. The bank (AWS) sets a ceiling to protect you and itself. Planning a big purchase (Black Friday, the championship final)? Call ahead and ask for a higher limit, because at checkout there's no time.
+</Analogia>
+
+## Example: the ALB on Black Friday
+
+The ALB **scales on its own** with traffic, but it takes some time to grow. In a **very large, sudden** spike (Black Friday, a launch, ticket sales), traffic can arrive faster than it scales.
+
+- **Today**: use ALB **Capacity Unit Reservation** to **reserve a minimum capacity** (from **100 LCU**) **before** the event. It still scales above that, and never drops below the reservation.
+- **Older materials**: talk about opening a Support case to **“pre-warm”** the load balancer. The idea is the same: **warn and prepare capacity before the peak**.
+- To size it: use load tests or the history of the **PeakLCUs** metric in CloudWatch.
+
+## Comparison
+
+<Comparacao titulo="Quotas that show up most on the exam">
+
+| Service  | Quota                                                  | Symptom when exceeded                                   | What to do                                             |
+| -------- | ------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------ |
+| Lambda   | 1,000 concurrent executions per account in each region | Throttling (429); asynchronous events discarded         | Request an increase in Service Quotas; SQS to absorb spikes |
+| EC2      | On-Demand vCPUs per family group                       | Limit error when launching instances                    | Request an increase of the family's vCPU quota         |
+| SNS      | Messages published per second (varies by region)       | Publishes rejected at peak                              | Request an increase                                    |
+| ALB      | Capacity that scales over time                         | Slowness/errors at the start of a huge, sudden spike    | Reserve capacity (LCU) before the event                |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  E([Big event coming]):::amarelo --> S[Service Quotas · request increase]:::azul
+  S -->|small request| A([Approved automatically]):::menta
+  S -->|large request| SUP[AWS Support case]:::lilas --> A
+  E --> R[ALB · reserve LCU before the peak]:::destaque
+  A --> OK([Peak handled]):::menta
+  R --> OK
+```
+
+## Exam traps
+
+<Atencao>
+If the architecture is right and the problem only shows up at peak (“works at 100 req/s, fails at 5,000”), suspect an **account quota**. The answer is usually **requesting a limit increase from AWS**.
+</Atencao>
+
+<Atencao>
+Requesting an increase **on the day of the peak** is too late: approval can take days. In questions about planned events, the right answer talks about **preparing ahead**.
+</Atencao>
+
+<Dica>
+“Lambda throttling at peak” → concurrency quota. “Can't launch more EC2” → vCPU quota. “Black Friday on the ALB” → reserve capacity (old answer: pre-warming with Support).
+</Dica>
+
+## One-line summary
+
+<Resumo>Every account has quotas per service and per region; adjustable ones go up by request in Service Quotas (large ones via Support), and for planned peaks you request and reserve capacity ahead of time.</Resumo>

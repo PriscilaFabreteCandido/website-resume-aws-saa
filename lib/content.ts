@@ -144,6 +144,12 @@ function parseFile(file: string): ParsedFile {
     updatedAt: toIsoDate(data.updatedAt),
     example: data.example === true,
     topic: typeof data.topic === "string" && data.topic.trim() ? data.topic.trim() : undefined,
+    // Só links https: nada de javascript: ou caminhos relativos vindos do conteúdo.
+    references: Array.isArray(data.references)
+      ? data.references
+          .filter((r: Record<string, unknown>) => r && typeof r.url === "string" && r.url.startsWith("https://") && r.title)
+          .map((r: Record<string, unknown>) => ({ title: String(r.title), url: String(r.url) }))
+      : [],
     flashcards: Array.isArray(data.flashcards)
       ? data.flashcards
           .filter((c: Record<string, unknown>) => c && c.id && c.front && c.back)

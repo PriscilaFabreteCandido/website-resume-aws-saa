@@ -7,6 +7,13 @@ tags: [ec2, elb, alb, nlb, gwlb]
 relatedServices: [ec2-auto-scaling, security-groups, vpc-fundamentos]
 status: estudando
 updatedAt: 2026-11-29
+references:
+  - title: "O que é o Elastic Load Balancing?"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+  - title: "O que é um Application Load Balancer?"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+  - title: "ALB: reserva de capacidade para picos (Black Friday)"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/capacity-unit-reservation.html"
 flashcards:
   - id: elb-alb
     front: "Você precisa rotear por caminho da URL (/api, /imagens) ou por nome de domínio. Qual load balancer?"
@@ -55,6 +62,10 @@ flashcards:
     front: "Dá para usar security group num Network Load Balancer?"
     back: "Sim. Hoje o NLB aceita security groups, como o ALB."
     why: "Materiais antigos dizem que não. O grupo precisa ser associado ao NLB na criação."
+  - id: elb-black-friday
+    front: "Black Friday: você espera um pico enorme e repentino no ALB. O que fazer antes?"
+    back: "Reservar capacidade com o Capacity Unit Reservation do ALB (a partir de 100 LCU), antes do evento."
+    why: "O ALB escala sozinho, mas leva um tempo. Materiais antigos mandam pedir “pre-warming” ao suporte da AWS: a ideia é a mesma, avisar e preparar antes. Veja “Cotas da AWS”."
   - id: elb-regional
     front: "Um load balancer protege contra a queda de uma região inteira?"
     back: "Não. O ELB é regional e distribui entre AZs. Para várias regiões, use Route 53 (failover) ou Global Accelerator."
@@ -126,6 +137,10 @@ flowchart LR
 NLB na frente para ter IP fixo, ALB atrás para rotear por caminho.
 
 ## Pegadinhas da prova
+
+<Atencao>
+“Black Friday”, “lançamento”, “venda de ingressos”: pico enorme e repentino → prepare o ALB **antes**, reservando capacidade (Capacity Unit Reservation). Em questões antigas, a resposta aparece como “pedir à AWS o pre-warming do load balancer”. Mais em “Cotas da AWS”.
+</Atencao>
 
 <Atencao>
 “IP estático” ou “Elastic IP no load balancer” → NLB. O ALB não tem IP fixo; se precisar das regras do ALB, coloque um NLB na frente ou use Global Accelerator.

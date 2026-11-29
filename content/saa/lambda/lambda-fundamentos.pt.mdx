@@ -1,0 +1,164 @@
+---
+title: "Lambda: funções serverless, invocação e limites"
+domain: performance
+order: 1
+tags: [lambda, serverless, computacao]
+relatedServices: [lambda-simultaneidade, sns-fundamentos, cotas-aws]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "O que é o AWS Lambda?"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+  - title: "Cotas do Lambda (memória, timeout, tamanho de pacote e payload)"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "Invocação assíncrona"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html"
+  - title: "Tratamento de erros na invocação assíncrona"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"
+  - title: "Lambda numa VPC"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+  - title: "Lambda SnapStart"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+flashcards:
+  - id: lambda-o-que-e
+    front: "O que é o AWS Lambda?"
+    back: "Um serviço que roda o seu código quando um evento acontece, sem você gerenciar servidores. Paga por requisição e pelo tempo de execução (GB-segundo)."
+  - id: lambda-1000
+    front: "Quantas execuções simultâneas o AWS Lambda suporta por padrão?"
+    back: "1.000 execuções simultâneas por conta em cada região, compartilhadas por todas as funções."
+    why: "É uma cota ajustável: para mais, peça aumento no Service Quotas (pedidos grandes vão para o suporte da AWS)."
+  - id: lambda-invocacao
+    front: "Quais as formas de invocar uma função Lambda?"
+    back: "Síncrona (quem chama espera a resposta, ex.: API Gateway), assíncrona (entrega o evento e não espera, ex.: SNS, S3) e event source mapping (o Lambda busca as mensagens, ex.: SQS, Kinesis, DynamoDB Streams)."
+  - id: lambda-timeout
+    front: "Qual o tempo máximo de execução de uma função Lambda?"
+    back: "A documentação atual mostra até 30 minutos (1.800 s). Materiais e questões mais antigos dizem 15 minutos."
+    why: "Processamento que passa disso → ECS/Fargate, AWS Batch ou quebrar em etapas com Step Functions."
+  - id: lambda-memoria
+    front: "Quanta memória uma função Lambda pode ter, e o que acontece com a CPU?"
+    back: "De 128 MB a 10.240 MB. A CPU cresce junto com a memória: mais memória = mais CPU."
+  - id: lambda-tmp
+    front: "Quanto espaço temporário em disco (/tmp) uma função Lambda tem?"
+    back: "De 512 MB a 10.240 MB, configurável."
+  - id: lambda-pacote
+    front: "Qual o tamanho máximo do código de uma função Lambda?"
+    back: "Zip: 50 MB compactado e 250 MB descompactado (com as layers). Imagem de contêiner: até 10 GB."
+  - id: lambda-payload
+    front: "Qual o tamanho máximo do evento (payload) de uma função Lambda?"
+    back: "Invocação síncrona: 6 MB na requisição e na resposta. Assíncrona: 1 MB."
+    why: "O limite assíncrono era 256 KB; materiais antigos ainda citam esse número."
+  - id: lambda-async-retry
+    front: "Numa invocação assíncrona, o que o Lambda faz quando a função dá erro?"
+    back: "Tenta mais 2 vezes. Se for throttling ou erro do serviço, retenta por até 6 horas. Esgotou? O evento é descartado, a menos que haja DLQ ou destino on-failure."
+  - id: lambda-vpc
+    front: "Uma função Lambda dentro da VPC precisa chamar uma API na internet. O que é necessário?"
+    back: "Sair por um NAT Gateway (função em subnet privada, NAT na subnet pública)."
+    why: "Na VPC, a função só alcança o que está na VPC; ela não ganha IP público."
+  - id: lambda-cold-start
+    front: "Como reduzir o cold start (a demora da primeira execução) de uma função Lambda?"
+    back: "Provisioned concurrency (ambientes já iniciados, cobrado) ou SnapStart (Java 11+, Python 3.12+, .NET 8+)."
+  - id: lambda-role
+    front: "Como uma função Lambda ganha permissão para gravar no S3 ou ler do DynamoDB?"
+    back: "Pela execution role: uma IAM role que a função assume, com as policies necessárias."
+  - id: lambda-config
+    front: "Quantas layers e quanto de variáveis de ambiente uma função Lambda aceita?"
+    back: "Até 5 layers e até 4 KB de variáveis de ambiente no total."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Lambda** roda o seu código em resposta a **eventos** (uma requisição HTTP, um arquivo no S3, uma mensagem no SNS ou no SQS) **sem você gerenciar servidores**. Você paga por **requisição** e pelo **tempo de execução**, e ele escala sozinho, dentro das **cotas** da conta.
+</Definicao>
+
+<Atencao>
+O AWS Lambda suporta, por padrão, **1.000 execuções simultâneas por conta em cada região**. Esse número é **compartilhado por todas as funções** da conta naquela região. É uma cota ajustável: para passar disso, peça aumento no **Service Quotas** (pedidos grandes viram chamado no suporte da AWS).
+</Atencao>
+
+## Pontos-chave
+
+- **Serverless**: sem servidor para criar, atualizar ou escalar.
+- Três formas de invocação: **síncrona** (API Gateway), **assíncrona** (SNS, S3, EventBridge) e **event source mapping** (o Lambda busca no SQS, Kinesis, DynamoDB Streams).
+- Memória de **128 MB a 10.240 MB**; a **CPU acompanha a memória**.
+- Timeout: a documentação atual mostra até **30 min**; questões antigas dizem **15 min**. Trabalho longo → ECS/Fargate, Batch ou Step Functions.
+- Código: zip de **50 MB** (250 MB descompactado) ou **imagem de contêiner de até 10 GB**.
+- Payload: **6 MB** síncrono, **1 MB** assíncrono.
+- Assíncrono com erro: **2 retentativas**; throttling retenta por até **6 horas**; depois **DLQ** ou **destino on-failure**, senão some.
+- Permissões pela **execution role** (IAM).
+- **Cota de simultaneidade**: 1.000 por região por conta (ajustável). Veja “Lambda: simultaneidade”.
+
+## Explicação
+
+Cada vez que chega um evento, o Lambda usa um **ambiente de execução** para rodar a função. Se chegam vários eventos ao mesmo tempo, ele cria mais ambientes, até o limite de **simultaneidade** da conta.
+
+A primeira execução num ambiente novo é mais lenta (**cold start**): o Lambda precisa baixar o código e iniciar o runtime. Para funções sensíveis a latência, use **provisioned concurrency** ou **SnapStart**.
+
+<Analogia>
+O Lambda é um restaurante que só chama cozinheiros quando chega pedido. Você não paga cozinheiro parado, mas o primeiro pedido do dia demora mais (o cozinheiro ainda está chegando: cold start). E a cozinha tem um número máximo de cozinheiros ao mesmo tempo: a cota de simultaneidade.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Formas de invocação">
+
+| Tipo                  | Quem chama (exemplos)                 | Espera a resposta? | Se der throttling                         |
+| --------------------- | ------------------------------------- | ------------------ | ----------------------------------------- |
+| Síncrona              | API Gateway, ALB, chamada direta      | Sim                | Erro 429 para quem chamou                 |
+| Assíncrona            | SNS, S3, EventBridge                  | Não                | O Lambda retenta por até 6 h e depois descarta (ou DLQ) |
+| Event source mapping  | SQS, Kinesis, DynamoDB Streams        | O Lambda busca     | A mensagem continua na fila/stream        |
+
+</Comparacao>
+
+<Comparacao titulo="Limites que mais caem (documentação atual)">
+
+| Item                         | Limite                                  |
+| ---------------------------- | --------------------------------------- |
+| Memória                      | 128 MB a 10.240 MB                      |
+| Timeout                      | Até 30 min (materiais antigos: 15 min)  |
+| /tmp                         | 512 MB a 10.240 MB                      |
+| Pacote zip                   | 50 MB compactado / 250 MB descompactado |
+| Imagem de contêiner          | 10 GB                                   |
+| Payload                      | 6 MB síncrono / 1 MB assíncrono         |
+| Layers                       | 5                                       |
+| Variáveis de ambiente        | 4 KB no total                           |
+| Simultaneidade da conta      | 1.000 por região (ajustável)            |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  API([API Gateway]):::azul -->|síncrona| F[Função Lambda]:::destaque
+  SNS([SNS / S3]):::lilas -->|assíncrona| FILA[(Fila interna do Lambda)]:::amarelo --> F
+  SQS[(Fila SQS)]:::menta -.->|o Lambda busca| F
+  F --> DB[(DynamoDB / S3)]:::cinza
+  FILA -.->|falhou ou expirou| DLQ[(DLQ / destino on-failure)]:::coral
+```
+
+```mermaid-en
+flowchart LR
+  API([API Gateway]):::azul -->|synchronous| F[Lambda function]:::destaque
+  SNS([SNS / S3]):::lilas -->|asynchronous| FILA[(Lambda internal queue)]:::amarelo --> F
+  SQS[(SQS queue)]:::menta -.->|Lambda polls| F
+  F --> DB[(DynamoDB / S3)]:::cinza
+  FILA -.->|failed or expired| DLQ[(DLQ / on-failure destination)]:::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Processamento que leva horas” não é Lambda. Pense em ECS/Fargate, AWS Batch ou Step Functions.
+</Atencao>
+
+<Atencao>
+Lambda numa VPC não acessa a internet sozinho: precisa de NAT Gateway. Para falar com S3 ou DynamoDB sem internet, use VPC endpoint.
+</Atencao>
+
+<Dica>
+“Sem gerenciar servidores, roda por evento” → Lambda. “Primeira execução lenta” → provisioned concurrency ou SnapStart. “Não perder eventos assíncronos que falharam” → DLQ ou destino on-failure.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Lambda roda código por evento sem servidor, paga por uso, escala sozinho até a cota da conta, e tem limites de memória, tempo e payload que decidem quando usá-lo.</Resumo>

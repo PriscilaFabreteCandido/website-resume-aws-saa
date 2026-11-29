@@ -1,0 +1,149 @@
+---
+title: "Cotas da AWS: quando e por que falar com a AWS (Lambda, EC2, SNS, ALB na Black Friday)"
+domain: resilience
+order: 1
+tags: [service-quotas, cotas, limites, escalabilidade]
+relatedServices: [lambda-simultaneidade, elb-load-balancers, sns-fundamentos]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "O que é o Service Quotas?"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html"
+  - title: "Pedir aumento de cota"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
+  - title: "Cotas dos serviços da AWS (referência geral)"
+    url: "https://docs.aws.amazon.com/general/latest/gr/aws_service_limits.html"
+  - title: "Cotas do Lambda"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "Cotas de instâncias EC2 (vCPUs On-Demand)"
+    url: "https://docs.aws.amazon.com/ec2/latest/instancetypes/ec2-instance-quotas.html"
+  - title: "Cotas do SNS"
+    url: "https://docs.aws.amazon.com/general/latest/gr/sns.html"
+  - title: "ALB: reserva de capacidade (Capacity Unit Reservation)"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/capacity-unit-reservation.html"
+flashcards:
+  - id: sq-o-que-e
+    front: "O que são as cotas (service quotas) da AWS?"
+    back: "Limites que a AWS define por conta para cada serviço, como execuções simultâneas do Lambda ou vCPUs de EC2. A maioria vale por região."
+  - id: sq-ajustavel
+    front: "Toda cota da AWS pode ser aumentada?"
+    back: "Não. Cotas ajustáveis (soft limits) aceitam pedido de aumento; cotas fixas (hard limits) não mudam."
+    why: "No console do Service Quotas, a coluna “Adjustable” mostra quais dá para aumentar."
+  - id: sq-como-pedir
+    front: "Como pedir aumento de uma cota?"
+    back: "No console do Service Quotas (ou pela CLI/API): escolha o serviço, a cota e “Request increase”. Pedidos pequenos costumam ser aprovados sozinhos; os grandes viram um chamado no suporte."
+  - id: sq-antecedencia
+    front: "Você espera um pico grande daqui a duas semanas. Quando pedir o aumento de cota?"
+    back: "Agora. O aumento pode levar alguns dias para valer, e pedidos grandes passam pelo suporte."
+  - id: sq-regiao
+    front: "Aumentei a cota do Lambda em us-east-1. Ela vale também em sa-east-1?"
+    back: "Não. A maioria das cotas é por região: é preciso pedir em cada região onde você precisa."
+  - id: sq-por-que
+    front: "Por que a AWS tem cotas, se a nuvem “escala sem limite”?"
+    back: "Para proteger o cliente de gastos descontrolados (um bug em loop, uma credencial vazada) e para a AWS planejar a capacidade de cada região."
+  - id: sq-lambda
+    front: "Um Lambda passa a ter throttling sempre que o tráfego chega perto de 1.000 execuções ao mesmo tempo. O que fazer?"
+    back: "Pedir aumento da cota de execuções simultâneas do Lambda (1.000 por conta em cada região, por padrão) no Service Quotas."
+  - id: sq-ec2-vcpu
+    front: "Você não consegue lançar mais instâncias EC2 On-Demand e recebe erro de limite. O que aumentar?"
+    back: "A cota de vCPUs On-Demand da família de instâncias (ex.: “Running On-Demand Standard instances”), no Service Quotas."
+    why: "A cota de EC2 é medida em vCPUs por grupo de famílias, não em número de instâncias. Contas novas começam com cotas baixas."
+  - id: sq-alb-black-friday
+    front: "Você espera um pico enorme e repentino no site na Black Friday. Como preparar o ALB?"
+    back: "Reservar capacidade antes do evento com o Capacity Unit Reservation do ALB (mínimo de 100 LCU). O ALB continua escalando acima disso."
+    why: "Materiais antigos falam em pedir “pre-warming” ao suporte da AWS. A ideia é a mesma: avisar e preparar a capacidade antes do pico."
+  - id: sq-sns
+    front: "O SNS começa a recusar publicações num pico. Qual pode ser a causa?"
+    back: "A cota de mensagens publicadas por segundo da conta naquela região. É ajustável: peça aumento."
+---
+
+## Definição
+
+<Definicao>
+**Cotas** (service quotas, ou limites) são tetos que a AWS define **por conta** para cada serviço: quantas execuções simultâneas de Lambda, quantos vCPUs de EC2, quantas mensagens por segundo no SNS. A maioria vale **por região**. Muitas são **ajustáveis**: você pede aumento no **Service Quotas**, e pedidos grandes viram **chamado no suporte da AWS**.
+</Definicao>
+
+## Pontos-chave
+
+- A nuvem escala, mas **dentro das cotas da sua conta**.
+- **Ajustáveis** (soft) aceitam pedido de aumento; **fixas** (hard) não mudam.
+- A maioria é **por região**: aumentar em uma região não muda as outras.
+- Pedido pelo **Service Quotas** (console, CLI ou API). Pequenos: aprovação automática. Grandes: **suporte**.
+- Pode levar **alguns dias**: peça **antes** de um evento grande.
+- Exemplos clássicos: **Lambda** (1.000 execuções simultâneas por conta em cada região), **EC2** (vCPUs On-Demand por família), **SNS** (publicações por segundo), **ALB** (reservar capacidade para picos).
+
+## Por que precisa falar com a AWS?
+
+Porque a cota é **da conta**, definida pela AWS, e não uma configuração do recurso. Você não aumenta “dentro” do Lambda, da EC2 ou do SNS: pede para a AWS liberar.
+
+A AWS tem esses limites por dois motivos:
+
+1. **Proteger você**: um bug que dispara Lambdas em loop, ou uma credencial vazada usada para minerar criptomoeda, para no limite em vez de virar uma fatura enorme.
+2. **Planejar capacidade**: cada região tem máquinas físicas. Saber que você vai precisar de muito mais permite à AWS se preparar.
+
+Por isso a prova costuma ter questões em que a resposta certa é **“entrar em contato com a AWS / pedir aumento de limite”**: o resto da arquitetura está certo, mas a conta esbarrou numa cota.
+
+<Analogia>
+A cota é o limite do cartão de crédito. O banco (a AWS) define um teto para proteger você e a ele mesmo. Vai fazer uma compra grande (Black Friday, final do campeonato)? Ligue antes e peça aumento do limite, porque na hora da compra não dá tempo.
+</Analogia>
+
+## Exemplo: o ALB na Black Friday
+
+O ALB **escala sozinho** com o tráfego, mas leva um tempo para crescer. Num pico **muito grande e repentino** (Black Friday, lançamento, venda de ingressos), o tráfego pode chegar mais rápido que a escala.
+
+- **Hoje**: use o **Capacity Unit Reservation** do ALB para **reservar uma capacidade mínima** (a partir de **100 LCU**) **antes** do evento. Ele continua escalando acima disso, e não cai abaixo do reservado.
+- **Materiais antigos**: falam em abrir um chamado no suporte para fazer **“pre-warming”** do load balancer. A ideia é a mesma: **avisar e preparar a capacidade antes do pico**.
+- Para dimensionar: use testes de carga ou o histórico da métrica **PeakLCUs** no CloudWatch.
+
+## Comparação
+
+<Comparacao titulo="Cotas que mais aparecem na prova">
+
+| Serviço  | Cota                                                   | Sintoma quando estoura                                  | O que fazer                                            |
+| -------- | ------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------ |
+| Lambda   | 1.000 execuções simultâneas por conta em cada região   | Throttling (429); eventos assíncronos descartados       | Pedir aumento no Service Quotas; SQS para absorver picos |
+| EC2      | vCPUs On-Demand por grupo de famílias                  | Erro de limite ao lançar instâncias                     | Pedir aumento da cota de vCPU da família               |
+| SNS      | Mensagens publicadas por segundo (varia por região)    | Publicações recusadas no pico                           | Pedir aumento                                          |
+| ALB      | Capacidade que escala com o tempo                      | Lentidão/erros no começo de um pico enorme e repentino  | Reservar capacidade (LCU) antes do evento              |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  E([Evento grande previsto]):::amarelo --> S[Service Quotas · pedir aumento]:::azul
+  S -->|pedido pequeno| A([Aprovado automaticamente]):::menta
+  S -->|pedido grande| SUP[Chamado no suporte da AWS]:::lilas --> A
+  E --> R[ALB · reservar LCU antes do pico]:::destaque
+  A --> OK([Pico atendido]):::menta
+  R --> OK
+```
+
+```mermaid-en
+flowchart LR
+  E([Big event coming]):::amarelo --> S[Service Quotas · request increase]:::azul
+  S -->|small request| A([Approved automatically]):::menta
+  S -->|large request| SUP[AWS Support case]:::lilas --> A
+  E --> R[ALB · reserve LCU before the peak]:::destaque
+  A --> OK([Peak handled]):::menta
+  R --> OK
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Se a arquitetura está certa e o problema aparece só no pico (“funciona com 100 req/s, falha com 5.000”), desconfie de **cota da conta**. A resposta costuma ser **pedir aumento de limite à AWS**.
+</Atencao>
+
+<Atencao>
+Pedir aumento **no dia do pico** é tarde: a aprovação pode levar dias. Em questões sobre eventos previstos, a resposta certa fala em **se preparar antes**.
+</Atencao>
+
+<Dica>
+“Lambda com throttling no pico” → cota de simultaneidade. “Não consigo lançar mais EC2” → cota de vCPU. “Black Friday no ALB” → reservar capacidade (antigo: pre-warming com o suporte).
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Toda conta tem cotas por serviço e por região; as ajustáveis aumentam por pedido no Service Quotas (os grandes via suporte), e para picos previstos você pede e reserva capacidade antes.</Resumo>

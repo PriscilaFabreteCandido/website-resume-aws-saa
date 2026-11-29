@@ -1,0 +1,140 @@
+---
+title: "Lambda: concurrency, throttling and the 1,000 quota"
+domain: resilience
+order: 2
+tags: [lambda, concurrency, throttling, quotas]
+relatedServices: [lambda-fundamentos, sns-fundamentos, cotas-aws]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "Lambda concurrency (how a function scales)"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
+  - title: "Lambda scaling behavior"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/scaling-behavior.html"
+  - title: "Provisioned concurrency"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+  - title: "Lambda quotas"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "Using Lambda with SNS"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/with-sns.html"
+  - title: "Requesting a quota increase (Service Quotas)"
+    url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
+flashcards:
+  - id: lconc-1000
+    front: "What is AWS Lambda's default concurrent executions quota?"
+    back: "1,000 concurrent executions per account in each region, across all functions."
+    why: "It's adjustable (a soft limit): you can request an increase to tens of thousands through Service Quotas."
+  - id: lconc-o-que-e
+    front: "What is a Lambda function's concurrency?"
+    back: "How many executions are running at the same time. A quick estimate: requests per second × average duration in seconds."
+  - id: lconc-calculo
+    front: "5,000 events arrive per second and each execution takes 0.5 s. How much concurrency is needed?"
+    back: "5,000 × 0.5 = 2,500 concurrent executions, more than the default 1,000 quota. The excess gets throttled."
+  - id: lconc-throttle-sync
+    front: "What happens to a synchronous invocation when Lambda is at its concurrency limit?"
+    back: "The caller gets a throttling error (HTTP 429) right away and must retry."
+  - id: lconc-throttle-async
+    front: "And for an asynchronous invocation (SNS, S3) at the concurrency limit?"
+    back: "The event goes back to Lambda's internal queue, which retries for up to 6 hours. If it can't, it discards it, unless there's a DLQ or an on-failure destination."
+    why: "That's how notifications “vanish” during a spike: nobody sees an error, the events expire."
+  - id: lconc-questao-sns
+    front: "SNS invokes a Lambda; traffic goes from 100 to 5,000 req/s and many notifications don't arrive. What's the best fix?"
+    back: "The account's concurrency quota was exceeded: request a limit increase from AWS (Service Quotas / Support)."
+    why: "It's not something you tune in the function: the quota belongs to the account, per region, and only AWS raises it."
+  - id: lconc-por-que-aws
+    front: "Why do you need to ask AWS to go beyond 1,000 concurrent executions?"
+    back: "Because it's an account quota set by AWS, not a function setting. It protects you from runaway costs (e.g. an infinite loop) and helps AWS plan capacity."
+    why: "Small requests are usually approved automatically; large ones become a Support case and can take a few days, so request before the peak."
+  - id: lconc-reserved
+    front: "What is reserved concurrency?"
+    back: "A slice of the quota set aside for one function: it guarantees that minimum for it and also caps its maximum. No charge."
+    why: "AWS always keeps 100 unreserved for other functions; by default you can reserve at most 900."
+  - id: lconc-provisioned
+    front: "What is provisioned concurrency?"
+    back: "Execution environments already initialized and ready, so there's no cold start. It's billed and also counts against the account quota."
+  - id: lconc-escala
+    front: "How fast does a Lambda function increase its concurrency?"
+    back: "Up to 1,000 new execution environments every 10 seconds, per function."
+  - id: lconc-sqs-buffer
+    front: "Besides raising the quota, how do you avoid losing events in a spike beyond Lambda's capacity?"
+    back: "Put an SQS queue in between (SNS → SQS → Lambda): the queue holds messages and Lambda processes them at the pace it can."
+  - id: lconc-contas-novas
+    front: "Does a new AWS account have the same Lambda concurrency quota as an older one?"
+    back: "Not necessarily: new accounts may start with lower quotas, and AWS raises them automatically with usage."
+---
+
+## Definition
+
+<Definicao>
+**Concurrency** is how many Lambda executions are running **at the same time**. By default, the account has **1,000 concurrent executions in each region**, across **all** functions. When traffic needs more than that, Lambda **throttles**: it rejects or defers the executions above the limit.
+</Definicao>
+
+## Key points
+
+- Default quota: **1,000 concurrent executions per account in each region**, shared by every function.
+- It's an **adjustable** quota: you can request an increase (up to tens of thousands) in **Service Quotas**.
+- Quick estimate: **concurrency ≈ requests per second × duration (s)**.
+- **Synchronous** throttling: a **429** error to the caller.
+- **Asynchronous** throttling (SNS, S3): Lambda **retries for up to 6 hours** and then **discards** (without a DLQ, the event is gone).
+- **Reserved concurrency**: guarantees and caps one function; **100** always stay free for the others.
+- **Provisioned concurrency**: ready environments, no cold start (billed).
+- Scaling: up to **1,000 new environments every 10 s** per function.
+
+## The football club question, step by step
+
+> A notification system uses **SNS**, which invokes a **Lambda** function. Off-season it's **100 req/s**; in season, **5,000 req/s**, and many notifications don't reach users. What's the best fix?
+
+**1. How much concurrency does the peak need?** If each execution takes, say, 0.5 s: 5,000 × 0.5 = **2,500 executions at once**. Even with very fast executions, 5,000 req/s sits near or above **1,000**, the account's default quota in that region (and it's still shared with the account's other functions).
+
+**2. What happens to the excess?** SNS invokes Lambda **asynchronously**. Whatever goes over the limit is **throttled**: the event goes back to Lambda's internal queue, which retries for up to **6 hours**. With the peak lasting hours, many events **expire and are discarded**. Nobody sees an error; the notification just never arrives.
+
+**3. Why is the answer “contact AWS”?** Because the limit **isn't the function's or SNS's**: it's an **account quota**, set by AWS, per region. No setting inside the function goes past 1,000. Only AWS raises it, and you request it through **Service Quotas** (large requests become a **Support case**).
+
+**4. Why does AWS have this limit?** To **protect you** (a looping bug or unexpected spike doesn't turn into a huge bill) and so AWS can **plan capacity** in the region. That's why the increase is a request, and it **can take a few days**: ask **before** the high season.
+
+<Analogia>
+The account is a kitchen with at most 1,000 cooks at once, a rule set by the building owner (AWS). At the championship final, 2,500 orders arrive at once: 1,500 wait at the counter. After 6 hours, any order that went cold is thrown away. Hiring more cooks isn't up to you: you have to ask the building owner to allow more spots in the kitchen.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="Reserved vs provisioned concurrency">
+
+|                              | Reserved concurrency                          | Provisioned concurrency                          |
+| ---------------------------- | --------------------------------------------- | ------------------------------------------------ |
+| What it's for                | Guarantee (and cap) one function's slice      | Eliminate cold starts                            |
+| Ready environments?          | No                                            | Yes, already initialized                         |
+| Cost                         | No extra cost                                 | Billed                                           |
+| Counts against the account quota? | Yes                                      | Yes                                              |
+| Raises the account quota?    | No                                            | No                                               |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  SNS([SNS · 5,000 req/s]):::lilas -->|asynchronous| Q[(Lambda internal queue)]:::amarelo
+  Q -->|up to 1,000 at once| F[Lambda · account quota]:::destaque
+  Q -.->|excess: retries up to 6 h| Q
+  Q -.->|expired| X([Lost notification]):::coral
+  F --> U([Users]):::menta
+```
+
+## Exam traps
+
+<Atencao>
+Reserved and provisioned concurrency **don't raise** the account quota: both take slices of it. If the problem is going beyond 1,000 in total, the answer is **requesting a quota increase**.
+</Atencao>
+
+<Atencao>
+“Increase memory” or “increase the timeout” doesn't fix throttling: the function is still limited to 1,000 executions at once in the account.
+</Atencao>
+
+<Dica>
+“Traffic spike, Lambda, messages/events not processed” → account concurrency quota → request an increase from AWS (and, if possible, put SQS in between to absorb the spike).
+</Dica>
+
+## One-line summary
+
+<Resumo>Lambda runs up to 1,000 executions at once per account in each region; beyond that it throttles, and only AWS raises the quota, through a request made ahead of time.</Resumo>

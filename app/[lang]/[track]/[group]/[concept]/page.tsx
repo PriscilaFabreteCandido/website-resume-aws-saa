@@ -117,6 +117,35 @@ export default async function ConceptPage({ params }: { params: Params }) {
 
         <div className="mdx">{content}</div>
 
+        {frontmatter.references && frontmatter.references.length > 0 && (
+          <section aria-labelledby="h-refs" className="flex flex-col gap-3 rounded-[26px] border-[1.5px] border-line px-6 py-5">
+            <div className="flex flex-col gap-0.5">
+              <h2 id="h-refs" className="font-display text-lg font-extrabold">
+                {dict.concept.references}
+              </h2>
+              <p className="text-[15px] text-muted">{dict.concept.referencesHint}</p>
+            </div>
+            <ul className="flex flex-col gap-1">
+              {frontmatter.references.map((r) => (
+                <li key={r.url}>
+                  <a
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-2.5 rounded-xl px-2 py-2 font-semibold no-underline hover:bg-sunken"
+                  >
+                    <span aria-hidden className="mt-0.5 text-muted">↗</span>
+                    <span className="flex flex-col">
+                      {r.title}
+                      <span className="break-all font-mono text-xs font-normal text-muted">{r.url.replace("https://", "")}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {cards > 0 && (
           <section aria-labelledby="h-cards" className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] bg-hero px-6 py-5">
             <div className="flex flex-col">

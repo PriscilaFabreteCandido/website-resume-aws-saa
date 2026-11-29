@@ -63,6 +63,13 @@ export interface ConceptFrontmatter {
    * juntos no menu: Segurança › IAM › conceitos. Opcional.
    */
   topic?: string;
+  /** Links da documentação oficial da AWS, mostrados no fim da página em “Referências da AWS”. */
+  references?: Reference[];
+}
+
+export interface Reference {
+  title: string;
+  url: string;
 }
 
 export interface Heading {

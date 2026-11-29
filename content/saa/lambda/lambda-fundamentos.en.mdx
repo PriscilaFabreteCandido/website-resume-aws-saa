@@ -1,0 +1,155 @@
+---
+title: "Lambda: serverless functions, invocation and limits"
+domain: performance
+order: 1
+tags: [lambda, serverless, compute]
+relatedServices: [lambda-simultaneidade, sns-fundamentos, cotas-aws]
+status: estudando
+updatedAt: 2026-11-29
+references:
+  - title: "What is AWS Lambda?"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+  - title: "Lambda quotas (memory, timeout, package and payload size)"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+  - title: "Asynchronous invocation"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html"
+  - title: "Error handling for asynchronous invocation"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"
+  - title: "Lambda in a VPC"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+  - title: "Lambda SnapStart"
+    url: "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+flashcards:
+  - id: lambda-o-que-e
+    front: "What is AWS Lambda?"
+    back: "A service that runs your code when an event happens, without you managing servers. You pay per request and for execution time (GB-seconds)."
+  - id: lambda-1000
+    front: "How many concurrent executions does AWS Lambda support by default?"
+    back: "1,000 concurrent executions per account in each region, shared by all functions."
+    why: "It's an adjustable quota: for more, request an increase in Service Quotas (large requests go to AWS Support)."
+  - id: lambda-invocacao
+    front: "What are the ways to invoke a Lambda function?"
+    back: "Synchronous (the caller waits for the response, e.g. API Gateway), asynchronous (hands over the event and doesn't wait, e.g. SNS, S3) and event source mapping (Lambda polls for messages, e.g. SQS, Kinesis, DynamoDB Streams)."
+  - id: lambda-timeout
+    front: "What is the maximum execution time of a Lambda function?"
+    back: "The current documentation shows up to 30 minutes (1,800 s). Older materials and questions say 15 minutes."
+    why: "Processing that takes longer → ECS/Fargate, AWS Batch or splitting into steps with Step Functions."
+  - id: lambda-memoria
+    front: "How much memory can a Lambda function have, and what happens to CPU?"
+    back: "From 128 MB to 10,240 MB. CPU grows with memory: more memory = more CPU."
+  - id: lambda-tmp
+    front: "How much temporary disk space (/tmp) does a Lambda function have?"
+    back: "From 512 MB to 10,240 MB, configurable."
+  - id: lambda-pacote
+    front: "What is the maximum code size of a Lambda function?"
+    back: "Zip: 50 MB zipped and 250 MB unzipped (including layers). Container image: up to 10 GB."
+  - id: lambda-payload
+    front: "What is the maximum event (payload) size for a Lambda function?"
+    back: "Synchronous invocation: 6 MB for the request and the response. Asynchronous: 1 MB."
+    why: "The asynchronous limit used to be 256 KB; older materials still quote that number."
+  - id: lambda-async-retry
+    front: "In an asynchronous invocation, what does Lambda do when the function errors?"
+    back: "It tries 2 more times. For throttling or service errors, it retries for up to 6 hours. Out of attempts? The event is discarded unless there's a DLQ or an on-failure destination."
+  - id: lambda-vpc
+    front: "A Lambda function inside a VPC needs to call an API on the internet. What's required?"
+    back: "Going out through a NAT Gateway (function in a private subnet, NAT in a public subnet)."
+    why: "In a VPC, the function only reaches what's in the VPC; it doesn't get a public IP."
+  - id: lambda-cold-start
+    front: "How do you reduce the cold start (slow first execution) of a Lambda function?"
+    back: "Provisioned concurrency (pre-initialized environments, billed) or SnapStart (Java 11+, Python 3.12+, .NET 8+)."
+  - id: lambda-role
+    front: "How does a Lambda function get permission to write to S3 or read from DynamoDB?"
+    back: "Through its execution role: an IAM role the function assumes, with the needed policies."
+  - id: lambda-config
+    front: "How many layers and how much in environment variables does a Lambda function accept?"
+    back: "Up to 5 layers and up to 4 KB of environment variables in total."
+---
+
+## Definition
+
+<Definicao>
+**AWS Lambda** runs your code in response to **events** (an HTTP request, a file in S3, a message in SNS or SQS) **without you managing servers**. You pay per **request** and for **execution time**, and it scales on its own, within the account's **quotas**.
+</Definicao>
+
+<Atencao>
+AWS Lambda supports, by default, **1,000 concurrent executions per account in each region**. That number is **shared by every function** in the account in that region. It's an adjustable quota: to go beyond it, request an increase in **Service Quotas** (large requests become a case with AWS Support).
+</Atencao>
+
+## Key points
+
+- **Serverless**: no server to create, patch or scale.
+- Three invocation types: **synchronous** (API Gateway), **asynchronous** (SNS, S3, EventBridge) and **event source mapping** (Lambda polls SQS, Kinesis, DynamoDB Streams).
+- Memory from **128 MB to 10,240 MB**; **CPU follows memory**.
+- Timeout: current docs show up to **30 min**; older questions say **15 min**. Long work → ECS/Fargate, Batch or Step Functions.
+- Code: **50 MB** zip (250 MB unzipped) or a **container image up to 10 GB**.
+- Payload: **6 MB** synchronous, **1 MB** asynchronous.
+- Asynchronous with errors: **2 retries**; throttling retries for up to **6 hours**; then a **DLQ** or **on-failure destination**, otherwise it's gone.
+- Permissions through the **execution role** (IAM).
+- **Concurrency quota**: 1,000 per region per account (adjustable). See “Lambda: concurrency”.
+
+## Explanation
+
+Every time an event arrives, Lambda uses an **execution environment** to run the function. If several events arrive at once, it creates more environments, up to the account's **concurrency** limit.
+
+The first execution in a new environment is slower (**cold start**): Lambda has to download the code and start the runtime. For latency-sensitive functions, use **provisioned concurrency** or **SnapStart**.
+
+<Analogia>
+Lambda is a restaurant that only calls in cooks when an order arrives. You don't pay for idle cooks, but the first order of the day takes longer (the cook is still arriving: cold start). And the kitchen has a maximum number of cooks at the same time: the concurrency quota.
+</Analogia>
+
+## Comparison
+
+<Comparacao titulo="Invocation types">
+
+| Type                  | Who calls (examples)                  | Waits for the response? | On throttling                            |
+| --------------------- | ------------------------------------- | ----------------------- | ---------------------------------------- |
+| Synchronous           | API Gateway, ALB, direct call         | Yes                     | 429 error to the caller                  |
+| Asynchronous          | SNS, S3, EventBridge                  | No                      | Lambda retries for up to 6 h, then discards (or DLQ) |
+| Event source mapping  | SQS, Kinesis, DynamoDB Streams        | Lambda polls            | The message stays in the queue/stream    |
+
+</Comparacao>
+
+<Comparacao titulo="Limits that show up most (current docs)">
+
+| Item                          | Limit                                    |
+| ----------------------------- | ---------------------------------------- |
+| Memory                        | 128 MB to 10,240 MB                      |
+| Timeout                       | Up to 30 min (older materials: 15 min)   |
+| /tmp                          | 512 MB to 10,240 MB                      |
+| Zip package                   | 50 MB zipped / 250 MB unzipped           |
+| Container image               | 10 GB                                    |
+| Payload                       | 6 MB synchronous / 1 MB asynchronous     |
+| Layers                        | 5                                        |
+| Environment variables         | 4 KB total                               |
+| Account concurrency           | 1,000 per region (adjustable)            |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  API([API Gateway]):::azul -->|synchronous| F[Lambda function]:::destaque
+  SNS([SNS / S3]):::lilas -->|asynchronous| FILA[(Lambda internal queue)]:::amarelo --> F
+  SQS[(SQS queue)]:::menta -.->|Lambda polls| F
+  F --> DB[(DynamoDB / S3)]:::cinza
+  FILA -.->|failed or expired| DLQ[(DLQ / on-failure destination)]:::coral
+```
+
+## Exam traps
+
+<Atencao>
+“Processing that takes hours” is not Lambda. Think ECS/Fargate, AWS Batch or Step Functions.
+</Atencao>
+
+<Atencao>
+Lambda in a VPC doesn't reach the internet on its own: it needs a NAT Gateway. To talk to S3 or DynamoDB without the internet, use a VPC endpoint.
+</Atencao>
+
+<Dica>
+“No servers to manage, runs per event” → Lambda. “Slow first execution” → provisioned concurrency or SnapStart. “Don't lose failed asynchronous events” → DLQ or on-failure destination.
+</Dica>
+
+## One-line summary
+
+<Resumo>Lambda runs code per event without servers, pay per use, scales on its own up to the account quota, and has memory, time and payload limits that decide when to use it.</Resumo>
