@@ -699,18 +699,47 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   );
 
   // Celular: arrastar o card para o lado pula sem responder (esquerda = próximo, direita = anterior).
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // O gesto é decidido pelo primeiro movimento: horizontal vira arrasto, vertical deixa a página rolar.
+  const touch = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  const suppressClick = useRef(false);
   const [dragX, setDragX] = useState(0);
   const skip = useCallback(() => {
     setIdx((i) => Math.min(total, i + 1));
     setFlipped(false);
   }, [total]);
-  function onTouchEnd() {
-    const dx = dragX;
+  function onTouchStart(e: React.TouchEvent) {
+    const p = e.touches[0];
+    touch.current = { x: p.clientX, y: p.clientY, axis: null };
+    suppressClick.current = false;
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    const s = touch.current;
+    if (!s) return;
+    const p = e.touches[0];
+    const dx = p.clientX - s.x;
+    const dy = p.clientY - s.y;
+    if (!s.axis && Math.hypot(dx, dy) > 8) s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (s.axis === "x") {
+      suppressClick.current = true;
+      setDragX(dx);
+    }
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    const s = touch.current;
     touch.current = null;
     setDragX(0);
-    if (dx < -70) skip();
-    else if (dx > 70 && idx > 0) move(-1);
+    if (!s || s.axis !== "x") return;
+    const dx = e.changedTouches[0].clientX - s.x;
+    if (dx < -50) skip();
+    else if (dx > 50 && idx > 0) move(-1);
+  }
+  function onCardClick() {
+    // Um arrasto não pode virar o card no fim do gesto.
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    setFlipped((f) => !f);
   }
 
   const rate = useCallback(
@@ -852,17 +881,10 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       <button
         ref={cardRef}
         type="button"
-        onClick={() => setFlipped((f) => !f)}
+        onClick={onCardClick}
         aria-label={flipped ? `${t.back}: ${card!.back}` : `${t.front}: ${card!.front}. ${t.flipHint}`}
-        onTouchStart={(e) => {
-          touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }}
-        onTouchMove={(e) => {
-          if (!touch.current) return;
-          const dx = e.touches[0].clientX - touch.current.x;
-          const dy = e.touches[0].clientY - touch.current.y;
-          if (Math.abs(dx) > Math.abs(dy)) setDragX(dx);
-        }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={() => {
           touch.current = null;
@@ -917,23 +939,33 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
 
 
       {/* Celular: barra fixa no rodapé (alcance do polegar). Desktop: fica no fluxo, abaixo do card. */}
-      {/* No celular a barra só aparece depois de virar (Errei/Acertei): virar é tocar no card, pular é arrastar. */}
-      <div
-        className={`fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:static md:block md:-order-none md:border-0 md:bg-transparent md:p-0 ${
-          flipped ? "" : "hidden"
-        }`}
-      >
+      {/* Celular: antes de virar, "Anterior" e "Pular" (virar é tocar no card); depois, Errei/Acertei. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-line bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:static md:-order-none md:border-0 md:bg-transparent md:p-0">
         <div className="mx-auto max-w-[760px]">
           {!flipped ? (
             <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => move(-1)} disabled={idx === 0} aria-label={t.prev} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent lg:invisible">
-                <ChevronLeft />
+              <button
+                type="button"
+                onClick={() => move(-1)}
+                disabled={idx === 0}
+                aria-label={t.prev}
+                className="flex h-12 flex-1 items-center justify-center gap-1 rounded-full border-[1.5px] border-line text-sm font-bold transition hover:bg-sunken active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-transparent md:size-11 md:flex-none md:shrink-0 lg:invisible"
+              >
+                <ChevronLeft size={18} />
+                <span className="md:hidden">{t.prevShort}</span>
               </button>
-              <button type="button" onClick={() => setFlipped(true)} className="h-12 max-w-[320px] flex-1 rounded-full bg-cta font-display text-base font-extrabold text-on-cta transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(255,143,160,0.45)] active:translate-y-0 active:scale-[0.98]">
+              <button type="button" onClick={() => setFlipped(true)} className="hidden h-12 max-w-[320px] flex-1 rounded-full bg-cta font-display text-base font-extrabold text-on-cta transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(255,143,160,0.45)] active:translate-y-0 active:scale-[0.98] md:block">
                 {t.show}
               </button>
-              <button type="button" onClick={() => move(1)} disabled={idx >= total - 1} aria-label={t.next} className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-line transition hover:bg-sunken disabled:opacity-40 disabled:hover:bg-transparent lg:invisible">
-                <ChevronRight />
+              <button
+                type="button"
+                onClick={skip}
+                aria-label={t.skip}
+                title={t.skip}
+                className="flex h-12 flex-1 items-center justify-center gap-1 rounded-full border-[1.5px] border-line text-sm font-bold transition hover:bg-sunken active:scale-[0.97] md:size-11 md:flex-none md:shrink-0 lg:invisible"
+              >
+                <span className="md:hidden">{t.skipShort}</span>
+                <ChevronRight size={18} />
               </button>
             </div>
           ) : (

@@ -114,8 +114,9 @@ Pegadinhas no formato “Alternativa que faz X está errada” / “Palavra-chav
   resposta fixos no rodapé da tela.
 - Só duas respostas, no celular e no desktop: **Errei** (atalho 1) e **Acertei** (atalho 2, = “Bom” no Leitner).
   Sem Difícil/Fácil. Para pular sem responder: setas fora do card no desktop; arrastar o card no celular.
-- Celular: sem botão “Mostrar resposta” e sem dica de arrastar embaixo do card (toque vira; a barra só aparece depois
-  de virar, com Errei/Acertei). Na primeira visita, um tutorial explica tocar/arrastar (`saa-review:tutorial-cards:v1`).
+- Celular: sem botão “Mostrar resposta” e sem dica de arrastar embaixo do card (toque vira). Antes de virar, a barra
+  tem “Anterior” e “Pular” (dá para pular sem virar); depois, Errei/Acertei. Arrastar também pula, e um arrasto
+  nunca vira o card. Na primeira visita, um tutorial explica tocar/arrastar (`saa-review:tutorial-cards:v1`).
 - Painel de filtros no celular: não focar a busca ao abrir (o teclado cobria a lista); rolagem presa ao painel.
 - Filtro de tema organizado como o menu: trilha › grupo › tópico (`topic`), mais o chip de conceito; sem `<select>` nativo.
 - Painel “Seu desempenho” recolhido no topo dos flashcards; selo da última resposta na frente do card;

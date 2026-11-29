@@ -242,7 +242,9 @@
       "swipe": "Swipe the card sideways to skip it without answering.",
       "answer": "After flipping, mark Missed or Got it. It's saved in this browser.",
       "ok": "Got it"
-    }
+    },
+    "prevShort": "Back",
+    "skipShort": "Skip"
   },
   "footer": {
     "madeBy": "Made with care by"

@@ -242,7 +242,9 @@
       "swipe": "Arraste o card para o lado para pular, sem responder.",
       "answer": "Depois de virar, marque Errei ou Acertei. Fica salvo neste navegador.",
       "ok": "Entendi"
-    }
+    },
+    "prevShort": "Anterior",
+    "skipShort": "Pular"
   },
   "footer": {
     "madeBy": "Feito com carinho por"
