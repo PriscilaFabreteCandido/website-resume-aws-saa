@@ -1,10 +1,10 @@
 ---
-title: "EC2: placement groups e armazenamento (EBS e instance store)"
+title: "EC2: placement groups, instance store e hibernate"
 topic: EC2
 domain: performance
 order: 1
-tags: [ec2, ebs, instance-store, placement-group]
-relatedServices: [ec2-tipos-instancia, ec2-compra, ec2-auto-scaling]
+tags: [ec2, instance-store, placement-group, hibernate]
+relatedServices: [ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
 status: estudando
 updatedAt: 2026-11-29
 flashcards:
@@ -22,21 +22,6 @@ flashcards:
     front: "O que acontece com os dados de um instance store quando a instância é parada?"
     back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
     why: "Os dados sobrevivem a um reboot, mas não a stop, hibernate ou terminate."
-  - id: ec2-ebs-az
-    front: "Como levar um volume EBS para outra AZ?"
-    back: "Criando um snapshot e restaurando um volume novo a partir dele na outra AZ."
-    why: "Um volume EBS fica preso à AZ em que foi criado."
-  - id: ec2-ebs-iops
-    front: "Um banco de dados precisa de IOPS alto e constante, acima do que o gp3 entrega. Qual volume EBS?"
-    back: "Provisioned IOPS SSD: io2 (ou io1)."
-    why: "gp3 vai até 16.000 IOPS; io2 Block Express chega a 256.000."
-  - id: ec2-ebs-multi-attach
-    front: "Dá para anexar o mesmo volume EBS a várias instâncias?"
-    back: "Só com Multi-Attach em volumes io1/io2, e todas na mesma AZ (até 16 instâncias)."
-    why: "Para arquivos compartilhados entre AZs, a resposta é EFS."
-  - id: ec2-ebs-criptografar
-    front: "Como criptografar um volume EBS que foi criado sem criptografia?"
-    back: "Snapshot do volume → copiar o snapshot com criptografia ligada → criar um volume novo a partir da cópia."
   - id: ec2-hibernate
     front: "O que o hibernate da EC2 faz?"
     back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
@@ -46,7 +31,7 @@ flashcards:
 ## Definição
 
 <Definicao>
-Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**) e o **armazenamento**: EBS, que é um disco de rede persistente, ou instance store, que é um disco local temporário.
+Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**), se vai usar o disco local temporário (**instance store**) e se pode **hibernar** para voltar mais rápido. O disco persistente, o EBS, tem um tópico só dele.
 </Definicao>
 
 ## Explicação
@@ -55,9 +40,11 @@ Placement groups controlam se as instâncias ficam juntas (menor latência) ou s
 
 Para armazenamento:
 
-- **EBS**: disco de rede, persiste depois de parar a instância, fica preso a uma AZ e tem snapshots.
 - **Instance store**: disco físico do host. É o mais rápido, mas os dados somem ao parar ou encerrar a instância.
+- **EBS**: disco de rede que persiste e fica preso a uma AZ (veja o tópico EBS).
 - **EFS**: sistema de arquivos compartilhado entre várias instâncias e várias AZs (Linux).
+
+O **hibernate** salva a memória RAM no volume EBS raiz: ao iniciar de novo, a instância volta com tudo carregado.
 
 <Analogia>
 A instância é um carro alugado. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
@@ -77,14 +64,14 @@ A instância é um carro alugado. O EBS é a sua mala, que vai com você para o 
 
 ## Comparação
 
-<Comparacao titulo="Tipos de volume EBS">
+<Comparacao titulo="Instance store vs EBS">
 
-| Tipo         | Mídia | Para que serve                                       | Disco de boot? |
-| ------------ | ----- | ---------------------------------------------------- | -------------- |
-| gp3 / gp2    | SSD   | Uso geral; gp3 até 16.000 IOPS, ajustável            | Sim            |
-| io2 / io1    | SSD   | Bancos com IOPS alto e constante; Multi-Attach       | Sim            |
-| st1          | HDD   | Vazão alta e sequencial: big data, logs              | Não            |
-| sc1          | HDD   | Dados frios, o mais barato                           | Não            |
+|                          | Instance store                    | EBS                                   |
+| ------------------------ | --------------------------------- | ------------------------------------- |
+| Onde fica                | Disco físico do host              | Na rede, na mesma AZ da instância     |
+| Sobrevive a stop?        | Não                               | Sim                                   |
+| Performance              | A mais alta de I/O                | Alta, conforme o tipo de volume       |
+| Snapshot                 | Não                               | Sim                                   |
 
 </Comparacao>
 
@@ -117,13 +104,13 @@ Instance store não é para dado que precisa sobreviver. “Dados não podem ser
 </Atencao>
 
 <Atencao>
-EBS fica numa AZ só. “Mesmo disco em instâncias de várias AZs” → EFS, não EBS.
+Placement group cluster fica numa AZ só: ótimo para latência, ruim para disponibilidade.
 </Atencao>
 
 <Dica>
-“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition. “IOPS alto e constante para banco” → io2.
+“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition. “Voltar rápido com a memória carregada” → hibernate.
 </Dica>
 
 ## Resumo em 1 linha
 
-<Resumo>Placement group para o arranjo físico, EBS para persistir e instance store para velocidade temporária.</Resumo>
+<Resumo>Placement group para o arranjo físico, instance store para velocidade temporária e hibernate para voltar com a RAM carregada.</Resumo>

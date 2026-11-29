@@ -1,0 +1,169 @@
+---
+title: "EBS: volumes, tipos, Multi-Attach e snapshots"
+topic: EBS
+domain: performance
+order: 2
+tags: [ebs, ec2, gp3, io2, snapshot]
+relatedServices: [ec2-instancias, ec2-tipos-instancia, s3-versionamento-replicacao]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: ebs-o-que-e
+    front: "O que é o Amazon EBS?"
+    back: "Um volume de armazenamento em bloco, acessado pela rede, que você anexa a uma instância EC2. Os dados persistem mesmo depois de parar a instância."
+    why: "Ele é replicado automaticamente dentro da própria AZ, não entre AZs."
+  - id: ec2-ebs-az
+    front: "Um volume EBS pode ser anexado a uma instância de outra AZ?"
+    back: "Não. Só a instâncias da mesma AZ do volume. Para levar para outra AZ: snapshot e um volume novo restaurado lá."
+  - id: ebs-uma-instancia
+    front: "Quantas instâncias um volume EBS comum atende ao mesmo tempo? E uma instância pode ter vários volumes?"
+    back: "Um volume comum fica anexado a uma instância por vez. Uma instância pode ter vários volumes."
+    why: "A exceção é o Multi-Attach, só em io1/io2."
+  - id: ec2-ebs-multi-attach
+    front: "Quais as regras do EBS Multi-Attach?"
+    back: "Só volumes io1/io2, até 16 instâncias Nitro na mesma AZ. Não pode ser volume de boot e exige um sistema de arquivos feito para cluster."
+    why: "XFS e EXT4 comuns não aguentam várias máquinas gravando juntas. Arquivos compartilhados entre AZs → EFS."
+  - id: ebs-gp3
+    front: "Quais os números do gp3?"
+    back: "Linha de base de 3.000 IOPS e 125 MiB/s em qualquer tamanho; dá para provisionar até 80.000 IOPS e 2.000 MiB/s, em volumes de até 64 TiB."
+    why: "A AWS aumentou esses limites; materiais mais antigos ainda falam em 16.000 IOPS, 1.000 MiB/s e 16 TiB."
+  - id: ebs-gp2-vs-gp3
+    front: "Qual a diferença entre gp2 e gp3?"
+    back: "No gp2 o IOPS depende do tamanho (3 IOPS por GiB, burst até 3.000, máx. 16.000). No gp3 IOPS e vazão são ajustados à parte, sem aumentar o disco, e ele costuma sair mais barato."
+  - id: ec2-ebs-iops
+    front: "Um banco de dados crítico precisa do maior IOPS possível, latência constante e 99,999% de durabilidade. Qual volume?"
+    back: "io2 Block Express: até 256.000 IOPS, 4.000 MiB/s e 64 TiB."
+    why: "io1 vai até 64.000 IOPS e tem durabilidade menor; a AWS recomenda io2."
+  - id: ebs-hdd
+    front: "Quando usar st1 e sc1? Podem ser volume de boot?"
+    back: "st1: vazão alta e sequencial (big data, logs), até 500 MiB/s. sc1: dados frios, o mais barato, até 250 MiB/s. Nenhum dos dois pode ser boot."
+  - id: ebs-delete-on-termination
+    front: "Ao encerrar uma instância, o que acontece com os volumes EBS dela?"
+    back: "Por padrão o volume raiz é apagado e os volumes extras ficam. Isso é o atributo DeleteOnTermination, que dá para mudar."
+  - id: ebs-elastic-volumes
+    front: "Como aumentar o tamanho ou trocar o tipo de um volume EBS sem parar a aplicação?"
+    back: "Com Elastic Volumes: muda tamanho, tipo e performance sem desanexar o volume nem reiniciar a instância."
+    why: "Cada volume aceita até 4 alterações num período de 24 horas, e uma precisa terminar antes da próxima."
+  - id: ebs-snapshot
+    front: "Como funcionam os snapshots do EBS?"
+    back: "São backups incrementais (só guardam o que mudou), ficam armazenados pela AWS de forma regional e podem ser copiados para outra região."
+    why: "Para automatizar a criação e a limpeza: Amazon Data Lifecycle Manager (ou AWS Backup)."
+  - id: ebs-fsr
+    front: "Volumes criados a partir de snapshot ficam lentos no começo. Como evitar?"
+    back: "Ligando o Fast Snapshot Restore (FSR) no snapshot: o volume já nasce com performance total."
+  - id: ebs-archive-recycle
+    front: "Como guardar snapshots antigos mais barato e se proteger de apagar um snapshot por engano?"
+    back: "Snapshot Archive (até 75% mais barato, restauração em 24 a 72 h) e Recycle Bin (snapshot apagado fica recuperável por um tempo)."
+  - id: ebs-criptografia
+    front: "Como garantir que todo volume EBS novo seja criptografado?"
+    back: "Ligar “EBS encryption by default” na região. Usa chaves do KMS, e snapshots de volumes criptografados também ficam criptografados."
+  - id: ec2-ebs-criptografar
+    front: "Como criptografar um volume EBS que foi criado sem criptografia?"
+    back: "Snapshot do volume → copiar o snapshot com criptografia ligada → criar um volume novo a partir da cópia."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon EBS** (Elastic Block Store) é o “HD de rede” da EC2: um volume de armazenamento em bloco que você anexa a uma instância. Os dados **persistem** quando a instância para, e o volume fica **preso a uma AZ**.
+</Definicao>
+
+## Explicação
+
+Regras que caem sempre:
+
+- O volume só é anexado a instâncias da **mesma AZ**. Para mudar de AZ ou de região, use **snapshot**.
+- Um volume comum atende **uma instância por vez**; uma instância pode ter vários volumes.
+- **Multi-Attach** (só io1/io2) liga o mesmo volume a até 16 instâncias Nitro da mesma AZ, com sistema de arquivos de cluster.
+- **Elastic Volumes**: aumenta tamanho, troca tipo e ajusta performance sem desanexar.
+- **Snapshots** são incrementais e regionais; dá para copiar para outra região e automatizar com o Data Lifecycle Manager.
+
+<Analogia>
+O EBS é um pen drive conectado à instância por um cabo de rede: dá para desconectar e ligar em outra máquina, mas o cabo só alcança as máquinas do mesmo prédio (a mesma AZ). Para levar a outro prédio, você tira uma cópia (snapshot).
+</Analogia>
+
+## Tipos de volume
+
+<Comparacao titulo="Tipos de volume EBS (números atuais da documentação)">
+
+| Tipo                | Mídia | Máximo de IOPS | Máximo de vazão | Tamanho      | Boot? | Para que serve                          |
+| ------------------- | ----- | -------------- | --------------- | ------------ | ----- | --------------------------------------- |
+| gp3                 | SSD   | 80.000         | 2.000 MiB/s     | até 64 TiB   | Sim   | Uso geral; base de 3.000 IOPS e 125 MiB/s |
+| gp2                 | SSD   | 16.000         | 250 MiB/s       | até 16 TiB   | Sim   | Uso geral antigo; IOPS cresce com o tamanho |
+| io2 Block Express   | SSD   | 256.000        | 4.000 MiB/s     | até 64 TiB   | Sim   | Bancos críticos, 99,999% de durabilidade, Multi-Attach |
+| io1                 | SSD   | 64.000         | 1.000 MiB/s     | até 16 TiB   | Sim   | IOPS provisionado (geração anterior)    |
+| st1                 | HDD   | 500            | 500 MiB/s       | até 16 TiB   | Não   | Vazão sequencial: big data, logs        |
+| sc1                 | HDD   | 250            | 250 MiB/s       | até 16 TiB   | Não   | Dados frios, o mais barato              |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use EBS para">
+
+- Disco de boot e dados que precisam sobreviver ao stop
+- Bancos de dados numa EC2 (io2 quando o IOPS e a latência são críticos)
+- Backups com snapshot e cópia para outra região
+
+</Usar>
+<Evitar titulo="Não use EBS para">
+
+- Arquivos compartilhados entre AZs → EFS
+- Dados temporários que precisam do I/O máximo → instance store
+- Guardar arquivos para acesso pela internet → S3
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  subgraph AZA["AZ a"]
+    EC1([EC2]):::azul --- V1[(Volume EBS)]:::destaque
+  end
+  V1 -->|snapshot incremental| S[(Snapshot regional)]:::amarelo
+  S -->|restaurar| V2
+  S -.->|copiar| R[(Snapshot em outra região)]:::lilas
+  subgraph AZB["AZ b"]
+    V2[(Volume novo)]:::menta --- EC2([EC2]):::azul
+  end
+```
+
+```mermaid-en
+flowchart LR
+  subgraph AZA["AZ a"]
+    EC1([EC2]):::azul --- V1[(EBS volume)]:::destaque
+  end
+  V1 -->|incremental snapshot| S[(Regional snapshot)]:::amarelo
+  S -->|restore| V2
+  S -.->|copy| R[(Snapshot in another region)]:::lilas
+  subgraph AZB["AZ b"]
+    V2[(New volume)]:::menta --- EC2([EC2]):::azul
+  end
+```
+
+O volume não muda de AZ: o snapshot é que leva os dados para outra AZ ou região.
+
+## Pegadinhas da prova
+
+<Atencao>
+“Anexar o volume a uma instância em outra AZ” não existe. A resposta é snapshot e um volume novo na AZ certa.
+</Atencao>
+
+<Atencao>
+Multi-Attach não é para compartilhar arquivos de forma geral: só io1/io2, mesma AZ e sistema de arquivos de cluster. “Vários servidores em várias AZs lendo os mesmos arquivos” → EFS.
+</Atencao>
+
+<Atencao>
+Números mudaram: o gp3 agora vai até 80.000 IOPS. Se uma questão antiga falar em “mais de 16.000 IOPS → io2”, a ideia que vale é: IOPS extremo, latência constante e 99,999% de durabilidade → io2 Block Express.
+</Atencao>
+
+<Dica>
+“Uso geral, mais barato que gp2” → gp3. “Big data sequencial” → st1. “Dados frios baratos” → sc1. “Restaurar snapshot sem lentidão” → Fast Snapshot Restore.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>EBS é disco de rede preso a uma AZ: gp3 para o dia a dia, io2 para bancos críticos, HDD para vazão ou dados frios, e snapshot para mudar de AZ ou região.</Resumo>
