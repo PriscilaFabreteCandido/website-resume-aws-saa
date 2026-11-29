@@ -1,0 +1,169 @@
+---
+title: "Example: creating a security group"
+topic: Security Groups
+domain: security
+order: 3
+tags: [vpc, security-group, console, cli]
+relatedServices: [security-groups, network-acl, portas-comuns]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: sg-campos-regra
+    front: "What information does a security group rule have?"
+    back: "Protocol (TCP, UDP, ICMP or all), a port or port range, a source (inbound) or destination (outbound) and an optional description."
+    why: "In the console, the “Type” field is just a shortcut: picking SSH fills in TCP and port 22."
+  - id: sg-cidr
+    front: "In a rule, what do 203.0.113.10/32, 0.0.0.0/0 and ::/0 mean?"
+    back: "/32 is a single IP. 0.0.0.0/0 is any IPv4 address. ::/0 is any IPv6 address."
+  - id: sg-imutavel
+    front: "After creating a security group, can you change its name, description or VPC?"
+    back: "No. For that, create another group. The rules, yes, you can change whenever you want."
+  - id: sgex-meu-ip
+    front: "In the console, how do you allow SSH only from your computer?"
+    back: "An inbound SSH rule (TCP 22) with the source “My IP”: the console fills in your public IP with /32."
+    why: "If your internet IP changes, SSH starts timing out and the rule needs updating."
+  - id: sgex-testar
+    front: "How do you test that only your IP can get in over SSH?"
+    back: "Try connecting from another network (e.g. your phone's 4G). It must time out; from your network, it must work."
+  - id: sgex-associar
+    front: "How do you change the security groups of an existing instance?"
+    back: "In the console: Actions › Security › Change security groups. In the CLI: aws ec2 modify-instance-attribute --groups, with the full list."
+    why: "--groups replaces the whole list: any group left out is removed from the instance."
+  - id: sgex-cli
+    front: "Which AWS CLI commands create a security group and change its rules?"
+    back: "create-security-group creates it; authorize-security-group-ingress and authorize-security-group-egress add inbound and outbound rules; revoke-security-group-ingress and revoke-security-group-egress remove them."
+---
+
+## Definition
+
+<Definicao>
+A step by step of creating security groups for a real case: a **web server** that takes HTTPS from the internet and SSH only from the office, and a **database** that only accepts connections from that server. To understand what a security group is and the difference between inbound and outbound, see [Security Groups: rules, defaults and best practices](/en/saa/vpc/security-groups/).
+</Definicao>
+
+## Key points
+
+- **Name, description and VPC** are set at creation and **can't change** later.
+- The **Type** field is a shortcut: picking **SSH** fills in **TCP 22**; **HTTPS** fills in **TCP 443**.
+- The **source** can be an IP/range (CIDR), **another security group** or a prefix list. **My IP** puts your IP with **/32**.
+- **Outbound** already comes with “all traffic allowed”.
+- You don't need rules for the **responses**: the security group is **stateful**.
+- After creating it, you must **associate** the group with the instance (when launching it or later, in Change security groups).
+
+## Step by step in the console
+
+1. Open **EC2 › Network & Security › Security Groups › Create security group**.
+2. Fill in **Name** (`sg-web`), **Description** (`Web server`) and pick the **VPC**.
+3. Under **Inbound rules**, add the inbound rules (table below).
+4. Under **Outbound rules**, keep the default (all traffic) or restrict it to what the instance needs to start.
+5. Click **Create security group**.
+6. Associate the group with the instance: when launching it (under **Network settings**) or later, in **Actions › Security › Change security groups**.
+7. Repeat for the database (`sg-db`), with the source pointing to `sg-web`.
+
+## Each field and what it does
+
+<Comparacao titulo="Console fields">
+
+| Field                    | Example                    | What it does                                                                |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------------- |
+| Name                     | `sg-web`                   | Identifies the group. Can't change after creation.                          |
+| Description              | `Web server`               | Required. Also can't change later.                                          |
+| VPC                      | `vpc-0abc1234`             | Where the group applies. Only resources in this VPC can use it.             |
+| Inbound rule · Type      | `HTTPS`                    | Shortcut that fills protocol and port (SSH = TCP 22, HTTPS = TCP 443).      |
+| Protocol                 | `TCP`                      | TCP, UDP, ICMP or all.                                                      |
+| Port range               | `443`                      | One port or a range (e.g. `1024-65535`).                                    |
+| Source                   | `0.0.0.0/0`                | Who can reach it: an IP range (CIDR), another security group or a prefix list. |
+| Rule description         | `Public HTTPS`             | Optional; helps you understand the rule later.                              |
+| Outbound rule            | All traffic → `0.0.0.0/0`  | Created by default. You can delete or restrict it.                          |
+| Tags                     | `Project = store`          | Organization and cost reporting.                                            |
+
+</Comparacao>
+
+## The example's rules
+
+<Comparacao titulo="Inbound rules">
+
+| Group    | Type        | Protocol | Port | Source              | Why                                          |
+| -------- | ----------- | -------- | ---- | ------------------- | -------------------------------------------- |
+| sg-web   | HTTPS       | TCP      | 443  | `0.0.0.0/0`         | Anyone can reach the site                    |
+| sg-web   | SSH         | TCP      | 22   | `203.0.113.10/32`   | Only the office IP (`/32` = a single IP)     |
+| sg-db    | PostgreSQL  | TCP      | 5432 | `sg-web`            | Only members of the web server's group       |
+
+</Comparacao>
+
+<Comparacao titulo="Outbound rules">
+
+| Group    | Type          | Destination   | Why                                                                  |
+| -------- | ------------- | ------------- | -------------------------------------------------------------------- |
+| sg-web   | All traffic   | `0.0.0.0/0`   | Default: download packages (`dnf install`), call APIs, reach the database |
+| sg-db    | None          | —             | The database only responds; the response goes back on its own (stateful) |
+
+</Comparacao>
+
+Notice: no rule was created for the **responses**. Because the security group is **stateful**, the HTTPS response goes back to the client on its own, and the database answers the web server without an outbound rule.
+
+## The same with the AWS CLI
+
+```bash
+# 1. Create the web server group in the VPC
+aws ec2 create-security-group \
+  --group-name sg-web \
+  --description "Web server" \
+  --vpc-id vpc-0abc1234
+
+# 2. HTTPS from anywhere
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 443 --cidr 0.0.0.0/0
+
+# 3. SSH only from the office IP
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 22 --cidr 203.0.113.10/32
+
+# 4. The database only accepts members of the web server group
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0db222 \
+  --protocol tcp --port 5432 --source-group sg-0web111
+
+# 5. Associate the group with the instance (the list replaces the current groups)
+aws ec2 modify-instance-attribute \
+  --instance-id i-0123456789abcdef0 \
+  --groups sg-0web111
+```
+
+`create-security-group` returns the group ID (`sg-...`), used by the next commands. The IDs are examples. If a command complains about the region, use `--region` or set it with `aws configure set region`.
+
+## How to test
+
+1. **Site**: open `https://INSTANCE-PUBLIC-IP` in the browser.
+2. **SSH**: `ssh -i my-key.pem ec2-user@INSTANCE-PUBLIC-IP`. The prompt changes to `[ec2-user@ip-... ~]$`.
+3. **Only your IP**: try SSH from another network (your phone's 4G). It must **time out**.
+
+<Comparacao titulo="If it doesn't work">
+
+| Symptom                         | What it usually is                                                   |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `Connection timed out`          | Missing inbound rule or outdated IP; NACL; no public IP; no route to the Internet Gateway |
+| `Connection refused`            | It reached the instance, but nothing listens on the port (service down) |
+| `Permission denied (publickey)` | Wrong user or key (`ec2-user` vs `ubuntu`)                           |
+| `dnf install` times out         | Outbound rule too restrictive, or no route to the internet           |
+
+</Comparacao>
+
+## Exam traps
+
+<Atencao>
+SSH with source `0.0.0.0/0` is always the wrong option in security questions. Allow only your IP (`/32`) or use Session Manager.
+</Atencao>
+
+<Atencao>
+Allowing the database from the app subnet's IP range works, but the best answer is using the **app's security group** as the source.
+</Atencao>
+
+<Dica>
+“Rename the security group” → you can't, create another. “Add a rule with the CLI” → authorize-security-group-ingress. “New instance has no access” → check that the right group is associated with it.
+</Dica>
+
+## One-line summary
+
+<Resumo>Create the group in the right VPC, allow only the ports and sources needed (SSH only from your IP, database only from the app's group), associate it with the instance and test; responses come back on their own.</Resumo>

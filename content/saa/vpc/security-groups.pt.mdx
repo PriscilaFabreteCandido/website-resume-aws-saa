@@ -1,5 +1,6 @@
 ---
 title: "Security Groups: regras, padrões e boas práticas"
+topic: Security Groups
 domain: security
 order: 2
 tags: [vpc, security-group, firewall, ec2]
@@ -27,16 +28,6 @@ flashcards:
     front: "Qual a boa prática para o acesso SSH com security groups?"
     back: "Manter um security group separado só para o SSH (porta 22, liberada só para o IP de quem administra) e associá-lo apenas quando necessário."
     why: "Assim dá para tirar o acesso de uma vez sem mexer nas regras da aplicação. Melhor ainda: Session Manager, sem porta 22 aberta."
-  - id: sg-campos-regra
-    front: "Quais informações uma regra de security group tem?"
-    back: "Protocolo (TCP, UDP, ICMP ou todos), porta ou faixa de portas, origem (entrada) ou destino (saída) e uma descrição opcional."
-    why: "No console, o campo “Tipo” é só um atalho: escolher SSH já preenche TCP e porta 22."
-  - id: sg-cidr
-    front: "Numa regra, o que significam 203.0.113.10/32, 0.0.0.0/0 e ::/0?"
-    back: "/32 é um único IP. 0.0.0.0/0 é qualquer endereço IPv4. ::/0 é qualquer endereço IPv6."
-  - id: sg-imutavel
-    front: "Depois de criar um security group, dá para mudar o nome, a descrição ou a VPC?"
-    back: "Não. Para isso, crie outro grupo. As regras, sim, você muda quando quiser."
   - id: sg-entrada-vs-saida
     front: "Qual a diferença entre regras de entrada e de saída de um security group?"
     back: "Entrada: o que pode chegar na EC2 (alguém de fora abre a conexão, como você no navegador ou por SSH). Saída: o que a EC2 pode iniciar para fora (baixar pacotes, chamar uma API, conectar no banco)."
@@ -155,67 +146,7 @@ O security group é o porteiro do prédio com **duas listas**. A **lista de entr
 
 ## Exemplo: criando um security group
 
-Cenário: um servidor web que recebe HTTPS da internet e SSH só do escritório, e um banco que aceita conexões apenas desse servidor.
-
-### No console (EC2 › Security Groups › Create security group)
-
-<Comparacao titulo="Cada campo e o que ele faz">
-
-| Campo                    | Exemplo                    | O que faz                                                                 |
-| ------------------------ | -------------------------- | ------------------------------------------------------------------------- |
-| Nome                     | `sg-web`                   | Identifica o grupo. Não muda depois de criado.                            |
-| Descrição                | `Servidor web`             | Obrigatória. Também não muda depois.                                      |
-| VPC                      | `vpc-0abc1234`             | Onde o grupo vale. Só recursos dessa VPC podem usá-lo.                    |
-| Regra de entrada · Tipo  | `HTTPS`                    | Atalho que preenche protocolo e porta (SSH = TCP 22, HTTPS = TCP 443).    |
-| Protocolo                | `TCP`                      | TCP, UDP, ICMP ou todos.                                                  |
-| Intervalo de portas      | `443`                      | Uma porta ou uma faixa (ex.: `1024-65535`).                               |
-| Origem                   | `0.0.0.0/0`                | Quem pode chegar: faixa de IPs (CIDR), outro security group ou prefix list. |
-| Descrição da regra       | `HTTPS público`            | Opcional; ajuda a entender a regra depois.                                |
-| Regra de saída           | Todo tráfego → `0.0.0.0/0` | Vem criada por padrão. Pode apagar ou restringir.                         |
-| Tags                     | `Projeto = loja`           | Organização e relatório de custos.                                        |
-
-</Comparacao>
-
-Como ficam as regras de entrada dos dois grupos:
-
-<Comparacao titulo="Regras de entrada do exemplo">
-
-| Grupo    | Tipo        | Protocolo | Porta | Origem              | Por quê                                     |
-| -------- | ----------- | --------- | ----- | ------------------- | ------------------------------------------- |
-| sg-web   | HTTPS       | TCP       | 443   | `0.0.0.0/0`         | Qualquer pessoa acessa o site               |
-| sg-web   | SSH         | TCP       | 22    | `203.0.113.10/32`   | Só o IP do escritório (`/32` = um IP só)    |
-| sg-db    | PostgreSQL  | TCP       | 5432  | `sg-web`            | Só quem está no grupo do servidor web       |
-
-</Comparacao>
-
-Repare: nenhuma regra de saída foi criada para as respostas. Como o security group é **stateful**, a resposta do HTTPS volta ao cliente sozinha.
-
-### O mesmo pela AWS CLI
-
-```bash
-# 1. Cria o grupo do servidor web na VPC
-aws ec2 create-security-group \
-  --group-name sg-web \
-  --description "Servidor web" \
-  --vpc-id vpc-0abc1234
-
-# 2. HTTPS de qualquer lugar
-aws ec2 authorize-security-group-ingress \
-  --group-id sg-0web111 \
-  --protocol tcp --port 443 --cidr 0.0.0.0/0
-
-# 3. SSH só do IP do escritório
-aws ec2 authorize-security-group-ingress \
-  --group-id sg-0web111 \
-  --protocol tcp --port 22 --cidr 203.0.113.10/32
-
-# 4. Banco aceita só quem está no grupo do servidor web
-aws ec2 authorize-security-group-ingress \
-  --group-id sg-0db222 \
-  --protocol tcp --port 5432 --source-group sg-0web111
-```
-
-`create-security-group` devolve o ID do grupo (`sg-...`), que é usado nos comandos seguintes. Os IDs acima são de exemplo.
+O passo a passo completo (campos do console, regras de entrada e saída, AWS CLI e como testar) está na página [Exemplo: criando um security group](/pt/saa/vpc/security-groups-exemplo/).
 
 ## Regras padrão
 

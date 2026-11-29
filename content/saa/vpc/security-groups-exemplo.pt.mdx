@@ -1,0 +1,169 @@
+---
+title: "Exemplo: criando um security group"
+topic: Security Groups
+domain: security
+order: 3
+tags: [vpc, security-group, console, cli]
+relatedServices: [security-groups, network-acl, portas-comuns]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: sg-campos-regra
+    front: "Quais informações uma regra de security group tem?"
+    back: "Protocolo (TCP, UDP, ICMP ou todos), porta ou faixa de portas, origem (entrada) ou destino (saída) e uma descrição opcional."
+    why: "No console, o campo “Tipo” é só um atalho: escolher SSH já preenche TCP e porta 22."
+  - id: sg-cidr
+    front: "Numa regra, o que significam 203.0.113.10/32, 0.0.0.0/0 e ::/0?"
+    back: "/32 é um único IP. 0.0.0.0/0 é qualquer endereço IPv4. ::/0 é qualquer endereço IPv6."
+  - id: sg-imutavel
+    front: "Depois de criar um security group, dá para mudar o nome, a descrição ou a VPC?"
+    back: "Não. Para isso, crie outro grupo. As regras, sim, você muda quando quiser."
+  - id: sgex-meu-ip
+    front: "No console, como liberar o SSH só para o seu computador?"
+    back: "Regra de entrada tipo SSH (TCP 22) com origem “My IP”: o console preenche o seu IP público com /32."
+    why: "Se o IP da sua internet mudar, o SSH passa a dar timeout e a regra precisa ser atualizada."
+  - id: sgex-testar
+    front: "Como testar que só o seu IP consegue entrar por SSH?"
+    back: "Tente conectar de outra rede (ex.: 4G do celular). Tem que dar timeout; da sua rede, tem que funcionar."
+  - id: sgex-associar
+    front: "Como trocar os security groups de uma instância que já existe?"
+    back: "No console: Actions › Security › Change security groups. Na CLI: aws ec2 modify-instance-attribute --groups, informando a lista completa."
+    why: "O --groups substitui a lista inteira: o grupo que ficar de fora é removido da instância."
+  - id: sgex-cli
+    front: "Quais comandos da AWS CLI criam e mexem nas regras de um security group?"
+    back: "create-security-group cria; authorize-security-group-ingress e authorize-security-group-egress adicionam regras de entrada e saída; revoke-security-group-ingress e revoke-security-group-egress removem."
+---
+
+## Definição
+
+<Definicao>
+Um passo a passo de como criar security groups para um caso real: um **servidor web** que recebe HTTPS da internet e SSH só do escritório, e um **banco de dados** que aceita conexões apenas desse servidor. Para entender o que é um security group e a diferença entre entrada e saída, veja [Security Groups: regras, padrões e boas práticas](/pt/saa/vpc/security-groups/).
+</Definicao>
+
+## Pontos-chave
+
+- **Nome, descrição e VPC** são definidos na criação e **não mudam** depois.
+- O campo **Tipo** é um atalho: escolher **SSH** preenche **TCP 22**; **HTTPS** preenche **TCP 443**.
+- **Origem** pode ser um IP/faixa (CIDR), **outro security group** ou uma prefix list. **My IP** coloca o seu IP com **/32**.
+- A **saída** já vem com “todo o tráfego liberado”.
+- Não precisa de regra para as **respostas**: o security group é **stateful**.
+- Depois de criar, é preciso **associar** o grupo à instância (na criação da instância ou depois, em Change security groups).
+
+## Passo a passo no console
+
+1. Abra **EC2 › Network & Security › Security Groups › Create security group**.
+2. Preencha **Nome** (`sg-web`), **Descrição** (`Servidor web`) e escolha a **VPC**.
+3. Em **Inbound rules**, adicione as regras de entrada (tabela abaixo).
+4. Em **Outbound rules**, deixe o padrão (todo o tráfego) ou restrinja ao que a instância precisa iniciar.
+5. Clique em **Create security group**.
+6. Associe o grupo à instância: ao criar a instância (em **Network settings**) ou depois, em **Actions › Security › Change security groups**.
+7. Repita para o banco (`sg-db`), com a origem apontando para o `sg-web`.
+
+## Cada campo e o que ele faz
+
+<Comparacao titulo="Campos do console">
+
+| Campo                    | Exemplo                    | O que faz                                                                 |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------------- |
+| Nome                     | `sg-web`                   | Identifica o grupo. Não muda depois de criado.                            |
+| Descrição                | `Servidor web`             | Obrigatória. Também não muda depois.                                      |
+| VPC                      | `vpc-0abc1234`             | Onde o grupo vale. Só recursos dessa VPC podem usá-lo.                    |
+| Regra de entrada · Tipo  | `HTTPS`                    | Atalho que preenche protocolo e porta (SSH = TCP 22, HTTPS = TCP 443).    |
+| Protocolo                | `TCP`                      | TCP, UDP, ICMP ou todos.                                                  |
+| Intervalo de portas      | `443`                      | Uma porta ou uma faixa (ex.: `1024-65535`).                               |
+| Origem                   | `0.0.0.0/0`                | Quem pode chegar: faixa de IPs (CIDR), outro security group ou prefix list. |
+| Descrição da regra       | `HTTPS público`            | Opcional; ajuda a entender a regra depois.                                |
+| Regra de saída           | Todo tráfego → `0.0.0.0/0` | Vem criada por padrão. Pode apagar ou restringir.                         |
+| Tags                     | `Projeto = loja`           | Organização e relatório de custos.                                        |
+
+</Comparacao>
+
+## As regras do exemplo
+
+<Comparacao titulo="Regras de entrada">
+
+| Grupo    | Tipo        | Protocolo | Porta | Origem              | Por quê                                     |
+| -------- | ----------- | --------- | ----- | ------------------- | ------------------------------------------- |
+| sg-web   | HTTPS       | TCP       | 443   | `0.0.0.0/0`         | Qualquer pessoa acessa o site               |
+| sg-web   | SSH         | TCP       | 22    | `203.0.113.10/32`   | Só o IP do escritório (`/32` = um IP só)    |
+| sg-db    | PostgreSQL  | TCP       | 5432  | `sg-web`            | Só quem está no grupo do servidor web       |
+
+</Comparacao>
+
+<Comparacao titulo="Regras de saída">
+
+| Grupo    | Tipo          | Destino       | Por quê                                                              |
+| -------- | ------------- | ------------- | -------------------------------------------------------------------- |
+| sg-web   | Todo tráfego  | `0.0.0.0/0`   | Padrão: baixar pacotes (`dnf install`), chamar APIs, falar com o banco |
+| sg-db    | Nenhuma       | —             | O banco só responde; a resposta volta sozinha (stateful)             |
+
+</Comparacao>
+
+Repare: nenhuma regra foi criada para as **respostas**. Como o security group é **stateful**, a resposta do HTTPS volta ao cliente sozinha, e o banco responde ao servidor web sem regra de saída.
+
+## O mesmo pela AWS CLI
+
+```bash
+# 1. Cria o grupo do servidor web na VPC
+aws ec2 create-security-group \
+  --group-name sg-web \
+  --description "Servidor web" \
+  --vpc-id vpc-0abc1234
+
+# 2. HTTPS de qualquer lugar
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 443 --cidr 0.0.0.0/0
+
+# 3. SSH só do IP do escritório
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 22 --cidr 203.0.113.10/32
+
+# 4. Banco aceita só quem está no grupo do servidor web
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0db222 \
+  --protocol tcp --port 5432 --source-group sg-0web111
+
+# 5. Associa o grupo à instância (a lista substitui os grupos atuais)
+aws ec2 modify-instance-attribute \
+  --instance-id i-0123456789abcdef0 \
+  --groups sg-0web111
+```
+
+`create-security-group` devolve o ID do grupo (`sg-...`), usado nos comandos seguintes. Os IDs são de exemplo. Se o comando reclamar de região, use `--region` ou configure com `aws configure set region`.
+
+## Como testar
+
+1. **Site**: abra `https://IP-PUBLICO-DA-INSTANCIA` no navegador.
+2. **SSH**: `ssh -i minha-chave.pem ec2-user@IP-PUBLICO-DA-INSTANCIA`. O prompt muda para `[ec2-user@ip-... ~]$`.
+3. **Só o seu IP**: tente o SSH de outra rede (4G do celular). Tem que dar **timeout**.
+
+<Comparacao titulo="Se não funcionar">
+
+| Sintoma                         | O que costuma ser                                                    |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `Connection timed out`          | Regra de entrada faltando ou IP desatualizado; NACL; sem IP público; sem rota para o Internet Gateway |
+| `Connection refused`            | Chegou na instância, mas nada escuta na porta (serviço parado)       |
+| `Permission denied (publickey)` | Usuário ou chave errados (`ec2-user` vs `ubuntu`)                    |
+| `dnf install` dá timeout        | Regra de saída restrita demais, ou sem rota para a internet          |
+
+</Comparacao>
+
+## Pegadinhas da prova
+
+<Atencao>
+SSH com origem `0.0.0.0/0` é sempre a alternativa errada em questões de segurança. Libere só o seu IP (`/32`) ou use Session Manager.
+</Atencao>
+
+<Atencao>
+Liberar o banco pela faixa de IPs da subnet da aplicação funciona, mas a melhor resposta é usar o **security group da aplicação** como origem.
+</Atencao>
+
+<Dica>
+“Mudar o nome do security group” → não dá, crie outro. “Adicionar regra pela CLI” → authorize-security-group-ingress. “Instância nova sem acesso” → confira se o grupo certo foi associado a ela.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Crie o grupo na VPC certa, libere só as portas e origens necessárias (SSH só do seu IP, banco só do grupo da aplicação), associe à instância e teste; as respostas voltam sozinhas.</Resumo>

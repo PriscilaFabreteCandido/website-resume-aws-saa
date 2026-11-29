@@ -63,7 +63,8 @@ vem do campo `domain` de cada conceito).
      `Purchasing options` · `Scaling and load balancing`). Os conceitos de um subtópico devem ter `order` seguidos.
      Fora da SAA, ex.: `IAM` em Boas práticas › Segurança.
    - **Mover um conceito de pasta muda a chave do progresso**: adicione `"antiga": "nova"` em `KEY_MOVES`
-     (`lib/progress.ts`) para não perder o que já foi estudado.
+     (`lib/progress.ts`) para não perder o que já foi estudado. Mover **um card** para outra página: use a chave
+     completa (`"saa/vpc/security-groups#sg-cidr": "saa/vpc/security-groups-exemplo#sg-cidr"`); as trocas se encadeiam.
 3. Seções, nesta ordem (todas opcionais; o índice lateral sai dos `##`):
    `## Definição` (`<Definicao>`), `## Pontos-chave` (opcional: lista curta de fatos para decorar, um por linha,
    com o essencial em negrito), `## Explicação` (texto + `<Analogia>`), seções específicas do assunto

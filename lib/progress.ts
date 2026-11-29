@@ -49,13 +49,30 @@ const KEY_MOVES: Record<string, string> = {
   "saa/cost/ec2-compra": "saa/ec2/ec2-compra",
   "saa/cost/ec2-reserved-savings": "saa/ec2/ec2-reserved-savings",
   "saa/cost/s3-classes": "saa/s3/s3-classes",
+  // Cards que mudaram de página (chave completa `conceito#id`).
+  "saa/vpc/security-groups#sg-campos-regra": "saa/vpc/security-groups-exemplo#sg-campos-regra",
+  "saa/vpc/security-groups#sg-cidr": "saa/vpc/security-groups-exemplo#sg-cidr",
+  "saa/vpc/security-groups#sg-imutavel": "saa/vpc/security-groups-exemplo#sg-imutavel",
 };
 
-function movedKey(key: string): string {
+/** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */
+function moveOnce(key: string): string {
+  if (KEY_MOVES[key]) return KEY_MOVES[key];
   const [concept, card] = key.split("#");
   const to = KEY_MOVES[concept];
   if (!to) return key;
   return card === undefined ? to : `${to}#${card}`;
+}
+
+/** Aplica as trocas em sequência (ex.: pasta antiga → pasta nova → página nova do card). */
+function movedKey(key: string): string {
+  let k = key;
+  for (let i = 0; i < 4; i++) {
+    const next = moveOnce(k);
+    if (next === k) break;
+    k = next;
+  }
+  return k;
 }
 
 function renameKeys<T>(record: Record<string, T>): { next: Record<string, T>; changed: boolean } {
