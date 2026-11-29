@@ -1,20 +1,13 @@
 ---
-title: "EC2: tipos de instância, placement groups e armazenamento"
+title: "EC2: placement groups e armazenamento (EBS e instance store)"
 topic: EC2
 domain: performance
 order: 1
 tags: [ec2, ebs, instance-store, placement-group]
-relatedServices: [ec2-compra, ec2-auto-scaling, vpc-fundamentos]
+relatedServices: [ec2-tipos-instancia, ec2-compra, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-11-29
 flashcards:
-  - id: ec2-familias
-    front: "Quais as famílias de instância EC2 e para que serve cada uma?"
-    back: "Uso geral (M, T), otimizada para computação (C), para memória (R, X), para armazenamento (I, D) e computação acelerada com GPU (P, G)."
-  - id: ec2-burstable
-    front: "Como funcionam as instâncias T (t3, t4g)?"
-    back: "São burstable: rodam numa linha de base de CPU e acumulam créditos para picos de uso."
-    why: "Boas para cargas com pouco uso e picos curtos; com CPU alta o tempo todo, uma família M ou C sai melhor."
   - id: ec2-pg-cluster
     front: "Uma aplicação HPC precisa da menor latência e da maior vazão de rede entre instâncias. Qual placement group?"
     back: "Cluster: as instâncias ficam juntas, no mesmo rack e na mesma AZ."
@@ -53,12 +46,12 @@ flashcards:
 ## Definição
 
 <Definicao>
-A **EC2** é o serviço de servidores virtuais da AWS. Você escolhe o **tipo de instância** (CPU, memória, rede), onde ela fica fisicamente (**placement group**) e o **armazenamento**: EBS, que é um disco de rede persistente, ou instance store, que é um disco local temporário.
+Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**) e o **armazenamento**: EBS, que é um disco de rede persistente, ou instance store, que é um disco local temporário.
 </Definicao>
 
 ## Explicação
 
-O nome do tipo conta a história: em `m7g.large`, **m** é a família (uso geral), **7** a geração, **g** um atributo (processador Graviton) e **large** o tamanho.
+Placement groups controlam se as instâncias ficam juntas (menor latência) ou separadas (menos risco de cair junto).
 
 Para armazenamento:
 
@@ -67,7 +60,7 @@ Para armazenamento:
 - **EFS**: sistema de arquivos compartilhado entre várias instâncias e várias AZs (Linux).
 
 <Analogia>
-A instância é um carro alugado: você escolhe o modelo conforme a viagem. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
+A instância é um carro alugado. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
 </Analogia>
 
 ## Placement groups
@@ -133,4 +126,4 @@ EBS fica numa AZ só. “Mesmo disco em instâncias de várias AZs” → EFS, n
 
 ## Resumo em 1 linha
 
-<Resumo>Família certa para a carga, placement group para o arranjo físico, EBS para persistir e instance store para velocidade temporária.</Resumo>
+<Resumo>Placement group para o arranjo físico, EBS para persistir e instance store para velocidade temporária.</Resumo>

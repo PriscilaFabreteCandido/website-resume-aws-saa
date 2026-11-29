@@ -1,20 +1,13 @@
 ---
-title: "EC2: instance types, placement groups and storage"
+title: "EC2: placement groups and storage (EBS and instance store)"
 topic: EC2
 domain: performance
 order: 1
 tags: [ec2, ebs, instance-store, placement-group]
-relatedServices: [ec2-compra, ec2-auto-scaling, vpc-fundamentos]
+relatedServices: [ec2-tipos-instancia, ec2-compra, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-11-29
 flashcards:
-  - id: ec2-familias
-    front: "What are the EC2 instance families and what is each one for?"
-    back: "General purpose (M, T), compute optimized (C), memory optimized (R, X), storage optimized (I, D) and accelerated computing with GPUs (P, G)."
-  - id: ec2-burstable
-    front: "How do T instances (t3, t4g) work?"
-    back: "They are burstable: they run at a CPU baseline and earn credits to spend on spikes."
-    why: "Good for workloads with low usage and short spikes; with high CPU all the time, an M or C family is a better fit."
   - id: ec2-pg-cluster
     front: "An HPC application needs the lowest latency and highest network throughput between instances. Which placement group?"
     back: "Cluster: the instances sit together, on the same rack and in the same AZ."
@@ -53,12 +46,12 @@ flashcards:
 ## Definition
 
 <Definicao>
-**EC2** is AWS's virtual server service. You choose the **instance type** (CPU, memory, network), where it sits physically (**placement group**) and the **storage**: EBS, a persistent network disk, or instance store, a temporary local disk.
+After choosing the instance type, you still decide where it sits physically (**placement group**) and the **storage**: EBS, a persistent network disk, or instance store, a temporary local disk.
 </Definicao>
 
 ## Explanation
 
-The type name tells the story: in `m7g.large`, **m** is the family (general purpose), **7** the generation, **g** an attribute (Graviton processor) and **large** the size.
+Placement groups control whether instances sit together (lowest latency) or apart (less risk of failing together).
 
 For storage:
 
@@ -67,7 +60,7 @@ For storage:
 - **EFS**: a file system shared across many instances and many AZs (Linux).
 
 <Analogia>
-The instance is a rental car: you pick the model for the trip. EBS is your suitcase, which goes with you to the next car. Instance store is the glove box: handy and quick, but it stays with the car when you return it.
+The instance is a rental car. EBS is your suitcase, which goes with you to the next car. Instance store is the glove box: handy and quick, but it stays with the car when you return it.
 </Analogia>
 
 ## Placement groups
@@ -123,4 +116,4 @@ EBS lives in a single AZ. “Same disk for instances in several AZs” → EFS, 
 
 ## One-line summary
 
-<Resumo>The right family for the workload, a placement group for the physical layout, EBS to persist and instance store for temporary speed.</Resumo>
+<Resumo>A placement group for the physical layout, EBS to persist and instance store for temporary speed.</Resumo>
