@@ -37,6 +37,18 @@ flashcards:
   - id: sg-imutavel
     front: "Depois de criar um security group, dá para mudar o nome, a descrição ou a VPC?"
     back: "Não. Para isso, crie outro grupo. As regras, sim, você muda quando quiser."
+  - id: sg-entrada-vs-saida
+    front: "Qual a diferença entre regras de entrada e de saída de um security group?"
+    back: "Entrada: o que pode chegar na EC2 (alguém de fora abre a conexão, como você no navegador ou por SSH). Saída: o que a EC2 pode iniciar para fora (baixar pacotes, chamar uma API, conectar no banco)."
+    why: "O que importa é quem abre a conexão, não a direção de cada pacote."
+  - id: sg-saida-para-que
+    front: "Se o security group é stateful, para que existem regras de saída?"
+    back: "Para controlar as conexões novas que a própria EC2 inicia. A resposta de quem chegou pela entrada não depende delas."
+    why: "Restringir a saída limita o estrago se a instância for invadida (ela não consegue mandar dados para qualquer lugar)."
+  - id: sg-dnf-install
+    front: "O site e o SSH funcionam, mas dnf install httpd dá timeout na EC2. O que olhar no security group?"
+    back: "As regras de saída: a EC2 precisa poder iniciar conexões para fora (HTTPS 443, às vezes HTTP 80)."
+    why: "As regras de entrada não ajudam aqui, porque é a EC2 que abre a conexão. Confira também a rota (Internet Gateway ou NAT Gateway)."
   - id: sg-novo-padrao
     front: "Quais as regras de um security group que você acabou de criar?"
     back: "Nenhuma regra de entrada (bloqueia toda entrada) e uma regra de saída liberando todo o tráfego."
@@ -113,6 +125,33 @@ Um recurso pode ter vários security groups: as regras de todos se somam. Mudou 
 <Analogia>
 O security group é a lista de convidados na porta de cada apartamento. Em vez de escrever o nome de cada pessoa, dá para escrever “quem mora no bloco B” (outro security group): quem se mudar para o bloco B já entra, sem atualizar a lista.
 </Analogia>
+
+## Entrada vs saída: quem começa a conversa
+
+A diferença não é a direção de cada pacote: é **quem abre a conexão**.
+
+- **Regras de entrada (inbound)**: o que pode **chegar** na EC2. É aqui que você libera quem vem de fora, como você acessando o site pelo navegador (porta 80) ou conectando por SSH (porta 22).
+- **Regras de saída (outbound)**: o que a EC2 pode **iniciar** em direção à internet. Por exemplo, quando ela roda `dnf install httpd` e precisa baixar pacotes, ou quando chama uma API ou um banco de dados.
+
+Em nenhum dos dois casos é preciso regra para a **resposta**: o security group é **stateful** e deixa a resposta da mesma conexão voltar sozinha.
+
+<FluxoSG />
+
+<Analogia>
+O security group é o porteiro do prédio com **duas listas**. A **lista de entrada** diz quem pode vir visitar um morador. A **lista de saída** diz aonde os moradores podem ir. Se um visitante autorizado entrou e está conversando com o morador, as respostas do morador não precisam de outra autorização: fazem parte da mesma visita. E quando o morador sai para comprar pão, o porteiro confere a lista de saída, não a de entrada.
+</Analogia>
+
+<Comparacao titulo="Entrada vs saída">
+
+|                          | Regras de entrada (inbound)               | Regras de saída (outbound)                          |
+| ------------------------ | ----------------------------------------- | --------------------------------------------------- |
+| Quem abre a conexão      | Alguém de fora                            | A própria EC2                                       |
+| Exemplos                 | Você no navegador (80/443), SSH (22)      | `dnf install`, chamar API, conectar no banco (5432) |
+| Padrão de um grupo novo  | Nada liberado                             | Tudo liberado                                       |
+| A resposta precisa de regra? | Não: sai sozinha (stateful)           | Não: entra sozinha (stateful)                       |
+| Se faltar a regra        | Ninguém de fora consegue acessar (timeout) | A EC2 não consegue baixar nem chamar nada (timeout) |
+
+</Comparacao>
 
 ## Exemplo: criando um security group
 

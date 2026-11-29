@@ -2,6 +2,7 @@ import Link from "next/link";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
 import { Mermaid } from "@/components/mdx/Mermaid";
+import { SgFlow } from "@/components/mdx/SgFlow";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/types/content";
 
@@ -30,6 +31,9 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
   const t = dict.mdx;
 
   return {
+    // Animação de regras de entrada vs saída do security group (sem atributos).
+    FluxoSG: () => <SgFlow t={t.sgFlow} />,
+
     Definicao: ({ children }: { children: ReactNode }) => (
       <div className="callout flex flex-col gap-2 rounded-[26px] bg-accent-soft px-6 py-5 text-[19px] leading-relaxed">
         <Label className="text-accent">{t.definition}</Label>

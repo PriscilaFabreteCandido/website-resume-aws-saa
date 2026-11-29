@@ -124,7 +124,20 @@
     "use": "Use quando",
     "avoid": "Evite quando",
     "diagramLoading": "Desenhando o diagrama…",
-    "diagramError": "Não consegui desenhar este diagrama. Confira a sintaxe Mermaid."
+    "diagramError": "Não consegui desenhar este diagrama. Confira a sintaxe Mermaid.",
+    "sgFlow": {
+      "title": "Animação: regras de entrada e de saída do security group",
+      "inTitle": "Regras de entrada (inbound)",
+      "inSubtitle": "O que pode chegar na EC2: alguém de fora abre a conexão.",
+      "you": "Você",
+      "inGo": "porta 80 (site) ou 22 (SSH): a regra de entrada é conferida",
+      "outTitle": "Regras de saída (outbound)",
+      "outSubtitle": "O que a EC2 pode iniciar em direção à internet.",
+      "internet": "Internet",
+      "outGo": "dnf install httpd, API, banco: a regra de saída é conferida",
+      "back": "a resposta volta sozinha (stateful)",
+      "caption": "A regra é conferida só para quem começa a conversa (linha cheia). A resposta da mesma conexão (linha tracejada) passa sem regra nenhuma."
+    }
   },
   "cards": {
     "title": "Flashcards",

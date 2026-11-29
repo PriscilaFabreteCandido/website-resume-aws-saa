@@ -124,7 +124,20 @@
     "use": "Use when",
     "avoid": "Avoid when",
     "diagramLoading": "Drawing the diagram…",
-    "diagramError": "Could not draw this diagram. Check the Mermaid syntax."
+    "diagramError": "Could not draw this diagram. Check the Mermaid syntax.",
+    "sgFlow": {
+      "title": "Animation: security group inbound and outbound rules",
+      "inTitle": "Inbound rules",
+      "inSubtitle": "What can reach the EC2 instance: someone outside opens the connection.",
+      "you": "You",
+      "inGo": "port 80 (site) or 22 (SSH): the inbound rule is checked",
+      "outTitle": "Outbound rules",
+      "outSubtitle": "What the EC2 instance can start toward the internet.",
+      "internet": "Internet",
+      "outGo": "dnf install httpd, API, database: the outbound rule is checked",
+      "back": "the response comes back on its own (stateful)",
+      "caption": "The rule is only checked for whoever starts the conversation (solid line). The response on the same connection (dashed line) passes with no rule at all."
+    }
   },
   "cards": {
     "title": "Flashcards",

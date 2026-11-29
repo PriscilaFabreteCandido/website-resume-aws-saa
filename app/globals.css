@@ -305,6 +305,43 @@
 .tutorial-swipe {
   animation: swipe-demo 2.8s ease-in-out infinite;
 }
+/* Animação entrada/saída do security group: o pacote vai e, depois, a resposta volta. */
+@keyframes packet-right {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  8%,
+  42% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    left: calc(100% - 12px);
+    opacity: 0;
+  }
+}
+@keyframes packet-left {
+  0%,
+  50% {
+    left: calc(100% - 12px);
+    opacity: 0;
+  }
+  58%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: 0;
+    opacity: 0;
+  }
+}
+.packet-go {
+  animation: packet-right 3.2s ease-in-out infinite;
+}
+.packet-back {
+  animation: packet-left 3.2s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cloud-a,
@@ -313,6 +350,12 @@
   .rise,
   .tutorial-swipe {
     animation: none;
+  }
+  /* Sem animação: os pacotes ficam parados no meio do caminho. */
+  .packet-go,
+  .packet-back {
+    animation: none;
+    left: calc(50% - 6px);
   }
   .flip-inner {
     transition: none;

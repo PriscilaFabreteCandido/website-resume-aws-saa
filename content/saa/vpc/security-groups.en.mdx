@@ -37,6 +37,18 @@ flashcards:
   - id: sg-imutavel
     front: "After creating a security group, can you change its name, description or VPC?"
     back: "No. For that, create another group. The rules, yes, you can change whenever you want."
+  - id: sg-entrada-vs-saida
+    front: "What is the difference between a security group's inbound and outbound rules?"
+    back: "Inbound: what can reach the EC2 instance (someone outside opens the connection, like you in the browser or over SSH). Outbound: what the instance can start toward the outside (download packages, call an API, connect to the database)."
+    why: "What matters is who opens the connection, not the direction of each packet."
+  - id: sg-saida-para-que
+    front: "If the security group is stateful, why do outbound rules exist?"
+    back: "To control the new connections the EC2 instance itself starts. The response to whoever came in doesn't depend on them."
+    why: "Restricting outbound limits the damage if the instance is compromised (it can't send data anywhere)."
+  - id: sg-dnf-install
+    front: "The site and SSH work, but dnf install httpd times out on the EC2 instance. What do you check in the security group?"
+    back: "The outbound rules: the instance must be able to start connections to the outside (HTTPS 443, sometimes HTTP 80)."
+    why: "Inbound rules don't help here, because the instance opens the connection. Also check the route (Internet Gateway or NAT Gateway)."
   - id: sg-novo-padrao
     front: "What rules does a security group you just created have?"
     back: "No inbound rules (all inbound blocked) and one outbound rule allowing all traffic."
@@ -113,6 +125,33 @@ A resource can have several security groups: the rules of all of them add up. Ch
 <Analogia>
 The security group is the guest list at each apartment door. Instead of writing each person's name, you can write “whoever lives in block B” (another security group): anyone who moves into block B gets in, without updating the list.
 </Analogia>
+
+## Inbound vs outbound: who starts the conversation
+
+The difference isn't the direction of each packet: it's **who opens the connection**.
+
+- **Inbound rules**: what can **reach** the EC2 instance. This is where you allow whoever comes from outside, like you opening the site in the browser (port 80) or connecting over SSH (port 22).
+- **Outbound rules**: what the EC2 instance can **start** toward the internet. For example, when it runs `dnf install httpd` and needs to download packages, or when it calls an API or a database.
+
+In neither case do you need a rule for the **response**: the security group is **stateful** and lets the response on the same connection come back on its own.
+
+<FluxoSG />
+
+<Analogia>
+The security group is the building's doorman with **two lists**. The **inbound list** says who can come visit a resident. The **outbound list** says where residents can go. If an allowed visitor came in and is talking to the resident, the resident's replies need no further permission: they're part of the same visit. And when the resident goes out to buy bread, the doorman checks the outbound list, not the inbound one.
+</Analogia>
+
+<Comparacao titulo="Inbound vs outbound">
+
+|                           | Inbound rules                            | Outbound rules                                       |
+| ------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| Who opens the connection  | Someone outside                          | The EC2 instance itself                              |
+| Examples                  | You in the browser (80/443), SSH (22)    | `dnf install`, calling an API, the database (5432)   |
+| Default for a new group   | Nothing allowed                          | Everything allowed                                   |
+| Does the response need a rule? | No: it goes out on its own (stateful) | No: it comes in on its own (stateful)             |
+| If the rule is missing    | Nobody outside can reach it (timeout)    | The instance can't download or call anything (timeout) |
+
+</Comparacao>
 
 ## Example: creating a security group
 
