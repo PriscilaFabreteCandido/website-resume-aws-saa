@@ -28,6 +28,16 @@ flashcards:
     front: "What is the best practice for SSH access with security groups?"
     back: "Keep a separate security group just for SSH (port 22, allowed only from the admin's IP) and attach it only when needed."
     why: "That way you can remove access in one go without touching the app's rules. Even better: Session Manager, with no port 22 open."
+  - id: sg-campos-regra
+    front: "What information does a security group rule have?"
+    back: "Protocol (TCP, UDP, ICMP or all), a port or port range, a source (inbound) or destination (outbound) and an optional description."
+    why: "In the console, the “Type” field is just a shortcut: picking SSH fills in TCP and port 22."
+  - id: sg-cidr
+    front: "In a rule, what do 203.0.113.10/32, 0.0.0.0/0 and ::/0 mean?"
+    back: "/32 is a single IP. 0.0.0.0/0 is any IPv4 address. ::/0 is any IPv6 address."
+  - id: sg-imutavel
+    front: "After creating a security group, can you change its name, description or VPC?"
+    back: "No. For that, create another group. The rules, yes, you can change whenever you want."
   - id: sg-novo-padrao
     front: "What rules does a security group you just created have?"
     back: "No inbound rules (all inbound blocked) and one outbound rule allowing all traffic."
@@ -87,6 +97,9 @@ A **security group** is a virtual firewall attached to a resource's network inte
 - It's good practice to keep a **separate security group just for SSH access**.
 - The app doesn't respond and you get a **timeout**? Suspect the **security group** first. If you get **connection refused**, the traffic got there and the problem is the application.
 - By default: **all inbound blocked** and **all outbound allowed**.
+- It's **stateful**: allow the inbound traffic and the **response goes out on its own**, with no outbound rule (and vice versa). See “Security Group vs Network ACL”.
+- It only has **Allow** rules: you can't deny an IP.
+- **Name, description and VPC can't change** after creation; you can change the rules any time, and they apply right away.
 
 ## Explanation
 
@@ -101,6 +114,70 @@ A resource can have several security groups: the rules of all of them add up. Ch
 <Analogia>
 The security group is the guest list at each apartment door. Instead of writing each person's name, you can write “whoever lives in block B” (another security group): anyone who moves into block B gets in, without updating the list.
 </Analogia>
+
+## Example: creating a security group
+
+Scenario: a web server that takes HTTPS from the internet and SSH only from the office, and a database that only accepts connections from that server.
+
+### In the console (EC2 › Security Groups › Create security group)
+
+<Comparacao titulo="Each field and what it does">
+
+| Field                    | Example                    | What it does                                                                |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------------- |
+| Name                     | `sg-web`                   | Identifies the group. Can't change after creation.                          |
+| Description              | `Web server`               | Required. Also can't change later.                                          |
+| VPC                      | `vpc-0abc1234`             | Where the group applies. Only resources in this VPC can use it.             |
+| Inbound rule · Type      | `HTTPS`                    | Shortcut that fills protocol and port (SSH = TCP 22, HTTPS = TCP 443).      |
+| Protocol                 | `TCP`                      | TCP, UDP, ICMP or all.                                                      |
+| Port range               | `443`                      | One port or a range (e.g. `1024-65535`).                                    |
+| Source                   | `0.0.0.0/0`                | Who can reach it: an IP range (CIDR), another security group or a prefix list. |
+| Rule description         | `Public HTTPS`             | Optional; helps you understand the rule later.                              |
+| Outbound rule            | All traffic → `0.0.0.0/0`  | Created by default. You can delete or restrict it.                          |
+| Tags                     | `Project = store`          | Organization and cost reporting.                                            |
+
+</Comparacao>
+
+The inbound rules of the two groups:
+
+<Comparacao titulo="Example inbound rules">
+
+| Group    | Type        | Protocol | Port | Source              | Why                                          |
+| -------- | ----------- | -------- | ---- | ------------------- | -------------------------------------------- |
+| sg-web   | HTTPS       | TCP      | 443  | `0.0.0.0/0`         | Anyone can reach the site                    |
+| sg-web   | SSH         | TCP      | 22   | `203.0.113.10/32`   | Only the office IP (`/32` = a single IP)     |
+| sg-db    | PostgreSQL  | TCP      | 5432 | `sg-web`            | Only members of the web server's group       |
+
+</Comparacao>
+
+Notice: no outbound rule was created for the responses. Because the security group is **stateful**, the HTTPS response goes back to the client on its own.
+
+### The same with the AWS CLI
+
+```bash
+# 1. Create the web server group in the VPC
+aws ec2 create-security-group \
+  --group-name sg-web \
+  --description "Web server" \
+  --vpc-id vpc-0abc1234
+
+# 2. HTTPS from anywhere
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 443 --cidr 0.0.0.0/0
+
+# 3. SSH only from the office IP
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0web111 \
+  --protocol tcp --port 22 --cidr 203.0.113.10/32
+
+# 4. The database only accepts members of the web server group
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-0db222 \
+  --protocol tcp --port 5432 --source-group sg-0web111
+```
+
+`create-security-group` returns the group ID (`sg-...`), which the next commands use. The IDs above are examples.
 
 ## Default rules
 
