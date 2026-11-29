@@ -12,6 +12,22 @@ flashcards:
     front: "What is a security group?"
     back: "A virtual firewall attached to a resource's network interface (like an EC2 instance) that controls inbound and outbound traffic with Allow rules."
     why: "It belongs to a VPC and only has allow rules: anything not allowed is blocked."
+  - id: sg-varias-instancias
+    front: "Can a security group be associated with several instances?"
+    back: "Yes. The same group can be on many instances, and an instance can have several groups."
+    why: "Changing a group's rule changes access for every instance using it."
+  - id: sg-escopo
+    front: "What is the scope of a security group?"
+    back: "A region and VPC combination: it only applies to resources in that VPC, in that region."
+    why: "In another region or VPC, you create another group (or use Security Group VPC Association, within the same region)."
+  - id: sg-fora-da-ec2
+    front: "A security group blocked a packet. Does the instance (the operating system) know?"
+    back: "No. The security group sits outside the EC2 instance: blocked traffic never reaches it."
+    why: "That's why the OS firewall shows nothing, and the symptom is usually a timeout."
+  - id: sg-ssh-separado
+    front: "What is the best practice for SSH access with security groups?"
+    back: "Keep a separate security group just for SSH (port 22, allowed only from the admin's IP) and attach it only when needed."
+    why: "That way you can remove access in one go without touching the app's rules. Even better: Session Manager, with no port 22 open."
   - id: sg-novo-padrao
     front: "What rules does a security group you just created have?"
     back: "No inbound rules (all inbound blocked) and one outbound rule allowing all traffic."
@@ -62,6 +78,15 @@ flashcards:
 <Definicao>
 A **security group** is a virtual firewall attached to a resource's network interface (like an EC2 instance). It only has **Allow** rules, is **stateful** and belongs to a **VPC**. Anything not allowed is blocked.
 </Definicao>
+
+## Key points
+
+- It can be associated with **several instances**, and an instance can have **several** security groups.
+- It's restricted to a **region and VPC combination**.
+- It sits **outside the EC2 instance**: if traffic is blocked, the instance never even sees it.
+- It's good practice to keep a **separate security group just for SSH access**.
+- The app doesn't respond and you get a **timeout**? Suspect the **security group** first. If you get **connection refused**, the traffic got there and the problem is the application.
+- By default: **all inbound blocked** and **all outbound allowed**.
 
 ## Explanation
 

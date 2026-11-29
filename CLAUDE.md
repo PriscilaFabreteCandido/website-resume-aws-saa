@@ -54,7 +54,8 @@ Trilhas: `fundamentos`, `boas-praticas`, `saa` (domínios `security`, `resilienc
      Um serviço que aparece em vários domínios tem um conceito em cada grupo com o mesmo `topic`
      (ex.: S3 em Segurança, Resiliência e Custo).
 3. Seções, nesta ordem (todas opcionais; o índice lateral sai dos `##`):
-   `## Definição` (`<Definicao>`), `## Explicação` (texto + `<Analogia>`), seções específicas do assunto
+   `## Definição` (`<Definicao>`), `## Pontos-chave` (opcional: lista curta de fatos para decorar, um por linha,
+   com o essencial em negrito), `## Explicação` (texto + `<Analogia>`), seções específicas do assunto
    (ex.: “Estrutura de uma policy”, “Criptografia”), `## Quando usar / Quando NÃO usar` (`<QuandoUsar>` com `<Usar>`/`<Evitar>`),
    `## Comparação` (`<Comparacao titulo="...">` + tabela Markdown), `## Diagrama`, `## Pegadinhas da prova`
    (`<Atencao>` e `<Dica>`), `## Resumo em 1 linha` (`<Resumo>`).

@@ -12,6 +12,22 @@ flashcards:
     front: "O que é um security group?"
     back: "Um firewall virtual ligado à interface de rede de um recurso (como uma EC2), que controla o tráfego de entrada e de saída com regras de Allow."
     why: "Ele pertence a uma VPC e só tem regras de permissão: o que não é liberado fica bloqueado."
+  - id: sg-varias-instancias
+    front: "Um security group pode ser associado a várias instâncias?"
+    back: "Sim. O mesmo grupo pode estar em várias instâncias, e uma instância pode ter vários grupos."
+    why: "Mudar uma regra do grupo muda o acesso de todas as instâncias que usam ele."
+  - id: sg-escopo
+    front: "Qual o escopo de um security group?"
+    back: "Uma combinação de região e VPC: ele só vale para recursos daquela VPC, naquela região."
+    why: "Em outra região ou outra VPC, você cria outro grupo (ou usa o Security Group VPC Association, na mesma região)."
+  - id: sg-fora-da-ec2
+    front: "Um security group bloqueou um pacote. A instância (o sistema operacional) fica sabendo?"
+    back: "Não. O security group fica fora da EC2: o tráfego bloqueado nem chega à instância."
+    why: "Por isso o firewall do sistema operacional não mostra nada, e o sintoma costuma ser timeout."
+  - id: sg-ssh-separado
+    front: "Qual a boa prática para o acesso SSH com security groups?"
+    back: "Manter um security group separado só para o SSH (porta 22, liberada só para o IP de quem administra) e associá-lo apenas quando necessário."
+    why: "Assim dá para tirar o acesso de uma vez sem mexer nas regras da aplicação. Melhor ainda: Session Manager, sem porta 22 aberta."
   - id: sg-novo-padrao
     front: "Quais as regras de um security group que você acabou de criar?"
     back: "Nenhuma regra de entrada (bloqueia toda entrada) e uma regra de saída liberando todo o tráfego."
@@ -62,6 +78,15 @@ flashcards:
 <Definicao>
 O **security group** é um firewall virtual ligado à interface de rede de um recurso (como uma EC2). Ele tem só regras de **Allow**, é **stateful** e pertence a uma **VPC**. O que não estiver liberado fica bloqueado.
 </Definicao>
+
+## Pontos-chave
+
+- Pode ser associado a **várias instâncias**, e uma instância pode ter **vários** security groups.
+- Fica restrito a uma **combinação de região e VPC**.
+- Fica **fora da EC2**: se o tráfego for bloqueado, a instância nem fica sabendo dele.
+- É bom manter um security group **separado só para o acesso SSH**.
+- A aplicação não responde e dá **timeout**? Desconfie primeiro do **security group**. Se der **connection refused**, o tráfego chegou e o problema é a aplicação.
+- Por padrão: **toda entrada bloqueada** e **toda saída liberada**.
 
 ## Explicação
 
