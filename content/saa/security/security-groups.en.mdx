@@ -1,0 +1,151 @@
+---
+title: "Security Groups: rules, defaults and best practices"
+topic: VPC
+domain: security
+order: 5
+tags: [vpc, security-group, firewall, ec2]
+relatedServices: [sg-vs-nacl, vpc-fundamentos, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: sg-o-que-e
+    front: "What is a security group?"
+    back: "A virtual firewall attached to a resource's network interface (like an EC2 instance) that controls inbound and outbound traffic with Allow rules."
+    why: "It belongs to a VPC and only has allow rules: anything not allowed is blocked."
+  - id: sg-novo-padrao
+    front: "What rules does a security group you just created have?"
+    back: "No inbound rules (all inbound blocked) and one outbound rule allowing all traffic."
+  - id: sg-default-vpc
+    front: "What does the VPC's “default” security group allow? Can you delete it?"
+    back: "Inbound only from resources using that same group, and all outbound. You can edit its rules, but you can't delete the group."
+  - id: sg-referencia
+    front: "The database must only accept connections from the app servers, which scale and change IPs. How do you allow that?"
+    back: "In the database's security group, an inbound rule on the database port with the app's security group as the source (not IPs)."
+    why: "Any new instance using the app group gets access right away, without touching the rule."
+  - id: sg-referencia-escopo
+    front: "Can a rule use a security group from another VPC as its source?"
+    back: "Only if the VPCs are connected: in the same VPC, through VPC peering or (inbound) through a Transit Gateway."
+  - id: sg-camadas
+    front: "How do you set up the security groups of a 3-tier application (ALB, app, database)?"
+    back: "ALB: inbound 443 from 0.0.0.0/0. App: inbound only from the ALB's SG. Database: inbound only from the app's SG, on the database port."
+  - id: sg-varios
+    front: "An instance has two security groups. How are the rules combined?"
+    back: "They add up: the rules of all groups become a single set, and one allowing the traffic is enough."
+    why: "By default up to 5 security groups fit per network interface (adjustable up to 16)."
+  - id: sg-limite-regras
+    front: "How many rules fit in a security group by default?"
+    back: "60 inbound and 60 outbound (counted separately for IPv4 and IPv6), and you can request an increase."
+  - id: sg-mudanca
+    front: "You change a security group rule. Do you need to restart the instances?"
+    back: "No. The change applies automatically to every resource attached to the group."
+  - id: sg-self
+    front: "Cluster nodes need to talk to each other on any port. What rule do you create?"
+    back: "An inbound rule whose source is the security group itself (self-reference)."
+  - id: sg-cloudfront
+    front: "How do you let the ALB accept traffic only from CloudFront?"
+    back: "An inbound rule with the managed prefix list com.amazonaws.global.cloudfront.origin-facing as the source."
+    why: "The list holds the IPs of CloudFront's origin-facing servers, and AWS keeps it up to date."
+  - id: sg-timeout
+    front: "Reaching the instance gives “connection timeout”. What if it gave “connection refused”? What does each mean?"
+    back: "Timeout: the traffic never got there, usually a security group (or NACL/route) blocking. Refused: it reached the instance, but nothing is listening on the port."
+  - id: sg-bloquear-ip
+    front: "Can you deny a specific IP in a security group?"
+    back: "No. Security groups only have Allow. To deny an IP, use the NACL (or AWS WAF, for web applications)."
+  - id: sg-outra-vpc
+    front: "How do you reuse the same security group in another VPC in the same region?"
+    back: "With Security Group VPC Association, which associates the group with other VPCs in the same region."
+    why: "Without it, a security group can only be used by resources in the VPC where it was created."
+---
+
+## Definition
+
+<Definicao>
+A **security group** is a virtual firewall attached to a resource's network interface (like an EC2 instance). It only has **Allow** rules, is **stateful** and belongs to a **VPC**. Anything not allowed is blocked.
+</Definicao>
+
+## Explanation
+
+Each rule sets the **protocol**, **port** and **source** (inbound) or **destination** (outbound). The source can be:
+
+- an IP range (CIDR), like `203.0.113.0/24`;
+- **another security group**, the recommended way to connect application tiers;
+- a **prefix list**, like CloudFront's.
+
+A resource can have several security groups: the rules of all of them add up. Changed a rule? It applies right away to everything using the group, with no restart.
+
+<Analogia>
+The security group is the guest list at each apartment door. Instead of writing each person's name, you can write “whoever lives in block B” (another security group): anyone who moves into block B gets in, without updating the list.
+</Analogia>
+
+## Default rules
+
+<Comparacao titulo="New security group vs the VPC's “default”">
+
+|                  | New security group           | VPC “default” security group                 |
+| ---------------- | ---------------------------- | -------------------------------------------- |
+| Inbound          | None (everything blocked)    | Only from resources in the same group        |
+| Outbound         | Everything allowed           | Everything allowed                           |
+| Can delete?      | Yes                          | No (you can only edit the rules)             |
+
+</Comparacao>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Do">
+
+- Use another security group as the source between tiers (ALB → app → database)
+- Allow only the ports needed, only from who needs them
+- Use Session Manager instead of opening port 22 to the internet
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- `0.0.0.0/0` on database or SSH ports
+- Listing IPs of instances that scale (they change)
+- Trying to block an IP in a security group: it has no Deny
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="Rules for a 3-tier application">
+
+| Security group | Inbound                          | Source                          |
+| -------------- | -------------------------------- | ------------------------------- |
+| sg-alb         | 443 (HTTPS)                      | 0.0.0.0/0 (or CloudFront's list) |
+| sg-app         | 8080 (application port)          | sg-alb                          |
+| sg-db          | 5432 (PostgreSQL) or 3306 (MySQL) | sg-app                         |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  U((Internet)):::cinza -->|443| ALB[ALB · sg-alb]:::lilas
+  ALB -->|8080, source sg-alb| APP([EC2 · sg-app]):::azul
+  APP -->|5432, source sg-app| DB[(RDS · sg-db)]:::menta
+  U -.->|blocked| DB
+```
+
+Each tier only accepts the tier before it, by pointing to its security group.
+
+## Exam traps
+
+<Atencao>
+“Allow the database only for the app, which uses Auto Scaling” → source = the app's security group. Allowing the subnet's IP range works, but it's more open and not the best answer.
+</Atencao>
+
+<Atencao>
+Security groups don't deny. “Block a malicious IP” → NACL or WAF.
+</Atencao>
+
+<Dica>
+“Timeout” → a rule blocking (security group, NACL or route). “Connection refused” → the app isn't listening. “Only CloudFront reaches the origin” → CloudFront's prefix list in the security group.
+</Dica>
+
+## One-line summary
+
+<Resumo>Allow only, stateful, per network interface; connect tiers by pointing to another security group, and anything not allowed is blocked.</Resumo>
