@@ -6,12 +6,28 @@ order: 4
 tags: [vpc, networking, firewall]
 relatedServices: [vpc-fundamentos, vpc-conectividade, role-vs-policy]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-11-29
 flashcards:
+  - id: sgnacl-stateful-o-que-e
+    front: "What does it mean for a firewall to be stateful?"
+    back: "It remembers connections: if the request was allowed, the response for that connection gets through automatically, with no rule needed in the other direction."
+  - id: sgnacl-stateless-o-que-e
+    front: "What does it mean for a firewall to be stateless?"
+    back: "It remembers nothing: it evaluates each packet on its own. You need one rule for the way in and another for the way back."
   - id: sgnacl-estado
     front: "Security group and NACL: which is stateful and which is stateless?"
     back: "The security group is stateful. The NACL is stateless."
     why: "The SG remembers the connection and lets the response out on its own; the NACL needs rules for both directions."
+  - id: sgnacl-sg-resposta
+    front: "The security group allows inbound on port 443 and has no outbound rules. Does the HTTPS response reach the client?"
+    back: "Yes. The security group is stateful: the response to an allowed connection goes out on its own."
+  - id: sgnacl-sg-saida
+    front: "The instance opens a connection to the outside (outbound is allowed in the security group). Does it need an inbound rule for the response?"
+    back: "No. Stateful works both ways: the response to a connection the instance started comes back in on its own."
+  - id: sgnacl-nacl-resposta
+    front: "The NACL allows inbound on port 443, but outbound only has the default Deny. Does the HTTPS response reach the client?"
+    back: "No. The NACL is stateless: you need an outbound rule allowing the ephemeral ports (1024–65535)."
+    why: "The client picks an ephemeral port to receive the response; the NACL doesn't know that packet is a response."
   - id: sgnacl-bloquear-ip
     front: "You need to block one specific malicious IP. Security group or NACL?"
     back: "NACL."
@@ -36,6 +52,23 @@ The NACL remembers nothing. You must allow both directions, including the epheme
 <Analogia>
 The security group is the building's doorman: recognizes who came in and lets them out. The NACL is the gate of the gated community: checks the list every time, on the way in and on the way out.
 </Analogia>
+
+## Stateful vs stateless in practice
+
+A client opens an HTTPS site on your EC2 instance. The request comes in on port **443**; the response goes back to an **ephemeral port** the client picked (somewhere between 1024 and 65535).
+
+- **Security group (stateful)**: allowing inbound 443 is enough. The response goes out on its own, because the SG knows it belongs to a connection it already accepted. The same works the other way: if the instance starts the connection, the response comes in without an inbound rule.
+- **NACL (stateless)**: allowing inbound 443 isn't enough. It sees the response as just another packet, so it needs an **outbound** rule for ports 1024–65535. Without it, the request arrives and the response dies on the way back.
+
+<Comparacao titulo="Stateful vs stateless">
+
+|                                | Stateful (security group)           | Stateless (NACL)                              |
+| ------------------------------ | ----------------------------------- | --------------------------------------------- |
+| Remembers connections?         | Yes                                 | No                                            |
+| Response to an allowed connection | Gets through on its own          | Needs a rule in the other direction           |
+| Rules for an HTTPS site        | Inbound 443                         | Inbound 443 + outbound 1024–65535             |
+
+</Comparacao>
 
 ## When to use / When NOT to use
 
