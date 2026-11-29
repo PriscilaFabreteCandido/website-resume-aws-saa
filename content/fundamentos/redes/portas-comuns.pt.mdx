@@ -1,0 +1,165 @@
+---
+title: "Portas que você precisa saber (SSH 22, HTTPS 443, bancos e mais)"
+topic: Portas
+domain: redes
+order: 2
+tags: [redes, portas, security-group, fundamentos]
+relatedServices: [security-groups, network-acl, sg-vs-nacl]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: port-ssh
+    front: "Qual porta o SSH usa? E o SFTP?"
+    back: "22 (TCP). O SFTP roda por dentro do SSH, então também usa a 22."
+    why: "Acesso a instâncias Linux. Libere só para o seu IP, ou use Session Manager e não abra a 22."
+  - id: port-rdp
+    front: "Qual porta o RDP (área de trabalho remota do Windows) usa?"
+    back: "3389 (TCP)."
+  - id: port-http-https
+    front: "Quais as portas do HTTP e do HTTPS?"
+    back: "HTTP: 80. HTTPS: 443. As duas TCP."
+  - id: port-ftp
+    front: "Qual porta o FTP usa?"
+    back: "21 (TCP) para os comandos."
+    why: "FTP não é criptografado. A alternativa segura é o SFTP, na porta 22."
+  - id: port-mysql
+    front: "Qual porta usam MySQL, MariaDB e Aurora MySQL?"
+    back: "3306 (TCP)."
+  - id: port-postgres
+    front: "Qual porta usam PostgreSQL e Aurora PostgreSQL?"
+    back: "5432 (TCP)."
+  - id: port-sqlserver-oracle
+    front: "Quais as portas do Microsoft SQL Server e do Oracle?"
+    back: "SQL Server: 1433. Oracle: 1521. As duas TCP."
+  - id: port-nfs-efs
+    front: "A EC2 não consegue montar o EFS. Que porta o security group do EFS precisa liberar?"
+    back: "2049 (TCP), a porta do NFS, vinda do security group das instâncias."
+  - id: port-smb
+    front: "Qual porta o FSx for Windows File Server (SMB) usa?"
+    back: "445 (TCP), a porta do SMB."
+  - id: port-dns
+    front: "Qual porta o DNS usa, e com qual protocolo?"
+    back: "53, em UDP (consultas comuns) e TCP (respostas grandes e transferência de zona)."
+  - id: port-smtp
+    front: "Qual a porta do SMTP, e o que a AWS faz com ela na EC2?"
+    back: "25 (TCP). A AWS restringe o envio pela porta 25 nas instâncias EC2 por padrão; para liberar, é preciso pedir."
+    why: "Para enviar e-mail da AWS, o caminho comum é o Amazon SES (portas 587 ou 465 com TLS)."
+  - id: port-redis-memcached
+    front: "Quais as portas do Redis e do Memcached (ElastiCache)?"
+    back: "Redis: 6379. Memcached: 11211."
+  - id: port-redshift
+    front: "Qual a porta padrão do Amazon Redshift?"
+    back: "5439 (TCP)."
+  - id: port-ldap
+    front: "Quais as portas do LDAP e do LDAPS (Active Directory)?"
+    back: "LDAP: 389. LDAPS (com TLS): 636."
+  - id: port-vpn-bgp
+    front: "Quais portas uma Site-to-Site VPN e o Direct Connect usam?"
+    back: "VPN (IPsec): UDP 500 e UDP 4500. BGP, que troca as rotas na VPN e no Direct Connect: TCP 179."
+  - id: port-ntp
+    front: "Qual porta o NTP (sincronizar o relógio) usa?"
+    back: "123 (UDP)."
+  - id: port-efemeras
+    front: "O que são portas efêmeras e qual faixa liberar?"
+    back: "Portas temporárias que o cliente escolhe para receber a resposta. Para cobrir todos os casos: 1024–65535."
+    why: "Importam na NACL, que é stateless e precisa de regra para a volta."
+---
+
+## Definição
+
+<Definicao>
+Uma **porta** é o “número do apartamento” de um serviço dentro de uma máquina: o IP leva até o servidor, a porta leva até o programa certo (SSH, site, banco). Nas regras de **security group** e **NACL**, você sempre libera **protocolo + porta + origem**.
+</Definicao>
+
+## Pontos-chave
+
+- **22** SSH (e SFTP) · **3389** RDP · **80** HTTP · **443** HTTPS · **21** FTP.
+- Bancos: **3306** MySQL/MariaDB/Aurora MySQL · **5432** PostgreSQL/Aurora PostgreSQL · **1433** SQL Server · **1521** Oracle.
+- Armazenamento: **2049** NFS (EFS) · **445** SMB (FSx for Windows).
+- Cache: **6379** Redis · **11211** Memcached. Data warehouse: **5439** Redshift.
+- Rede: **53** DNS (UDP e TCP) · **123** NTP (UDP) · **25** SMTP · **389/636** LDAP/LDAPS · **179** BGP · **500/4500** UDP IPsec.
+- **Portas efêmeras**: 1024–65535 (as respostas voltam por elas).
+- A maioria é **TCP**. DNS também usa **UDP**; NTP e IPsec são **UDP**.
+
+## Explicação
+
+Na prova, a porta aparece em dois tipos de questão:
+
+1. **“O que liberar?”**: “a aplicação não conecta no RDS PostgreSQL” → regra de entrada na **5432** no security group do banco, com origem no security group da aplicação.
+2. **“O que está errado?”**: “liberou a 80 e o site HTTPS não abre” → o HTTPS é na **443**.
+
+Os bancos do RDS e do Aurora usam a porta padrão do motor (MySQL 3306, PostgreSQL 5432...), mas dá para trocar na criação. Se a questão não disser nada, vale a padrão.
+
+<Analogia>
+O IP é o endereço do prédio; a porta é o número do apartamento. A 22 é o apartamento do zelador (SSH), a 443 é a recepção que atende o público com segurança (HTTPS) e a 5432 é o arquivo do PostgreSQL, que só os funcionários (a aplicação) podem visitar.
+</Analogia>
+
+## Acesso e web
+
+<Comparacao titulo="Acesso remoto e web">
+
+| Porta | Protocolo | Serviço       | Onde aparece na AWS                                  |
+| ----- | --------- | ------------- | ---------------------------------------------------- |
+| 22    | TCP       | SSH / SFTP    | Acesso a EC2 Linux; AWS Transfer Family (SFTP)       |
+| 3389  | TCP       | RDP           | Acesso a EC2 Windows                                 |
+| 80    | TCP       | HTTP          | Site sem criptografia; redirect para HTTPS no ALB    |
+| 443   | TCP       | HTTPS         | Sites, APIs, ALB, CloudFront, VPC endpoints          |
+| 21    | TCP       | FTP           | AWS Transfer Family (FTP)                            |
+
+</Comparacao>
+
+## Bancos, cache e armazenamento
+
+<Comparacao titulo="Bancos de dados, cache e arquivos">
+
+| Porta | Serviço                                   | Onde aparece na AWS                    |
+| ----- | ----------------------------------------- | -------------------------------------- |
+| 3306  | MySQL, MariaDB, Aurora MySQL              | RDS, Aurora                            |
+| 5432  | PostgreSQL, Aurora PostgreSQL             | RDS, Aurora                            |
+| 1433  | Microsoft SQL Server                      | RDS for SQL Server                     |
+| 1521  | Oracle                                    | RDS for Oracle                         |
+| 5439  | Redshift                                  | Amazon Redshift                        |
+| 6379  | Redis                                     | ElastiCache (Redis/Valkey), MemoryDB   |
+| 11211 | Memcached                                 | ElastiCache for Memcached              |
+| 2049  | NFS                                       | Amazon EFS, FSx for OpenZFS/ONTAP      |
+| 445   | SMB                                       | FSx for Windows File Server            |
+
+</Comparacao>
+
+## Rede e infraestrutura
+
+<Comparacao titulo="Rede, e-mail e identidade">
+
+| Porta       | Protocolo   | Serviço           | Onde aparece na AWS                             |
+| ----------- | ----------- | ----------------- | ----------------------------------------------- |
+| 53          | UDP e TCP   | DNS               | Route 53, Route 53 Resolver                     |
+| 123         | UDP         | NTP               | Amazon Time Sync                                |
+| 25          | TCP         | SMTP              | Restrita na EC2 por padrão; use o SES           |
+| 389 / 636   | TCP         | LDAP / LDAPS      | AWS Directory Service (Active Directory)        |
+| 179         | TCP         | BGP               | Direct Connect e Site-to-Site VPN (rotas)       |
+| 500 / 4500  | UDP         | IPsec (IKE/NAT-T) | Site-to-Site VPN                                |
+| 1024–65535  | TCP/UDP     | Portas efêmeras   | Respostas; regras de NACL                       |
+
+</Comparacao>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Liberou a 80, mas o site HTTPS não abre” → falta a **443**. HTTP e HTTPS são portas diferentes.
+</Atencao>
+
+<Atencao>
+“EC2 não monta o EFS” → o security group do EFS precisa liberar **2049** (NFS) vindo das instâncias.
+</Atencao>
+
+<Atencao>
+“Abrir a 22 para 0.0.0.0/0” é sempre a alternativa errada em questões de segurança. Libere só o seu IP ou use Session Manager.
+</Atencao>
+
+<Dica>
+Para decorar: **22** “dois patinhos” entram pelo SSH; **443** é o “80 com cadeado”; **3306** MySQL e **5432** Postgres são as mais cobradas em questões de RDS; **2049** é EFS.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>22 SSH, 3389 RDP, 80/443 web, 3306 MySQL, 5432 Postgres, 1433 SQL Server, 1521 Oracle, 2049 EFS, 445 SMB, 6379 Redis, 53 DNS e respostas em 1024–65535.</Resumo>
