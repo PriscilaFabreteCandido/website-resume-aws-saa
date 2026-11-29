@@ -1,0 +1,141 @@
+---
+title: "EC2: Reserved Instances, Savings Plans e Spot a fundo"
+topic: EC2
+domain: cost
+order: 2
+tags: [ec2, custo, reserved, savings-plans, spot]
+relatedServices: [ec2-compra, ec2-tipos-instancia, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: ec2ri-atributos
+    front: "Quais atributos definem uma Reserved Instance (e precisam bater com a instância para o desconto valer)?"
+    back: "Tipo de instância, região, tenancy (compartilhada ou dedicada) e plataforma (sistema operacional)."
+  - id: ec2ri-pagamento
+    front: "Quais as formas de pagamento de uma Reserved Instance e qual dá mais desconto?"
+    back: "No Upfront, Partial Upfront e All Upfront. All Upfront com prazo de 3 anos dá o maior desconto."
+  - id: ec2ri-standard
+    front: "O que dá para mudar numa Standard Reserved Instance durante o prazo?"
+    back: "AZ, escopo (regional ou zonal), tamanho dentro da mesma família (Linux) e tipo de rede. A família não muda."
+    why: "Desconto de até ~72%. Pode ser vendida no Reserved Instance Marketplace."
+  - id: ec2ri-convertible
+    front: "Você vai precisar trocar de família de instância (ex.: de m5 para c6g) durante o prazo. Que tipo de Reserved Instance comprar?"
+    back: "Convertible: troca por outra Convertible com outra família, sistema ou tenancy, desde que de valor igual ou maior."
+    why: "Desconto de até ~66%, menor que o da Standard, em troca da flexibilidade."
+  - id: ec2ri-marketplace
+    front: "Sobraram Reserved Instances que você não vai usar. Dá para vender?"
+    back: "Só as Standard, no Reserved Instance Marketplace. Convertible não pode ser vendida."
+  - id: ec2ri-zonal
+    front: "Qual a diferença entre Reserved Instance regional e zonal?"
+    back: "Regional: desconto em qualquer AZ da região e flexibilidade de tamanho, sem reservar capacidade. Zonal: reserva capacidade numa AZ específica, sem flexibilidade de tamanho."
+  - id: ec2ri-desconto-automatico
+    front: "Comprei uma Reserved Instance. Preciso lançar uma instância “reservada”?"
+    back: "Não. Reserved Instance é um desconto na fatura: vale automaticamente para as instâncias em execução que batem com os atributos."
+  - id: ec2sp-tipos
+    front: "Quais os tipos de Savings Plans para computação e o que cada um cobre?"
+    back: "Compute Savings Plans: qualquer família, tamanho, região, sistema e tenancy, além de Fargate e Lambda. EC2 Instance Savings Plans: uma família numa região, com tamanho, sistema e tenancy livres."
+  - id: ec2sp-descontos
+    front: "Ordene pelo desconto máximo: Standard RI, Convertible RI, Compute Savings Plans, EC2 Instance Savings Plans."
+    back: "Standard RI e EC2 Instance SP chegam a ~72%. Convertible RI e Compute SP chegam a ~66%."
+    why: "Mais flexibilidade, menos desconto."
+  - id: ec2spot-interrupcao
+    front: "O que pode acontecer com uma Spot Instance quando a AWS precisa da capacidade de volta?"
+    back: "Recebe um aviso de 2 minutos e é encerrada, parada ou hibernada, conforme o comportamento configurado."
+  - id: ec2spot-estrategia
+    front: "Numa frota Spot, como reduzir as interrupções?"
+    back: "Usar vários tipos de instância e AZs com a estratégia de alocação price-capacity-optimized (ou capacity-optimized)."
+    why: "lowest-price busca o mais barato, mas pega pools com mais chance de interrupção."
+  - id: ec2spot-persistente
+    front: "Você encerra Spot Instances de uma requisição persistente e elas voltam sozinhas. O que fazer?"
+    back: "Cancelar primeiro a requisição Spot e depois encerrar as instâncias."
+---
+
+## Definição
+
+<Definicao>
+Este conceito vai além do básico das opções de compra: como uma **Reserved Instance** é definida e paga, a diferença entre **Standard** e **Convertible**, os dois tipos de **Savings Plans** e como usar **Spot** sem sofrer com interrupções.
+</Definicao>
+
+## Cai na prova?
+
+Sim. No guia oficial da SAA-C03, a tarefa 4.2 (computação com custo otimizado) cobra as opções de compra da AWS e cita Spot Instances, Reserved Instances e Savings Plans; Savings Plans também está na lista de serviços da prova. O guia não fala em “Standard” e “Convertible”, mas é essa diferença que decide as questões de Reserved Instance (“vai precisar trocar de família” → Convertible).
+
+## Explicação
+
+Uma **Reserved Instance** não é uma máquina: é um **desconto na fatura**, aplicado sozinho às instâncias em execução que batem com os atributos dela (tipo, região, tenancy e sistema). Você escolhe o prazo (1 ou 3 anos) e a forma de pagamento (nada, parte ou tudo adiantado).
+
+- **Standard**: mais desconto. Dá para mudar AZ, escopo e tamanho dentro da família, mas não a família. Pode ser vendida no Marketplace.
+- **Convertible**: menos desconto, mas troca de família, sistema ou tenancy por outra de valor igual ou maior. Não pode ser vendida.
+
+Os **Savings Plans** trocam “reservar um tipo” por “se comprometer com um valor por hora”. A AWS recomenda Savings Plans para compromissos novos, por serem mais simples de gerenciar.
+
+<Analogia>
+A Standard RI é a passagem aérea promocional: barata, mas sem trocar de destino. A Convertible é a tarifa flexível: custa um pouco mais e deixa trocar o voo. O Savings Plan é um crédito mensal na companhia aérea: vale para qualquer voo até aquele valor.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Compromissos de 1 ou 3 anos">
+
+|                         | Standard RI        | Convertible RI              | EC2 Instance SP           | Compute SP                         |
+| ----------------------- | ------------------ | --------------------------- | ------------------------- | ---------------------------------- |
+| Desconto máximo         | ~72%               | ~66%                        | ~72%                      | ~66%                               |
+| Trocar família          | Não                | Sim (troca por valor ≥)     | Não                       | Sim                                |
+| Trocar região           | Não                | Não                         | Não                       | Sim                                |
+| Cobre Fargate e Lambda  | Não                | Não                         | Não                       | Sim                                |
+| Vender no Marketplace   | Sim                | Não                         | Não                       | Não                                |
+| Reserva capacidade      | Só se zonal        | Só se zonal                 | Não                       | Não                                |
+
+</Comparacao>
+
+<Comparacao titulo="Reserved Instance regional vs zonal">
+
+|                         | Regional                              | Zonal                               |
+| ----------------------- | ------------------------------------- | ----------------------------------- |
+| Onde vale o desconto    | Qualquer AZ da região                 | Só na AZ escolhida                  |
+| Flexibilidade de tamanho | Sim (Linux, tenancy padrão)          | Não                                 |
+| Reserva capacidade      | Não                                   | Sim                                 |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  Q{Uso constante por 1 a 3 anos?}:::amarelo
+  Q -->|não| OD([On-Demand ou Spot]):::cinza
+  Q -->|sim| F{Usa Fargate/Lambda ou muda de região?}:::amarelo
+  F -->|sim| CSP([Compute Savings Plans]):::destaque
+  F -->|não| T{Vai trocar de família?}:::amarelo
+  T -->|sim| CONV([Convertible RI]):::lilas
+  T -->|não| STD([Standard RI ou EC2 Instance SP]):::menta
+```
+
+```mermaid-en
+flowchart TD
+  Q{Steady use for 1 to 3 years?}:::amarelo
+  Q -->|no| OD([On-Demand or Spot]):::cinza
+  Q -->|yes| F{Uses Fargate/Lambda or changes region?}:::amarelo
+  F -->|yes| CSP([Compute Savings Plans]):::destaque
+  F -->|no| T{Will change instance family?}:::amarelo
+  T -->|yes| CONV([Convertible RI]):::lilas
+  T -->|no| STD([Standard RI or EC2 Instance SP]):::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Vender as reservas que sobraram” → só Standard RI, no Marketplace. Convertible não pode ser vendida.
+</Atencao>
+
+<Atencao>
+Reserved Instance regional dá desconto, mas não garante capacidade. “Garantir capacidade numa AZ” → RI zonal ou Capacity Reservation.
+</Atencao>
+
+<Dica>
+“Maior desconto, sem mudanças” → Standard RI All Upfront de 3 anos. “Vai mudar de família” → Convertible ou Compute SP. “Inclui Lambda e Fargate” → Compute Savings Plans.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Quanto mais rígido o compromisso, maior o desconto: Standard RI e EC2 Instance SP ~72%; Convertible e Compute SP ~66% com flexibilidade.</Resumo>
