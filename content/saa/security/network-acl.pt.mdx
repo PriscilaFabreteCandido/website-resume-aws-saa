@@ -1,0 +1,215 @@
+---
+title: "Network ACL (NACL): regras, ordem e exemplo de criação"
+topic: VPC
+domain: security
+order: 6
+tags: [vpc, nacl, firewall, subnet]
+relatedServices: [sg-vs-nacl, security-groups, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-11-29
+flashcards:
+  - id: nacl-o-que-e
+    front: "O que é uma Network ACL (NACL)?"
+    back: "Um firewall da subnet: filtra o tráfego que entra e sai da subnet, com regras numeradas de Allow e Deny, e é stateless."
+  - id: nacl-associacao
+    front: "Uma subnet pode ter mais de uma NACL? Uma NACL pode atender várias subnets?"
+    back: "Cada subnet tem exatamente uma NACL por vez. Uma mesma NACL pode ser associada a várias subnets."
+    why: "Se você não associa nenhuma, a subnet usa a NACL padrão da VPC."
+  - id: nacl-default
+    front: "O que a NACL padrão (default) da VPC libera?"
+    back: "Todo o tráfego de entrada e de saída (regra 100 Allow para tudo), além da regra * que nega o resto."
+  - id: nacl-nova
+    front: "Você criou uma NACL nova e associou à subnet. O que acontece com o tráfego?"
+    back: "Para tudo. Uma NACL nova só tem a regra * de Deny, na entrada e na saída, até você criar regras de Allow."
+  - id: nacl-ordem
+    front: "Em que ordem as regras de uma NACL são avaliadas?"
+    back: "Do menor número para o maior; a primeira regra que bater decide. Se nenhuma bater, vale a regra * (Deny)."
+  - id: nacl-deny-antes
+    front: "A NACL libera tudo na regra 100, e você precisa bloquear um IP malicioso. Que número dar à regra de Deny?"
+    back: "Um número menor que 100 (ex.: 90), para ela ser avaliada antes do Allow."
+    why: "Com número maior (ex.: 200), o Allow da regra 100 bateria primeiro e o IP passaria."
+  - id: nacl-numeracao
+    front: "Quais números uma regra de NACL pode ter e qual a boa prática de numeração?"
+    back: "De 1 a 32766. Numerar de 10 em 10 ou de 100 em 100, para encaixar regras novas no meio depois."
+  - id: nacl-limite
+    front: "Quantas regras cabem numa NACL?"
+    back: "20 de entrada e 20 de saída por padrão; dá para aumentar até 40 em cada sentido."
+  - id: nacl-campos
+    front: "Quais informações uma regra de NACL tem?"
+    back: "Número, tipo, protocolo, faixa de portas, origem ou destino (CIDR) e a ação: Allow ou Deny."
+  - id: nacl-cidr
+    front: "Uma regra de NACL pode ter um security group como origem?"
+    back: "Não. NACL só aceita faixas de IP (CIDR)."
+    why: "Apontar para outro security group é recurso do security group, não da NACL."
+  - id: nacl-efemeras-faixas
+    front: "Quais faixas de portas efêmeras a NACL precisa liberar para as respostas?"
+    back: "Depende do cliente: Linux 32768–61000, Windows Server 2008+ 49152–65535, ELB, NAT Gateway e Lambda 1024–65535. Para cobrir tudo: 1024–65535."
+  - id: nacl-mesma-subnet
+    front: "A NACL filtra o tráfego entre duas instâncias da mesma subnet?"
+    back: "Não. Ela só avalia o tráfego que entra e sai da subnet; dentro dela, quem filtra é o security group."
+  - id: nacl-nao-filtra
+    front: "Que tipo de tráfego a NACL não consegue bloquear?"
+    back: "DNS da AWS (Route 53 Resolver), DHCP, metadados da instância (IMDS), Amazon Time Sync e licenciamento do Windows."
+    why: "Para filtrar consultas DNS, use o Route 53 Resolver DNS Firewall."
+  - id: nacl-com-sg
+    front: "Uma subnet tem NACL e a instância tem security group. O tráfego precisa passar pelos dois?"
+    back: "Sim. Na entrada, passa primeiro pela NACL (subnet) e depois pelo security group (instância); os dois precisam liberar."
+---
+
+## Definição
+
+<Definicao>
+A **Network ACL (NACL)** é o firewall da **subnet**. Ela filtra o tráfego que entra e sai da subnet com **regras numeradas**, de **Allow** e de **Deny**, avaliadas em ordem. É **stateless**: a resposta precisa de regra própria.
+</Definicao>
+
+## Pontos-chave
+
+- Atua na **subnet**, não na instância. Cada subnet tem **exatamente uma** NACL; uma NACL pode atender **várias** subnets.
+- É **stateless**: liberar a entrada não libera a resposta. Precisa de regra de saída para as **portas efêmeras** (1024–65535).
+- Tem **Allow e Deny**: é ela que **bloqueia um IP** específico.
+- Regras avaliadas do **menor número para o maior**; a **primeira que bate** decide. No fim, a regra **\*** nega o resto.
+- A NACL **padrão** libera tudo. Uma NACL **nova** nega tudo até você criar regras.
+- Só aceita **CIDR** como origem/destino (nada de security group).
+- **20 regras** por sentido por padrão (até 40).
+- **Não filtra** tráfego dentro da mesma subnet nem DNS da AWS, DHCP, metadados (IMDS) e Time Sync.
+- Mudanças nas regras valem **depois de um curto período**.
+
+## Explicação
+
+Pense na NACL como uma lista de regras lida de cima para baixo, pelo número. O primeiro item que combina com o pacote decide se ele passa ou não, e o resto é ignorado. Por isso a regra de **Deny** para um IP malicioso precisa ter um número **menor** que o Allow geral.
+
+Como ela não lembra das conexões, um site HTTPS precisa de duas regras: **entrada 443** e **saída 1024–65535** (a porta efêmera por onde a resposta volta ao cliente). E se a instância chama algo lá fora (ex.: baixar atualizações), precisa do contrário: **saída 443** e **entrada 1024–65535**.
+
+<Analogia>
+A NACL é a guarita do condomínio com uma lista numerada: o porteiro lê de cima para baixo e para na primeira linha que bate. Ele não lembra de ninguém: quem entrou também é conferido na saída.
+</Analogia>
+
+## Exemplo: criando uma NACL
+
+Cenário: a subnet pública do servidor web. Recebe HTTPS da internet e SSH só do escritório, bloqueia um IP malicioso e deixa os servidores baixarem atualizações por HTTPS.
+
+### No console (VPC › Network ACLs › Create network ACL)
+
+<Comparacao titulo="Cada campo e o que ele faz">
+
+| Campo                 | Exemplo             | O que faz                                                               |
+| --------------------- | ------------------- | ----------------------------------------------------------------------- |
+| Nome                  | `nacl-publica`      | Tag `Name` para identificar a NACL.                                     |
+| VPC                   | `vpc-0abc1234`      | A VPC onde a NACL vale.                                                 |
+| Número da regra       | `100`               | Ordem de avaliação: o menor número vem primeiro (1 a 32766).            |
+| Tipo                  | `HTTPS`             | Atalho que preenche protocolo e porta.                                  |
+| Protocolo             | `TCP`               | TCP, UDP, ICMP ou todos.                                                |
+| Faixa de portas       | `443`               | Uma porta ou uma faixa (ex.: `1024-65535`).                             |
+| Origem / Destino      | `0.0.0.0/0`         | Só faixa de IPs (CIDR). Origem na entrada, destino na saída.           |
+| Permitir / Negar      | `Allow`             | A NACL tem os dois: Allow ou Deny.                                      |
+| Associação de subnets | `subnet-pub-a`      | Liga a NACL às subnets; cada subnet troca a NACL que tinha por esta.    |
+
+</Comparacao>
+
+<Comparacao titulo="Regras de entrada">
+
+| Nº  | Tipo           | Protocolo | Portas       | Origem              | Ação  | Por quê                                         |
+| --- | -------------- | --------- | ------------ | ------------------- | ----- | ----------------------------------------------- |
+| 90  | Todo tráfego   | Todos     | Todas        | `198.51.100.7/32`   | Deny  | IP malicioso, avaliado antes dos Allow          |
+| 100 | HTTPS          | TCP       | 443          | `0.0.0.0/0`         | Allow | Usuários acessando o site                       |
+| 110 | SSH            | TCP       | 22           | `203.0.113.10/32`   | Allow | Só o IP do escritório                           |
+| 120 | TCP personalizado | TCP    | 1024–65535   | `0.0.0.0/0`         | Allow | Respostas das atualizações que o servidor pediu |
+| \*  | Todo tráfego   | Todos     | Todas        | `0.0.0.0/0`         | Deny  | Regra fixa: nega o que não bateu em nada        |
+
+</Comparacao>
+
+<Comparacao titulo="Regras de saída">
+
+| Nº  | Tipo           | Protocolo | Portas       | Destino             | Ação  | Por quê                                          |
+| --- | -------------- | --------- | ------------ | ------------------- | ----- | ------------------------------------------------ |
+| 100 | TCP personalizado | TCP    | 1024–65535   | `0.0.0.0/0`         | Allow | Respostas do site e do SSH voltando aos clientes |
+| 110 | HTTPS          | TCP       | 443          | `0.0.0.0/0`         | Allow | O servidor baixando atualizações                 |
+| \*  | Todo tráfego   | Todos     | Todas        | `0.0.0.0/0`         | Deny  | Regra fixa                                       |
+
+</Comparacao>
+
+Repare na diferença para o security group: aqui foi preciso criar as regras das **respostas** (portas efêmeras) nos dois sentidos, porque a NACL é **stateless**.
+
+### O mesmo pela AWS CLI
+
+```bash
+# 1. Cria a NACL (nasce negando tudo)
+aws ec2 create-network-acl --vpc-id vpc-0abc1234
+
+# 2. Entrada 90: nega o IP malicioso (antes dos Allow)
+aws ec2 create-network-acl-entry --network-acl-id acl-0pub111 \
+  --ingress --rule-number 90 --protocol -1 \
+  --cidr-block 198.51.100.7/32 --rule-action deny
+
+# 3. Entrada 100: HTTPS de qualquer lugar
+aws ec2 create-network-acl-entry --network-acl-id acl-0pub111 \
+  --ingress --rule-number 100 --protocol tcp --port-range From=443,To=443 \
+  --cidr-block 0.0.0.0/0 --rule-action allow
+
+# 4. Saída 100: respostas para os clientes (portas efêmeras)
+aws ec2 create-network-acl-entry --network-acl-id acl-0pub111 \
+  --egress --rule-number 100 --protocol tcp --port-range From=1024,To=65535 \
+  --cidr-block 0.0.0.0/0 --rule-action allow
+
+# 5. Troca a NACL da subnet por esta
+aws ec2 replace-network-acl-association \
+  --association-id aclassoc-0123abcd --network-acl-id acl-0pub111
+```
+
+`--protocol -1` quer dizer todos os protocolos. Os IDs são de exemplo; as regras 110 e 120 seguem o mesmo formato.
+
+## Comparação
+
+<Comparacao titulo="NACL padrão vs NACL nova">
+
+|                    | NACL padrão da VPC                | NACL que você cria                  |
+| ------------------ | --------------------------------- | ----------------------------------- |
+| Entrada            | Tudo liberado (regra 100)         | Tudo negado (só a regra \*)         |
+| Saída              | Tudo liberado (regra 100)         | Tudo negado (só a regra \*)         |
+| Subnets            | As que não têm outra associada    | As que você associar                |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  I((Internet)):::cinza --> N
+  subgraph SUB["Subnet pública"]
+    N[NACL · regras 90, 100, 110...]:::amarelo --> SG[Security group]:::azul --> E([EC2]):::menta
+  end
+  N -.->|regra 90 · Deny| X([IP malicioso]):::coral
+```
+
+```mermaid-en
+flowchart LR
+  I((Internet)):::cinza --> N
+  subgraph SUB["Public subnet"]
+    N[NACL · rules 90, 100, 110...]:::amarelo --> SG[Security group]:::azul --> E([EC2]):::menta
+  end
+  N -.->|rule 90 · Deny| X([Malicious IP]):::coral
+```
+
+Na entrada, o tráfego passa primeiro pela NACL (subnet) e depois pelo security group (instância).
+
+## Pegadinhas da prova
+
+<Atencao>
+Regra de Deny com número **maior** que o Allow não bloqueia nada: o Allow bate primeiro. O Deny precisa vir antes (número menor).
+</Atencao>
+
+<Atencao>
+Criou uma NACL nova e tudo parou? É o esperado: ela nasce negando tudo. A NACL padrão é que libera tudo.
+</Atencao>
+
+<Atencao>
+Liberou a entrada e a aplicação não responde? Faltou a saída para as portas efêmeras (1024–65535).
+</Atencao>
+
+<Dica>
+“Bloquear um IP ou uma faixa” → NACL com Deny. “Regras numeradas” → NACL. “Stateless” → NACL. “Liberar só de outro security group” → security group, não NACL.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>NACL = firewall da subnet, stateless, Allow e Deny em ordem de número; a padrão libera tudo, a nova nega tudo, e as respostas precisam das portas efêmeras.</Resumo>
