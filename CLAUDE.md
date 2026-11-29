@@ -57,8 +57,11 @@ vem do campo `domain` de cada conceito).
    - `domain` (**obrigatório na SAA**): `security`, `resilience`, `performance` ou `cost`. Vira o selo do domínio no
      conceito, a seção “Domínios da prova” da trilha e o “Progresso por domínio” da home. Os domínios ficam em
      `domains` da trilha `saa` no `_tracks.json`.
-   - `topic` (opcional): subgrupo dentro do grupo no menu. Na SAA não use (o grupo já é o serviço); nas outras trilhas,
-     ex.: `IAM` em Boas práticas › Segurança.
+   - `topic` (opcional): **subtópico** dentro do grupo (menu, página do grupo e filtro de flashcards).
+     Na SAA, use quando o serviço tiver muitos conceitos, juntando os do mesmo assunto. Ex. no EC2:
+     `Instâncias` · `Opções de compra` · `Escalabilidade e balanceamento` (no `.en.mdx`: `Instances` ·
+     `Purchasing options` · `Scaling and load balancing`). Os conceitos de um subtópico devem ter `order` seguidos.
+     Fora da SAA, ex.: `IAM` em Boas práticas › Segurança.
    - **Mover um conceito de pasta muda a chave do progresso**: adicione `"antiga": "nova"` em `KEY_MOVES`
      (`lib/progress.ts`) para não perder o que já foi estudado.
 3. Seções, nesta ordem (todas opcionais; o índice lateral sai dos `##`):
