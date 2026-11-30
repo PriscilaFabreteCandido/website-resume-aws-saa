@@ -11,10 +11,6 @@ flashcards:
     front: "What is the difference between half-duplex and full-duplex?"
     back: "Half-duplex: both directions, but one at a time. Full-duplex: both directions at the same time."
     why: "In half-duplex the medium is shared and each side waits its turn; in full-duplex there are separate channels for each direction."
-  - id: duplex-socket
-    front: "What is a socket?"
-    back: "One end of a network connection: IP + port on each side (client and server). A TCP connection between two sockets is full-duplex: both sides can send at the same time."
-    why: "Analogy: the socket is the phone on each side of the call; the TCP connection is the open line between them."
   - id: duplex-http
     front: "Does HTTP (request and response) work like half-duplex or full-duplex?"
     back: "Its use looks like half-duplex: the client asks, waits, and the server answers. The server never speaks first, even though the TCP underneath is full-duplex."

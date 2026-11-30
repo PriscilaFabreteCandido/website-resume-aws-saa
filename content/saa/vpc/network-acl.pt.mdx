@@ -46,9 +46,6 @@ flashcards:
     front: "Uma regra de NACL pode ter um security group como origem?"
     back: "Não. NACL só aceita faixas de IP (CIDR)."
     why: "Apontar para outro security group é recurso do security group, não da NACL."
-  - id: nacl-efemeras-faixas
-    front: "Quais faixas de portas efêmeras a NACL precisa liberar para as respostas?"
-    back: "Depende do cliente: Linux 32768–61000, Windows Server 2008+ 49152–65535, ELB, NAT Gateway e Lambda 1024–65535. Para cobrir tudo: 1024–65535."
   - id: nacl-mesma-subnet
     front: "A NACL filtra o tráfego entre duas instâncias da mesma subnet?"
     back: "Não. Ela só avalia o tráfego que entra e sai da subnet; dentro dela, quem filtra é o security group."
