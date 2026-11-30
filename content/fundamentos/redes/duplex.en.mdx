@@ -11,6 +11,21 @@ flashcards:
     front: "What is the difference between half-duplex and full-duplex?"
     back: "Half-duplex: both directions, but one at a time. Full-duplex: both directions at the same time."
     why: "In half-duplex the medium is shared and each side waits its turn; in full-duplex there are separate channels for each direction."
+  - id: duplex-socket
+    front: "What is a socket?"
+    back: "One end of a network connection: IP + port on each side (client and server). A TCP connection between two sockets is full-duplex: both sides can send at the same time."
+    why: "Analogy: the socket is the phone on each side of the call; the TCP connection is the open line between them."
+  - id: duplex-http
+    front: "Does HTTP (request and response) work like half-duplex or full-duplex?"
+    back: "Its use looks like half-duplex: the client asks, waits, and the server answers. The server never speaks first, even though the TCP underneath is full-duplex."
+    why: "Analogy: it's the walkie-talkie. The client says “over” (the request) and only then hears the answer."
+  - id: duplex-websocket-analogia
+    front: "Why is WebSocket full-duplex?"
+    back: "Because once opened, the connection stays up and client and server send messages whenever they want, even at the same time, without a new request."
+    why: "Analogy: it's a phone call. Both talk and listen at the same time, without waiting their turn."
+  - id: duplex-polling
+    front: "A live scoreboard uses HTTP and the browser asks every 2 seconds “any goal?”. What's the problem and the alternative?"
+    back: "That's polling: lots of wasted requests, cost and delay. The alternative is WebSocket, where the server announces the goal as soon as it happens."
   - id: duplex-websocket
     front: "The server must push data to the client in real time, without the client asking. REST API with polling or WebSocket?"
     back: "WebSocket: an API Gateway WebSocket API or AppSync subscriptions."
@@ -32,6 +47,47 @@ In full-duplex there are separate paths for each direction (different wire pairs
 <Analogia>
 Simplex is FM radio: you only listen. Half-duplex is a walkie-talkie: you talk, say “over”, and only then the other side answers. Full-duplex is a phone call: both people talk and listen at the same time.
 </Analogia>
+
+## Client and server: HTTP vs WebSocket
+
+In practice, the concept shows up in how the **client** (browser, app) and the **server** talk.
+
+- **Socket**: one end of the connection on each side, **IP + port** (e.g. your browser on a temporary port, the server on 443). Between two sockets, the TCP connection is **full-duplex**: the pipe handles both directions at once.
+- **HTTP** (request/response): the **client asks**, waits, and the **server answers**. The server **never speaks first**. Even with full-duplex TCP underneath, the **usage** is like **half-duplex**: one at a time.
+- **WebSocket**: starts as an HTTP request and “turns into” a connection that **stays open**. From then on, **client and server send messages whenever they want, even at the same time**: it's truly **full-duplex**.
+
+<Analogia>
+The **socket** is the handset on each side of the call. **HTTP** is the **walkie-talkie**: the client presses the button, asks, says “over” and only then listens; to know again, it presses the button again. **WebSocket** is a **phone call**: the line stays open and both talk and listen at the same time. If there's a goal, the server says it right away, without waiting for the client to ask.
+</Analogia>
+
+```mermaid
+sequenceDiagram
+  participant C as Client (browser)
+  participant S as Server
+  Note over C,S: HTTP · looks half-duplex
+  C->>S: GET /score
+  S-->>C: 0 x 0
+  C->>S: GET /score (asked again)
+  S-->>C: 1 x 0
+  Note over C,S: WebSocket · full-duplex
+  C->>S: Opens the connection (upgrade)
+  S-->>C: Goal! 2 x 0 (without the client asking)
+  C->>S: Chat message
+  S-->>C: Yellow card
+```
+
+<Comparacao titulo="HTTP vs WebSocket">
+
+|                          | HTTP (request/response)                  | WebSocket                                      |
+| ------------------------ | ---------------------------------------- | ---------------------------------------------- |
+| Who starts the talk      | Always the client                        | Either side, once open                         |
+| Connection               | One exchange per request                 | Stays open (persistent)                        |
+| Usage looks like         | Half-duplex (walkie-talkie)              | Full-duplex (phone call)                       |
+| To get updates           | Ask again (polling)                      | The server tells you right away                |
+| Examples                 | Opening a page, REST API                 | Chat, live scoreboard, online game             |
+| On AWS                   | API Gateway REST/HTTP API, ALB           | API Gateway WebSocket API, AppSync (subscriptions) |
+
+</Comparacao>
 
 ## How it shows up on AWS
 

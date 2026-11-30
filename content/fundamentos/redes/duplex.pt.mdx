@@ -11,6 +11,21 @@ flashcards:
     front: "Qual a diferença entre half-duplex e full-duplex?"
     back: "Half-duplex: os dois sentidos, mas um de cada vez. Full-duplex: os dois sentidos ao mesmo tempo."
     why: "No half-duplex o meio é compartilhado e cada lado espera a vez; no full-duplex há canais separados para ida e volta."
+  - id: duplex-socket
+    front: "O que é um socket?"
+    back: "A ponta de uma conexão de rede: IP + porta de cada lado (cliente e servidor). Uma conexão TCP entre dois sockets é full-duplex: os dois lados podem enviar ao mesmo tempo."
+    why: "Analogia: o socket é o telefone de cada lado da ligação; a conexão TCP é a linha aberta entre os dois."
+  - id: duplex-http
+    front: "O HTTP (requisição e resposta) funciona como half-duplex ou full-duplex?"
+    back: "O uso é parecido com half-duplex: o cliente pergunta, espera, e o servidor responde. O servidor nunca fala primeiro, mesmo o TCP por baixo sendo full-duplex."
+    why: "Analogia: é o walkie-talkie. O cliente fala “câmbio” (requisição) e só depois ouve a resposta."
+  - id: duplex-websocket-analogia
+    front: "Por que o WebSocket é full-duplex?"
+    back: "Porque depois de aberta, a conexão fica de pé e cliente e servidor enviam mensagens quando quiserem, até ao mesmo tempo, sem uma nova requisição."
+    why: "Analogia: é a ligação de celular. Os dois falam e ouvem ao mesmo tempo, sem esperar a vez."
+  - id: duplex-polling
+    front: "Um placar ao vivo usa HTTP e o navegador pergunta a cada 2 segundos “tem gol?”. Qual o problema e a alternativa?"
+    back: "Isso é polling: muitas requisições à toa, custo e atraso. A alternativa é WebSocket, em que o servidor avisa o gol assim que acontece."
   - id: duplex-websocket
     front: "O servidor precisa enviar dados ao cliente em tempo real, sem o cliente pedir. API REST com polling ou WebSocket?"
     back: "WebSocket: WebSocket API do API Gateway ou subscriptions do AppSync."
@@ -32,6 +47,63 @@ No full-duplex existem caminhos separados para ida e volta (pares de fios, fibra
 <Analogia>
 Simplex é a rádio FM: você só ouve. Half-duplex é o walkie-talkie: você fala, diz “câmbio” e só então o outro responde. Full-duplex é a ligação de celular: os dois falam e ouvem ao mesmo tempo.
 </Analogia>
+
+## Cliente e servidor: HTTP vs WebSocket
+
+Na prática, o conceito aparece no jeito como **cliente** (navegador, app) e **servidor** conversam.
+
+- **Socket**: a ponta da conexão de cada lado, **IP + porta** (ex.: o seu navegador numa porta temporária, o servidor na 443). Entre dois sockets, a conexão TCP é **full-duplex**: o cano aguenta os dois sentidos ao mesmo tempo.
+- **HTTP** (requisição/resposta): o **cliente pergunta**, espera, e o **servidor responde**. O servidor **nunca fala primeiro**. Mesmo com o TCP full-duplex por baixo, o **uso** é como **half-duplex**: um de cada vez.
+- **WebSocket**: começa como uma requisição HTTP e “vira” uma conexão que **fica aberta**. A partir daí, **cliente e servidor mandam mensagens quando quiserem, até ao mesmo tempo**: é **full-duplex** de verdade.
+
+<Analogia>
+O **socket** é o aparelho de cada lado da ligação. O **HTTP** é o **walkie-talkie**: o cliente aperta o botão, faz a pergunta, diz “câmbio” e só então escuta a resposta; se quiser saber de novo, aperta o botão de novo. O **WebSocket** é a **ligação de celular**: a linha fica aberta e os dois falam e ouvem ao mesmo tempo. Se sair um gol, o servidor fala na hora, sem esperar o cliente perguntar.
+</Analogia>
+
+```mermaid-pt
+sequenceDiagram
+  participant C as Cliente (navegador)
+  participant S as Servidor
+  Note over C,S: HTTP · parece half-duplex
+  C->>S: GET /placar
+  S-->>C: 0 x 0
+  C->>S: GET /placar (perguntou de novo)
+  S-->>C: 1 x 0
+  Note over C,S: WebSocket · full-duplex
+  C->>S: Abre a conexão (upgrade)
+  S-->>C: Gol! 2 x 0 (sem o cliente pedir)
+  C->>S: Mensagem no chat
+  S-->>C: Cartão amarelo
+```
+
+```mermaid-en
+sequenceDiagram
+  participant C as Client (browser)
+  participant S as Server
+  Note over C,S: HTTP · looks half-duplex
+  C->>S: GET /score
+  S-->>C: 0 x 0
+  C->>S: GET /score (asked again)
+  S-->>C: 1 x 0
+  Note over C,S: WebSocket · full-duplex
+  C->>S: Opens the connection (upgrade)
+  S-->>C: Goal! 2 x 0 (without the client asking)
+  C->>S: Chat message
+  S-->>C: Yellow card
+```
+
+<Comparacao titulo="HTTP vs WebSocket">
+
+|                          | HTTP (requisição/resposta)               | WebSocket                                      |
+| ------------------------ | ---------------------------------------- | ---------------------------------------------- |
+| Quem começa a conversa   | Sempre o cliente                         | Qualquer um, depois de aberta                  |
+| Conexão                  | Uma troca por requisição                 | Fica aberta (persistente)                      |
+| Uso parecido com         | Half-duplex (walkie-talkie)              | Full-duplex (ligação de celular)               |
+| Para receber novidades   | Perguntar de novo (polling)              | O servidor avisa na hora                       |
+| Exemplos                 | Abrir uma página, API REST               | Chat, placar ao vivo, jogo online              |
+| Na AWS                   | API Gateway REST/HTTP API, ALB           | API Gateway WebSocket API, AppSync (subscriptions) |
+
+</Comparacao>
 
 ## Como isso aparece na AWS
 
