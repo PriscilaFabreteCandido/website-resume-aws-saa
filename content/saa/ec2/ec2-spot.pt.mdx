@@ -1,0 +1,179 @@
+---
+title: "EC2 Spot: interrupção, quem encerra, requisições e boas práticas"
+topic: Opções de compra
+domain: cost
+order: 5
+tags: [ec2, spot, custo, interrupcao]
+relatedServices: [ec2-compra, ec2-reserved-savings, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-12-01
+references:
+  - title: "Spot Instances"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+  - title: "Interrupções de Spot Instances"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"
+  - title: "Aviso de interrupção de 2 minutos"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html"
+  - title: "Comportamento na interrupção (encerrar, parar, hibernar)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/interruption-behavior.html"
+  - title: "Rebalance recommendation"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/rebalance-recommendations.html"
+  - title: "Requisições Spot (one-time e persistent)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html"
+  - title: "Estratégias de alocação (Spot Fleet)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-fleet-allocation-strategy.html"
+  - title: "Boas práticas de Spot"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-best-practices.html"
+flashcards:
+  - id: ec2spot-o-que-e
+    front: "O que é uma Spot Instance?"
+    back: "Uma instância EC2 que usa capacidade sobrando da AWS, com até 90% de desconto sobre o On-Demand, mas que a AWS pode interromper."
+  - id: ec2spot-quem-interrompe
+    front: "Quem interrompe uma Spot Instance, e por quê? E quem pode encerrá-la?"
+    back: "A AWS interrompe, principalmente quando precisa da capacidade de volta (ou se o preço passar do máximo que você definiu). Você pode encerrar a sua Spot quando quiser."
+  - id: ec2spot-interrupcao
+    front: "O que pode acontecer com uma Spot Instance quando a AWS precisa da capacidade de volta?"
+    back: "Recebe um aviso de 2 minutos e é encerrada, parada ou hibernada, conforme o comportamento configurado."
+    why: "O padrão é encerrar (terminate)."
+  - id: ec2spot-aviso-como
+    front: "Como a aplicação fica sabendo que a Spot vai ser interrompida, para salvar o trabalho a tempo?"
+    back: "Pelo aviso de 2 minutos: nos metadados da instância (spot/instance-action) ou num evento do EventBridge. A aplicação salva o estado e sai do load balancer."
+  - id: ec2spot-rebalance
+    front: "O que é o rebalance recommendation da Spot e como o Auto Scaling usa?"
+    back: "Um sinal de que a instância está em risco maior de interrupção, que pode chegar antes do aviso de 2 minutos. Com Capacity Rebalancing, o Auto Scaling já lança uma substituta antes da interrupção."
+  - id: ec2spot-comportamento
+    front: "Você quer que a Spot pare (stop) ou hiberne em vez de ser encerrada. O que é preciso?"
+    back: "Requisição persistente (persistent) e volume raiz EBS. Numa requisição one-time, o único comportamento possível é encerrar."
+  - id: ec2spot-tipos-requisicao
+    front: "Qual a diferença entre uma requisição Spot one-time e persistent?"
+    back: "One-time: depois de interrompida, a requisição acaba. Persistent: a requisição volta a ficar aberta e a AWS relança a Spot quando houver capacidade."
+  - id: ec2spot-persistente
+    front: "Você encerra Spot Instances de uma requisição persistente e elas voltam sozinhas. O que fazer?"
+    back: "Cancelar primeiro a requisição Spot e depois encerrar as instâncias."
+    why: "Cancelar a requisição não encerra as instâncias que já estão rodando; encerrar só as instâncias deixa a requisição persistente relançar."
+  - id: ec2spot-preco
+    front: "Como é definido o preço da Spot? É um leilão?"
+    back: "Não é leilão. A AWS define o preço e o ajusta devagar, conforme a oferta e a procura de longo prazo. O preço máximo é opcional e nunca passa do On-Demand."
+    why: "Definir um preço máximo baixo faz a instância ser interrompida com mais frequência."
+  - id: ec2spot-estrategia
+    front: "Numa frota Spot, qual estratégia de alocação reduz as interrupções?"
+    back: "price-capacity-optimized (a recomendada) ou capacity-optimized, usando vários tipos de instância e AZs."
+    why: "lowest-price busca o mais barato, mas pega pools com mais risco de interrupção; a AWS não recomenda."
+  - id: ec2spot-diversificar
+    front: "Qual a boa prática para conseguir capacidade Spot com menos interrupção?"
+    back: "Diversificar: aceitar muitos tipos de instância (a AWS sugere uns 10) e todas as AZs, em vez de pedir um tipo só."
+  - id: ec2spot-cargas
+    front: "Que tipo de carga combina com Spot, e qual não combina?"
+    back: "Combina: sem estado, tolerante a falhas e flexível (lote, CI/CD, big data, renderização, web atrás de Auto Scaling). Não combina: banco de dados, carga com estado ou fortemente acoplada."
+  - id: ec2spot-fleet
+    front: "Como pedir uma capacidade-alvo misturando vários tipos de Spot (e On-Demand) de uma vez?"
+    back: "Com Spot Fleet ou EC2 Fleet (ou um Auto Scaling group com mixed instances), que escolhem os pools pela estratégia de alocação."
+---
+
+## Definição
+
+<Definicao>
+**Spot Instances** usam a **capacidade sobrando** da AWS com **até 90% de desconto** sobre o On-Demand. Em troca, a **AWS pode interromper** a instância quando precisar da capacidade de volta, com um **aviso de 2 minutos**. Servem para cargas que **aguentam parar e recomeçar**.
+</Definicao>
+
+## Pontos-chave
+
+- Até **90% de desconto**; o preço é definido pela AWS e muda devagar. **Não é leilão.**
+- **Quem interrompe é a AWS**, principalmente para **recuperar capacidade**. **Quem encerra quando quiser é você.**
+- **Aviso de 2 minutos** antes da interrupção, pelos **metadados da instância** ou pelo **EventBridge**.
+- **Rebalance recommendation**: sinal de risco que pode chegar **antes** do aviso; o Auto Scaling usa no **Capacity Rebalancing**.
+- Comportamento na interrupção: **encerrar (padrão)**, **parar** ou **hibernar**. Parar e hibernar exigem requisição **persistent**.
+- **One-time** acaba após a interrupção; **persistent** relança. Para parar de vez: **cancele a requisição e depois encerre as instâncias**.
+- Estratégia de alocação: **price-capacity-optimized** (recomendada); **lowest-price** tem mais interrupções.
+- Boa prática: **diversificar** tipos de instância e AZs.
+- Ideal para carga **sem estado e tolerante a falhas**; **não** para banco de dados.
+
+## Quem é responsável por encerrar?
+
+<Comparacao titulo="Quem encerra uma Spot Instance">
+
+| Quem                       | Quando                                                               | O que acontece                                                  |
+| -------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| A AWS (interrupção)        | Precisa da capacidade de volta, preço passou do seu máximo ou restrições | Aviso de 2 min e depois encerra, para ou hiberna (o que você configurou) |
+| Você                       | Quando quiser                                                        | Encerra como qualquer instância                                 |
+| A requisição persistent    | Depois de uma interrupção                                            | Volta a abrir e a AWS relança quando houver capacidade          |
+
+</Comparacao>
+
+A AWS só tira a instância **com aviso**. O que acontece com o trabalho em andamento é **responsabilidade da sua aplicação**: ela precisa perceber o aviso, salvar o estado (checkpoint no S3, por exemplo) e sair do load balancer.
+
+<Analogia>
+A Spot é um quarto de hotel em promoção de última hora: muito mais barato, mas o hotel pode pedir o quarto de volta se chegar um hóspede que paga a diária cheia. Ele avisa com 2 minutos de antecedência, e quem tem que estar com a mala pronta é você. Você também pode sair quando quiser.
+</Analogia>
+
+## Requisições: one-time vs persistent
+
+<Comparacao titulo="Tipos de requisição Spot">
+
+|                               | One-time                         | Persistent                                         |
+| ----------------------------- | -------------------------------- | -------------------------------------------------- |
+| Depois de uma interrupção     | A requisição acaba               | A requisição volta a abrir e relança               |
+| Comportamentos possíveis      | Só encerrar                      | Encerrar, parar ou hibernar                        |
+| Cancelar a requisição         | Não encerra as instâncias rodando | Não encerra as instâncias rodando                 |
+| Para parar de vez             | Encerrar a instância             | Cancelar a requisição **e depois** encerrar as instâncias |
+
+</Comparacao>
+
+## Estratégias de alocação (Spot Fleet, EC2 Fleet e Auto Scaling)
+
+<Comparacao titulo="Estratégias de alocação">
+
+| Estratégia                 | Como escolhe                                         | Quando usar                                         |
+| -------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| price-capacity-optimized   | Pools com mais capacidade e preço mais baixo         | **Recomendada** para a maioria das cargas           |
+| capacity-optimized         | Pools com mais capacidade disponível                 | Quando interromper custa caro                       |
+| diversified                | Espalha entre todos os pools                         | Distribuir o risco                                  |
+| lowest-price               | Só o mais barato                                     | Não recomendada: maior risco de interrupção         |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  A[AWS precisa da capacidade]:::amarelo --> R[Rebalance recommendation · risco alto]:::lilas
+  R -.->|Capacity Rebalancing| N([Auto Scaling lança substituta]):::menta
+  A --> W[Aviso de 2 minutos]:::coral
+  W --> S[Aplicação salva o estado e sai do LB]:::azul
+  W --> X{Comportamento}:::amarelo
+  X -->|padrão| T([Encerra]):::cinza
+  X -->|persistent| P([Para ou hiberna]):::destaque
+```
+
+```mermaid-en
+flowchart LR
+  A[AWS needs the capacity]:::amarelo --> R[Rebalance recommendation · high risk]:::lilas
+  R -.->|Capacity Rebalancing| N([Auto Scaling launches a replacement]):::menta
+  A --> W[2-minute warning]:::coral
+  W --> S[App saves state and leaves the LB]:::azul
+  W --> X{Behavior}:::amarelo
+  X -->|default| T([Terminates]):::cinza
+  X -->|persistent| P([Stops or hibernates]):::destaque
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Não pode ser interrompida” elimina Spot, mesmo sendo a opção mais barata. Banco de dados crítico não é Spot.
+</Atencao>
+
+<Atencao>
+Cancelar a requisição Spot **não** encerra as instâncias que já estão rodando. Encerrar só as instâncias de uma requisição **persistent** faz a AWS relançar. A ordem certa: cancelar a requisição e depois encerrar as instâncias.
+</Atencao>
+
+<Atencao>
+Spot não é mais leilão. Materiais antigos falam em “dar lances”; hoje a AWS define o preço e o preço máximo é opcional. Também falam em “Spot Blocks” (Spot com duração definida), que a AWS não oferece mais.
+</Atencao>
+
+<Dica>
+“Lote tolerante a falhas, menor custo” → Spot. “Menos interrupções numa frota” → price-capacity-optimized + diversificar tipos e AZs. “Agir antes da interrupção” → rebalance recommendation / Capacity Rebalancing. “Base fixa + picos baratos” → Auto Scaling com On-Demand na base e Spot nos picos.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Spot é capacidade sobrando com até 90% de desconto: a AWS interrompe com 2 minutos de aviso, você encerra quando quiser, e a aplicação precisa aguentar parar.</Resumo>

@@ -1,10 +1,10 @@
 ---
-title: "EC2: Reserved Instances, Savings Plans and Spot in depth"
+title: "EC2: Reserved Instances and Savings Plans in depth"
 topic: Purchasing options
 domain: cost
 order: 4
 tags: [ec2, cost, reserved, savings-plans, spot]
-relatedServices: [ec2-compra, ec2-tipos-instancia, ec2-auto-scaling]
+relatedServices: [ec2-spot, ec2-compra, ec2-tipos-instancia, ec2-auto-scaling]
 status: estudando
 updatedAt: 2026-11-29
 references:
@@ -50,16 +50,6 @@ flashcards:
   - id: ec2sp-tipos
     front: "What are the Savings Plans types for compute, and what does each cover?"
     back: "Compute Savings Plans: any family, size, region, OS and tenancy, plus Fargate and Lambda. EC2 Instance Savings Plans: one family in one region, with size, OS and tenancy free."
-  - id: ec2spot-interrupcao
-    front: "What can happen to a Spot Instance when AWS needs the capacity back?"
-    back: "It gets a 2-minute warning and is terminated, stopped or hibernated, depending on the configured behavior."
-  - id: ec2spot-estrategia
-    front: "In a Spot fleet, how do you reduce interruptions?"
-    back: "Use several instance types and AZs with the price-capacity-optimized (or capacity-optimized) allocation strategy."
-    why: "lowest-price goes for the cheapest, but lands on pools more likely to be interrupted."
-  - id: ec2spot-persistente
-    front: "You terminate Spot Instances from a persistent request and they come back on their own. What do you do?"
-    back: "Cancel the Spot request first, then terminate the instances."
 ---
 
 ## Definition

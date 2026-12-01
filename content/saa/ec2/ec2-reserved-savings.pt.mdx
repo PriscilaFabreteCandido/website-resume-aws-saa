@@ -1,10 +1,10 @@
 ---
-title: "EC2: Reserved Instances, Savings Plans e Spot a fundo"
+title: "EC2: Reserved Instances e Savings Plans a fundo"
 topic: Opções de compra
 domain: cost
 order: 4
 tags: [ec2, custo, reserved, savings-plans, spot]
-relatedServices: [ec2-compra, ec2-tipos-instancia, ec2-auto-scaling]
+relatedServices: [ec2-spot, ec2-compra, ec2-tipos-instancia, ec2-auto-scaling]
 status: estudando
 updatedAt: 2026-11-29
 references:
@@ -50,16 +50,6 @@ flashcards:
   - id: ec2sp-tipos
     front: "Quais os tipos de Savings Plans para computação e o que cada um cobre?"
     back: "Compute Savings Plans: qualquer família, tamanho, região, sistema e tenancy, além de Fargate e Lambda. EC2 Instance Savings Plans: uma família numa região, com tamanho, sistema e tenancy livres."
-  - id: ec2spot-interrupcao
-    front: "O que pode acontecer com uma Spot Instance quando a AWS precisa da capacidade de volta?"
-    back: "Recebe um aviso de 2 minutos e é encerrada, parada ou hibernada, conforme o comportamento configurado."
-  - id: ec2spot-estrategia
-    front: "Numa frota Spot, como reduzir as interrupções?"
-    back: "Usar vários tipos de instância e AZs com a estratégia de alocação price-capacity-optimized (ou capacity-optimized)."
-    why: "lowest-price busca o mais barato, mas pega pools com mais chance de interrupção."
-  - id: ec2spot-persistente
-    front: "Você encerra Spot Instances de uma requisição persistente e elas voltam sozinhas. O que fazer?"
-    back: "Cancelar primeiro a requisição Spot e depois encerrar as instâncias."
 ---
 
 ## Definição

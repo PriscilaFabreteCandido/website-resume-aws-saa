@@ -1,0 +1,168 @@
+---
+title: "EC2 Spot: interruption, who terminates, requests and best practices"
+topic: Purchasing options
+domain: cost
+order: 5
+tags: [ec2, spot, cost, interruption]
+relatedServices: [ec2-compra, ec2-reserved-savings, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-12-01
+references:
+  - title: "Spot Instances"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+  - title: "Spot Instance interruptions"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-interruptions.html"
+  - title: "Spot Instance interruption notices (2 minutes)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html"
+  - title: "Interruption behavior (terminate, stop, hibernate)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/interruption-behavior.html"
+  - title: "Rebalance recommendations"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/rebalance-recommendations.html"
+  - title: "Spot requests (one-time and persistent)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html"
+  - title: "Allocation strategies (Spot Fleet)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-fleet-allocation-strategy.html"
+  - title: "Spot best practices"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-best-practices.html"
+flashcards:
+  - id: ec2spot-o-que-e
+    front: "What is a Spot Instance?"
+    back: "An EC2 instance that uses spare AWS capacity, with up to 90% off On-Demand, but that AWS can interrupt."
+  - id: ec2spot-quem-interrompe
+    front: "Who interrupts a Spot Instance, and why? And who can terminate it?"
+    back: "AWS interrupts it, mainly when it needs the capacity back (or if the price goes above the maximum you set). You can terminate your Spot Instance whenever you want."
+  - id: ec2spot-interrupcao
+    front: "What can happen to a Spot Instance when AWS needs the capacity back?"
+    back: "It gets a 2-minute warning and is terminated, stopped or hibernated, depending on the configured behavior."
+    why: "The default is terminate."
+  - id: ec2spot-aviso-como
+    front: "How does the application know the Spot Instance is about to be interrupted, so it can save its work in time?"
+    back: "Through the 2-minute warning: in the instance metadata (spot/instance-action) or an EventBridge event. The application saves its state and leaves the load balancer."
+  - id: ec2spot-rebalance
+    front: "What is the Spot rebalance recommendation and how does Auto Scaling use it?"
+    back: "A signal that the instance is at higher risk of interruption, which can arrive before the 2-minute warning. With Capacity Rebalancing, Auto Scaling launches a replacement before the interruption."
+  - id: ec2spot-comportamento
+    front: "You want the Spot Instance to stop or hibernate instead of being terminated. What's required?"
+    back: "A persistent request and an EBS root volume. With a one-time request, the only possible behavior is terminate."
+  - id: ec2spot-tipos-requisicao
+    front: "What is the difference between a one-time and a persistent Spot request?"
+    back: "One-time: after an interruption, the request is done. Persistent: the request reopens and AWS relaunches the Spot Instance when capacity is available."
+  - id: ec2spot-persistente
+    front: "You terminate Spot Instances from a persistent request and they come back on their own. What do you do?"
+    back: "Cancel the Spot request first, then terminate the instances."
+    why: "Canceling the request doesn't terminate running instances; terminating only the instances lets the persistent request relaunch them."
+  - id: ec2spot-preco
+    front: "How is the Spot price set? Is it an auction?"
+    back: "It's not an auction. AWS sets the price and adjusts it gradually, based on long-term supply and demand. The maximum price is optional and never exceeds On-Demand."
+    why: "Setting a low maximum price makes the instance get interrupted more often."
+  - id: ec2spot-estrategia
+    front: "In a Spot fleet, which allocation strategy reduces interruptions?"
+    back: "price-capacity-optimized (the recommended one) or capacity-optimized, using several instance types and AZs."
+    why: "lowest-price goes for the cheapest, but lands on pools with more interruption risk; AWS doesn't recommend it."
+  - id: ec2spot-diversificar
+    front: "What's the best practice to get Spot capacity with fewer interruptions?"
+    back: "Diversify: accept many instance types (AWS suggests around 10) and all AZs, instead of asking for a single type."
+  - id: ec2spot-cargas
+    front: "What kind of workload fits Spot, and what doesn't?"
+    back: "Fits: stateless, fault-tolerant and flexible (batch, CI/CD, big data, rendering, web behind Auto Scaling). Doesn't fit: databases, stateful or tightly coupled workloads."
+  - id: ec2spot-fleet
+    front: "How do you request a target capacity mixing several Spot types (and On-Demand) at once?"
+    back: "With Spot Fleet or EC2 Fleet (or an Auto Scaling group with mixed instances), which pick the pools using the allocation strategy."
+---
+
+## Definition
+
+<Definicao>
+**Spot Instances** use AWS's **spare capacity** at **up to 90% off** On-Demand. In exchange, **AWS can interrupt** the instance when it needs the capacity back, with a **2-minute warning**. They're for workloads that **can stop and restart**.
+</Definicao>
+
+## Key points
+
+- Up to **90% off**; the price is set by AWS and changes slowly. **It's not an auction.**
+- **AWS interrupts**, mainly to **reclaim capacity**. **You terminate whenever you want.**
+- **2-minute warning** before the interruption, through **instance metadata** or **EventBridge**.
+- **Rebalance recommendation**: a risk signal that can arrive **before** the warning; Auto Scaling uses it for **Capacity Rebalancing**.
+- Interruption behavior: **terminate (default)**, **stop** or **hibernate**. Stop and hibernate require a **persistent** request.
+- **One-time** ends after the interruption; **persistent** relaunches. To stop for good: **cancel the request, then terminate the instances**.
+- Allocation strategy: **price-capacity-optimized** (recommended); **lowest-price** has more interruptions.
+- Best practice: **diversify** instance types and AZs.
+- Ideal for **stateless, fault-tolerant** workloads; **not** for databases.
+
+## Who is responsible for terminating?
+
+<Comparacao titulo="Who terminates a Spot Instance">
+
+| Who                        | When                                                              | What happens                                                    |
+| -------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| AWS (interruption)         | It needs the capacity back, the price went over your maximum, or constraints | 2-minute warning, then terminates, stops or hibernates (what you configured) |
+| You                        | Whenever you want                                                 | Terminate it like any instance                                  |
+| The persistent request     | After an interruption                                             | Reopens and AWS relaunches when capacity is available           |
+
+</Comparacao>
+
+AWS only takes the instance **with a warning**. What happens to in-progress work is **your application's responsibility**: it must notice the warning, save its state (a checkpoint in S3, for example) and leave the load balancer.
+
+<Analogia>
+Spot is a last-minute discounted hotel room: much cheaper, but the hotel can ask for the room back if a full-price guest shows up. It warns you 2 minutes ahead, and you're the one who has to have your bag packed. You can also leave whenever you want.
+</Analogia>
+
+## Requests: one-time vs persistent
+
+<Comparacao titulo="Spot request types">
+
+|                               | One-time                          | Persistent                                          |
+| ----------------------------- | --------------------------------- | --------------------------------------------------- |
+| After an interruption         | The request ends                  | The request reopens and relaunches                  |
+| Possible behaviors            | Terminate only                    | Terminate, stop or hibernate                        |
+| Canceling the request         | Doesn't terminate running instances | Doesn't terminate running instances               |
+| To stop for good              | Terminate the instance            | Cancel the request **and then** terminate the instances |
+
+</Comparacao>
+
+## Allocation strategies (Spot Fleet, EC2 Fleet and Auto Scaling)
+
+<Comparacao titulo="Allocation strategies">
+
+| Strategy                   | How it picks                                         | When to use                                         |
+| -------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| price-capacity-optimized   | Pools with more capacity and lower price             | **Recommended** for most workloads                  |
+| capacity-optimized         | Pools with the most available capacity               | When interruptions are expensive                    |
+| diversified                | Spreads across all pools                             | Spreading the risk                                  |
+| lowest-price               | Cheapest only                                        | Not recommended: highest interruption risk          |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  A[AWS needs the capacity]:::amarelo --> R[Rebalance recommendation · high risk]:::lilas
+  R -.->|Capacity Rebalancing| N([Auto Scaling launches a replacement]):::menta
+  A --> W[2-minute warning]:::coral
+  W --> S[App saves state and leaves the LB]:::azul
+  W --> X{Behavior}:::amarelo
+  X -->|default| T([Terminates]):::cinza
+  X -->|persistent| P([Stops or hibernates]):::destaque
+```
+
+## Exam traps
+
+<Atencao>
+“Can't be interrupted” rules out Spot, even though it's the cheapest option. A critical database is not Spot.
+</Atencao>
+
+<Atencao>
+Canceling the Spot request does **not** terminate running instances. Terminating only the instances of a **persistent** request makes AWS relaunch them. The right order: cancel the request, then terminate the instances.
+</Atencao>
+
+<Atencao>
+Spot is no longer an auction. Older materials talk about “bidding”; today AWS sets the price and the maximum price is optional. They also mention “Spot Blocks” (Spot with a defined duration), which AWS no longer offers.
+</Atencao>
+
+<Dica>
+“Fault-tolerant batch, lowest cost” → Spot. “Fewer interruptions in a fleet” → price-capacity-optimized + diversify types and AZs. “Act before the interruption” → rebalance recommendation / Capacity Rebalancing. “Fixed baseline + cheap spikes” → Auto Scaling with On-Demand for the base and Spot for spikes.
+</Dica>
+
+## One-line summary
+
+<Resumo>Spot is spare capacity at up to 90% off: AWS interrupts with a 2-minute warning, you terminate whenever you want, and the application must handle stopping.</Resumo>

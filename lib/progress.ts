@@ -53,6 +53,10 @@ const KEY_MOVES: Record<string, string> = {
   "saa/vpc/security-groups#sg-campos-regra": "saa/vpc/security-groups-exemplo#sg-campos-regra",
   "saa/vpc/security-groups#sg-cidr": "saa/vpc/security-groups-exemplo#sg-cidr",
   "saa/vpc/security-groups#sg-imutavel": "saa/vpc/security-groups-exemplo#sg-imutavel",
+  // 01/12/2026: Spot ganhou página própria.
+  "saa/ec2/ec2-reserved-savings#ec2spot-interrupcao": "saa/ec2/ec2-spot#ec2spot-interrupcao",
+  "saa/ec2/ec2-reserved-savings#ec2spot-estrategia": "saa/ec2/ec2-spot#ec2spot-estrategia",
+  "saa/ec2/ec2-reserved-savings#ec2spot-persistente": "saa/ec2/ec2-spot#ec2spot-persistente",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */
