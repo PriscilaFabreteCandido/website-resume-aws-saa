@@ -25,10 +25,6 @@ flashcards:
   - id: sq-o-que-e
     front: "What are AWS service quotas?"
     back: "Limits AWS sets per account for each service, like Lambda concurrent executions or EC2 vCPUs. Most apply per region."
-  - id: sq-ajustavel
-    front: "Can every AWS quota be increased?"
-    back: "No. Adjustable quotas (soft limits) accept increase requests; fixed quotas (hard limits) don't change."
-    why: "In the Service Quotas console, the “Adjustable” column shows which ones you can raise."
   - id: sq-como-pedir
     front: "How do you request a quota increase?"
     back: "In the Service Quotas console (or via CLI/API): pick the service, the quota and “Request increase”. Small requests are usually approved automatically; large ones become a Support case."
@@ -38,17 +34,10 @@ flashcards:
   - id: sq-regiao
     front: "I raised the Lambda quota in us-east-1. Does it also apply in sa-east-1?"
     back: "No. Most quotas are per region: you request them in each region where you need them."
-  - id: sq-por-que
-    front: "Why does AWS have quotas if the cloud “scales without limit”?"
-    back: "To protect customers from runaway costs (a looping bug, a leaked credential) and so AWS can plan capacity in each region."
   - id: sq-ec2-vcpu
     front: "You can't launch more On-Demand EC2 instances and get a limit error. What do you increase?"
     back: "The On-Demand vCPU quota for the instance family group (e.g. “Running On-Demand Standard instances”), in Service Quotas."
     why: "EC2 quotas are measured in vCPUs per family group, not number of instances. New accounts start with low quotas."
-  - id: sq-alb-black-friday
-    front: "You expect a huge, sudden spike on the site on Black Friday. How do you prepare the ALB?"
-    back: "Reserve capacity before the event with ALB Capacity Unit Reservation (minimum 100 LCU). The ALB still scales above that."
-    why: "Older materials say to ask AWS Support to “pre-warm” it. The idea is the same: warn and prepare capacity before the peak."
 ---
 
 ## Definition

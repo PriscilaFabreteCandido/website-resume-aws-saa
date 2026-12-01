@@ -16,10 +16,6 @@ flashcards:
     front: "Can an IAM User Group contain other groups?"
     back: "No. Groups contain only users; there are no groups inside groups."
     why: "A user can be in several groups at once, but groups don't nest."
-  - id: iam-usuario-credenciais
-    front: "Do IAM Users access AWS with the root account credentials?"
-    back: "No. Each user has their own credentials (a password for the console, access keys for the CLI/SDK)."
-    why: "Sharing root or someone else's credentials breaks traceability and least privilege."
   - id: iam-root-seguranca
     front: "How do you make the root account more secure?"
     back: "Turn on MFA and don't use root day to day. Create users (or SSO) for the work and don't create access keys for root."
@@ -27,14 +23,6 @@ flashcards:
     front: "Name some IAM best practices."
     back: "Don't use root day to day; one user per person; permissions through groups; a strong password policy; MFA; roles for AWS services; access keys only for programmatic access; audit with the Credentials Report and Access Advisor."
     why: "Never share users or access keys."
-  - id: iam-role-definicao
-    front: "What is the definition of an IAM Role?"
-    back: "An identity with permissions that trusted entities assume (for example, an AWS service like EC2), receiving temporary credentials."
-    why: "This is how an EC2 instance or a Lambda function calls other services without storing access keys."
-  - id: iam-ferramentas-seguranca
-    front: "What are the IAM security tools?"
-    back: "IAM Credentials Report and IAM Access Advisor."
-    why: "Credentials Report: account level, lists the users and the status of their credentials. Access Advisor: user level, shows the service permissions and when each service was last accessed."
   - id: iam-credentials-report
     front: "Which tool lists every user in the account and the status of their credentials (password, MFA, access keys)?"
     back: "IAM Credentials Report."

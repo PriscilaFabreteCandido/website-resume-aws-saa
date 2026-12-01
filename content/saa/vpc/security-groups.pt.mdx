@@ -19,14 +19,6 @@ flashcards:
     front: "O que é um security group?"
     back: "Um firewall virtual ligado à interface de rede de um recurso (como uma EC2), que controla o tráfego de entrada e de saída com regras de Allow."
     why: "Ele pertence a uma VPC e só tem regras de permissão: o que não é liberado fica bloqueado."
-  - id: sg-varias-instancias
-    front: "Um security group pode ser associado a várias instâncias?"
-    back: "Sim. O mesmo grupo pode estar em várias instâncias, e uma instância pode ter vários grupos."
-    why: "Mudar uma regra do grupo muda o acesso de todas as instâncias que usam ele."
-  - id: sg-escopo
-    front: "Qual o escopo de um security group?"
-    back: "Uma combinação de região e VPC: ele só vale para recursos daquela VPC, naquela região."
-    why: "Em outra região ou outra VPC, você cria outro grupo (ou usa o Security Group VPC Association, na mesma região)."
   - id: sg-entrada-vs-saida
     front: "Qual a diferença entre regras de entrada e de saída de um security group?"
     back: "Entrada: o que pode chegar na EC2 (alguém de fora abre a conexão, como você no navegador ou por SSH). Saída: o que a EC2 pode iniciar para fora (baixar pacotes, chamar uma API, conectar no banco)."

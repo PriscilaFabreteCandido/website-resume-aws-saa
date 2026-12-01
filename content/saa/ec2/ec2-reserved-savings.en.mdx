@@ -15,9 +15,6 @@ references:
   - title: "Spot Instances"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
 flashcards:
-  - id: ec2ri-atributos
-    front: "Which attributes define a Reserved Instance (and must match the instance for the discount to apply)?"
-    back: "Instance type, region, tenancy (shared or dedicated) and platform (operating system)."
   - id: ec2ri-pagamento
     front: "What are the Reserved Instance payment options, and which gives the biggest discount?"
     back: "No Upfront, Partial Upfront and All Upfront. All Upfront on a 3-year term gives the biggest discount."
@@ -41,10 +38,6 @@ flashcards:
   - id: ec2sp-tipos
     front: "What are the Savings Plans types for compute, and what does each cover?"
     back: "Compute Savings Plans: any family, size, region, OS and tenancy, plus Fargate and Lambda. EC2 Instance Savings Plans: one family in one region, with size, OS and tenancy free."
-  - id: ec2sp-descontos
-    front: "Rank by maximum discount: Standard RI, Convertible RI, Compute Savings Plans, EC2 Instance Savings Plans."
-    back: "Standard RI and EC2 Instance SP reach ~72%. Convertible RI and Compute SP reach ~66%."
-    why: "More flexibility, less discount."
   - id: ec2spot-interrupcao
     front: "What can happen to a Spot Instance when AWS needs the capacity back?"
     back: "It gets a 2-minute warning and is terminated, stopped or hibernated, depending on the configured behavior."

@@ -39,10 +39,6 @@ flashcards:
   - id: ec2tipo-graviton
     front: "How do you cut EC2 cost while keeping performance, if the software runs on ARM?"
     back: "Switch to Graviton instances (letter g, e.g. m7g), with up to 40% better price-performance than comparable x86."
-  - id: ec2tipo-trocar
-    front: "How do you change the type of an EBS-backed EC2 instance?"
-    back: "Stop the instance, change the type and start it again. Data on EBS is kept."
-    why: "You can't change it while running; with instance store, data is lost when you stop."
   - id: ec2tipo-compute-optimizer
     front: "How do you find out whether instances are oversized and which type to use?"
     back: "AWS Compute Optimizer: it analyzes CloudWatch usage and recommends the right type and size (right-sizing)."

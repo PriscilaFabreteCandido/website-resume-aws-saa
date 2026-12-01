@@ -39,10 +39,6 @@ flashcards:
   - id: ec2tipo-graviton
     front: "Como reduzir o custo de EC2 mantendo a performance, se o software roda em ARM?"
     back: "Trocar para instâncias Graviton (letra g, ex.: m7g), com até 40% de preço-performance melhor que as x86 equivalentes."
-  - id: ec2tipo-trocar
-    front: "Como mudar o tipo de uma instância EC2 com volume EBS?"
-    back: "Parar a instância, trocar o tipo e iniciar de novo. Os dados no EBS continuam."
-    why: "Não dá para trocar com a instância rodando; em instance store, os dados se perdem ao parar."
   - id: ec2tipo-compute-optimizer
     front: "Como descobrir se as instâncias estão superdimensionadas e qual tipo usar?"
     back: "AWS Compute Optimizer: analisa o uso no CloudWatch e recomenda o tipo e o tamanho certos (right-sizing)."

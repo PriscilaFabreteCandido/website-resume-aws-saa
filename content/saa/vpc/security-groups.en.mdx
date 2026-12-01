@@ -19,14 +19,6 @@ flashcards:
     front: "What is a security group?"
     back: "A virtual firewall attached to a resource's network interface (like an EC2 instance) that controls inbound and outbound traffic with Allow rules."
     why: "It belongs to a VPC and only has allow rules: anything not allowed is blocked."
-  - id: sg-varias-instancias
-    front: "Can a security group be associated with several instances?"
-    back: "Yes. The same group can be on many instances, and an instance can have several groups."
-    why: "Changing a group's rule changes access for every instance using it."
-  - id: sg-escopo
-    front: "What is the scope of a security group?"
-    back: "A region and VPC combination: it only applies to resources in that VPC, in that region."
-    why: "In another region or VPC, you create another group (or use Security Group VPC Association, within the same region)."
   - id: sg-entrada-vs-saida
     front: "What is the difference between a security group's inbound and outbound rules?"
     back: "Inbound: what can reach the EC2 instance (someone outside opens the connection, like you in the browser or over SSH). Outbound: what the instance can start toward the outside (download packages, call an API, connect to the database)."

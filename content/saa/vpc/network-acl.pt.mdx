@@ -33,13 +33,6 @@ flashcards:
     front: "A NACL libera tudo na regra 100, e você precisa bloquear um IP malicioso. Que número dar à regra de Deny?"
     back: "Um número menor que 100 (ex.: 90), para ela ser avaliada antes do Allow."
     why: "Com número maior (ex.: 200), o Allow da regra 100 bateria primeiro e o IP passaria."
-  - id: nacl-cidr
-    front: "Uma regra de NACL pode ter um security group como origem?"
-    back: "Não. NACL só aceita faixas de IP (CIDR)."
-    why: "Apontar para outro security group é recurso do security group, não da NACL."
-  - id: nacl-mesma-subnet
-    front: "A NACL filtra o tráfego entre duas instâncias da mesma subnet?"
-    back: "Não. Ela só avalia o tráfego que entra e sai da subnet; dentro dela, quem filtra é o security group."
   - id: nacl-com-sg
     front: "Uma subnet tem NACL e a instância tem security group. O tráfego precisa passar pelos dois?"
     back: "Sim. Na entrada, passa primeiro pela NACL (subnet) e depois pelo security group (instância); os dois precisam liberar."

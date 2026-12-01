@@ -16,10 +16,6 @@ flashcards:
     front: "Um IAM User Group pode conter outros grupos?"
     back: "Não. Grupos contêm só usuários; não existe grupo dentro de grupo."
     why: "Um usuário pode estar em vários grupos ao mesmo tempo, mas grupos não se aninham."
-  - id: iam-usuario-credenciais
-    front: "IAM Users acessam a AWS com as credenciais da conta root?"
-    back: "Não. Cada usuário tem as próprias credenciais (senha para o console, access keys para CLI/SDK)."
-    why: "Compartilhar a root ou as credenciais de alguém quebra a rastreabilidade e o menor privilégio."
   - id: iam-root-seguranca
     front: "O que fazer para aumentar a segurança da conta root?"
     back: "Ativar MFA e não usar a root no dia a dia. Criar usuários (ou SSO) para o trabalho e não gerar access keys para a root."
@@ -27,14 +23,6 @@ flashcards:
     front: "Cite boas práticas de IAM."
     back: "Não usar a root no dia a dia; um usuário por pessoa; permissões via grupos; política de senha forte; MFA; roles para serviços AWS; access keys só para acesso programático; auditar com Credentials Report e Access Advisor."
     why: "Nunca compartilhe usuários nem access keys."
-  - id: iam-role-definicao
-    front: "Qual a definição de uma IAM Role?"
-    back: "Uma identidade com permissões que entidades confiáveis assumem (por exemplo, um serviço AWS como a EC2), recebendo credenciais temporárias."
-    why: "É assim que uma EC2 ou uma Lambda acessa outros serviços sem guardar access keys."
-  - id: iam-ferramentas-seguranca
-    front: "Quais são as ferramentas de segurança do IAM?"
-    back: "IAM Credentials Report e IAM Access Advisor."
-    why: "Credentials Report: nível da conta, lista os usuários e o estado das credenciais deles. Access Advisor: nível do usuário, mostra as permissões de serviço e quando cada serviço foi acessado pela última vez."
   - id: iam-credentials-report
     front: "Qual ferramenta lista todos os usuários da conta e o estado das credenciais (senha, MFA, access keys)?"
     back: "IAM Credentials Report."

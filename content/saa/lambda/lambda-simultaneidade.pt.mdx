@@ -20,9 +20,6 @@ references:
   - title: "Pedir aumento de cota (Service Quotas)"
     url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
 flashcards:
-  - id: lconc-o-que-e
-    front: "O que é a simultaneidade (concurrency) de uma função Lambda?"
-    back: "Quantas execuções estão rodando ao mesmo tempo. Uma conta rápida: requisições por segundo × duração média em segundos."
   - id: lconc-calculo
     front: "Chegam 5.000 eventos por segundo e cada execução leva 0,5 s. Quanta simultaneidade é preciso?"
     back: "5.000 × 0,5 = 2.500 execuções simultâneas, mais que a cota padrão de 1.000. O excedente sofre throttling."

@@ -25,10 +25,6 @@ flashcards:
   - id: sq-o-que-e
     front: "O que são as cotas (service quotas) da AWS?"
     back: "Limites que a AWS define por conta para cada serviço, como execuções simultâneas do Lambda ou vCPUs de EC2. A maioria vale por região."
-  - id: sq-ajustavel
-    front: "Toda cota da AWS pode ser aumentada?"
-    back: "Não. Cotas ajustáveis (soft limits) aceitam pedido de aumento; cotas fixas (hard limits) não mudam."
-    why: "No console do Service Quotas, a coluna “Adjustable” mostra quais dá para aumentar."
   - id: sq-como-pedir
     front: "Como pedir aumento de uma cota?"
     back: "No console do Service Quotas (ou pela CLI/API): escolha o serviço, a cota e “Request increase”. Pedidos pequenos costumam ser aprovados sozinhos; os grandes viram um chamado no suporte."
@@ -38,17 +34,10 @@ flashcards:
   - id: sq-regiao
     front: "Aumentei a cota do Lambda em us-east-1. Ela vale também em sa-east-1?"
     back: "Não. A maioria das cotas é por região: é preciso pedir em cada região onde você precisa."
-  - id: sq-por-que
-    front: "Por que a AWS tem cotas, se a nuvem “escala sem limite”?"
-    back: "Para proteger o cliente de gastos descontrolados (um bug em loop, uma credencial vazada) e para a AWS planejar a capacidade de cada região."
   - id: sq-ec2-vcpu
     front: "Você não consegue lançar mais instâncias EC2 On-Demand e recebe erro de limite. O que aumentar?"
     back: "A cota de vCPUs On-Demand da família de instâncias (ex.: “Running On-Demand Standard instances”), no Service Quotas."
     why: "A cota de EC2 é medida em vCPUs por grupo de famílias, não em número de instâncias. Contas novas começam com cotas baixas."
-  - id: sq-alb-black-friday
-    front: "Você espera um pico enorme e repentino no site na Black Friday. Como preparar o ALB?"
-    back: "Reservar capacidade antes do evento com o Capacity Unit Reservation do ALB (mínimo de 100 LCU). O ALB continua escalando acima disso."
-    why: "Materiais antigos falam em pedir “pre-warming” ao suporte da AWS. A ideia é a mesma: avisar e preparar a capacidade antes do pico."
 ---
 
 ## Definição

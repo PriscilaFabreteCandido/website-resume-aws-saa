@@ -20,9 +20,6 @@ references:
   - title: "Requesting a quota increase (Service Quotas)"
     url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
 flashcards:
-  - id: lconc-o-que-e
-    front: "What is a Lambda function's concurrency?"
-    back: "How many executions are running at the same time. A quick estimate: requests per second × average duration in seconds."
   - id: lconc-calculo
     front: "5,000 events arrive per second and each execution takes 0.5 s. How much concurrency is needed?"
     back: "5,000 × 0.5 = 2,500 concurrent executions, more than the default 1,000 quota. The excess gets throttled."

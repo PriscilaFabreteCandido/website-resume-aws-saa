@@ -47,9 +47,6 @@ flashcards:
   - id: lambda-cold-start
     front: "How do you reduce the cold start (slow first execution) of a Lambda function?"
     back: "Provisioned concurrency (pre-initialized environments, billed) or SnapStart (Java 11+, Python 3.12+, .NET 8+)."
-  - id: lambda-role
-    front: "How does a Lambda function get permission to write to S3 or read from DynamoDB?"
-    back: "Through its execution role: an IAM role the function assumes, with the needed policies."
 ---
 
 ## Definition
