@@ -27,14 +27,6 @@ flashcards:
     front: "Qual o escopo de um security group?"
     back: "Uma combinação de região e VPC: ele só vale para recursos daquela VPC, naquela região."
     why: "Em outra região ou outra VPC, você cria outro grupo (ou usa o Security Group VPC Association, na mesma região)."
-  - id: sg-fora-da-ec2
-    front: "Um security group bloqueou um pacote. A instância (o sistema operacional) fica sabendo?"
-    back: "Não. O security group fica fora da EC2: o tráfego bloqueado nem chega à instância."
-    why: "Por isso o firewall do sistema operacional não mostra nada, e o sintoma costuma ser timeout."
-  - id: sg-ssh-separado
-    front: "Qual a boa prática para o acesso SSH com security groups?"
-    back: "Manter um security group separado só para o SSH (porta 22, liberada só para o IP de quem administra) e associá-lo apenas quando necessário."
-    why: "Assim dá para tirar o acesso de uma vez sem mexer nas regras da aplicação. Melhor ainda: Session Manager, sem porta 22 aberta."
   - id: sg-entrada-vs-saida
     front: "Qual a diferença entre regras de entrada e de saída de um security group?"
     back: "Entrada: o que pode chegar na EC2 (alguém de fora abre a conexão, como você no navegador ou por SSH). Saída: o que a EC2 pode iniciar para fora (baixar pacotes, chamar uma API, conectar no banco)."
@@ -63,16 +55,6 @@ flashcards:
   - id: sg-camadas
     front: "Como montar os security groups de uma aplicação em 3 camadas (ALB, aplicação, banco)?"
     back: "ALB: entrada 443 de 0.0.0.0/0. Aplicação: entrada só do SG do ALB. Banco: entrada só do SG da aplicação, na porta do banco."
-  - id: sg-varios
-    front: "Uma instância tem dois security groups. Como as regras são combinadas?"
-    back: "Somam-se: as regras de todos os grupos viram um conjunto só, e basta uma delas liberar o tráfego."
-    why: "Por padrão cabem até 5 security groups por interface de rede (ajustável até 16)."
-  - id: sg-limite-regras
-    front: "Quantas regras cabem num security group por padrão?"
-    back: "60 de entrada e 60 de saída (contadas à parte para IPv4 e IPv6), e dá para pedir aumento."
-  - id: sg-mudanca
-    front: "Você muda uma regra de security group. Precisa reiniciar as instâncias?"
-    back: "Não. A mudança vale automaticamente para todos os recursos ligados ao grupo."
   - id: sg-self
     front: "Os nós de um cluster precisam conversar entre si em qualquer porta. Que regra criar?"
     back: "Uma regra de entrada cuja origem é o próprio security group (autorreferência)."
@@ -83,13 +65,6 @@ flashcards:
   - id: sg-timeout
     front: "Acessar a instância dá “connection timeout”. E se desse “connection refused”? O que cada um indica?"
     back: "Timeout: o tráfego nem chegou, normalmente security group (ou NACL/rota) bloqueando. Refused: chegou na instância, mas nada está escutando na porta."
-  - id: sg-bloquear-ip
-    front: "Dá para negar um IP específico num security group?"
-    back: "Não. Security group só tem Allow. Para negar um IP, use a NACL (ou o AWS WAF, em aplicações web)."
-  - id: sg-outra-vpc
-    front: "Como reaproveitar o mesmo security group em outra VPC da mesma região?"
-    back: "Com o Security Group VPC Association, que associa o grupo a outras VPCs da mesma região."
-    why: "Sem isso, um security group só pode ser usado por recursos da VPC onde foi criado."
 ---
 
 ## Definição

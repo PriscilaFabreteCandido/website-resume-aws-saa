@@ -155,6 +155,10 @@ O volume não muda de AZ: o snapshot é que leva os dados para outra AZ ou regi�
 ## Pegadinhas da prova
 
 <Atencao>
+EBS nem sempre é a resposta. Se a aplicação **já replica os dados** entre as instâncias e precisa de **I/O aleatório altíssimo pelo menor custo**, a resposta é **instance store** (veja “EC2: placement groups, instance store e hibernate”).
+</Atencao>
+
+<Atencao>
 “Anexar o volume a uma instância em outra AZ” não existe. A resposta é snapshot e um volume novo na AZ certa.
 </Atencao>
 

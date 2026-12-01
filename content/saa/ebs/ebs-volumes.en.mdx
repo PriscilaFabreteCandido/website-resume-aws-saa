@@ -142,6 +142,10 @@ The volume doesn't move between AZs: the snapshot carries the data to another AZ
 ## Exam traps
 
 <Atencao>
+EBS isn't always the answer. If the application **already replicates the data** across instances and needs **very high random I/O at the lowest cost**, the answer is **instance store** (see “EC2: placement groups, instance store and hibernate”).
+</Atencao>
+
+<Atencao>
 “Attach the volume to an instance in another AZ” doesn't exist. The answer is a snapshot and a new volume in the right AZ.
 </Atencao>
 

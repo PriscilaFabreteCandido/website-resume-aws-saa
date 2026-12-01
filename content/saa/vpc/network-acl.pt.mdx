@@ -33,15 +33,6 @@ flashcards:
     front: "A NACL libera tudo na regra 100, e você precisa bloquear um IP malicioso. Que número dar à regra de Deny?"
     back: "Um número menor que 100 (ex.: 90), para ela ser avaliada antes do Allow."
     why: "Com número maior (ex.: 200), o Allow da regra 100 bateria primeiro e o IP passaria."
-  - id: nacl-numeracao
-    front: "Quais números uma regra de NACL pode ter e qual a boa prática de numeração?"
-    back: "De 1 a 32766. Numerar de 10 em 10 ou de 100 em 100, para encaixar regras novas no meio depois."
-  - id: nacl-limite
-    front: "Quantas regras cabem numa NACL?"
-    back: "20 de entrada e 20 de saída por padrão; dá para aumentar até 40 em cada sentido."
-  - id: nacl-campos
-    front: "Quais informações uma regra de NACL tem?"
-    back: "Número, tipo, protocolo, faixa de portas, origem ou destino (CIDR) e a ação: Allow ou Deny."
   - id: nacl-cidr
     front: "Uma regra de NACL pode ter um security group como origem?"
     back: "Não. NACL só aceita faixas de IP (CIDR)."
@@ -49,10 +40,6 @@ flashcards:
   - id: nacl-mesma-subnet
     front: "A NACL filtra o tráfego entre duas instâncias da mesma subnet?"
     back: "Não. Ela só avalia o tráfego que entra e sai da subnet; dentro dela, quem filtra é o security group."
-  - id: nacl-nao-filtra
-    front: "Que tipo de tráfego a NACL não consegue bloquear?"
-    back: "DNS da AWS (Route 53 Resolver), DHCP, metadados da instância (IMDS), Amazon Time Sync e licenciamento do Windows."
-    why: "Para filtrar consultas DNS, use o Route 53 Resolver DNS Firewall."
   - id: nacl-com-sg
     front: "Uma subnet tem NACL e a instância tem security group. O tráfego precisa passar pelos dois?"
     back: "Sim. Na entrada, passa primeiro pela NACL (subnet) e depois pelo security group (instância); os dois precisam liberar."

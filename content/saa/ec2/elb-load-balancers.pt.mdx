@@ -58,10 +58,6 @@ flashcards:
   - id: elb-draining
     front: "Como evitar cortar requisições em andamento quando uma instância sai do load balancer?"
     back: "Com o deregistration delay (connection draining): o LB para de mandar requisições novas e espera as atuais terminarem. O padrão é 300 segundos."
-  - id: elb-nlb-sg
-    front: "Dá para usar security group num Network Load Balancer?"
-    back: "Sim. Hoje o NLB aceita security groups, como o ALB."
-    why: "Materiais antigos dizem que não. O grupo precisa ser associado ao NLB na criação."
   - id: elb-black-friday
     front: "Black Friday: você espera um pico enorme e repentino no ALB. O que fazer antes?"
     back: "Reservar capacidade com o Capacity Unit Reservation do ALB (a partir de 100 LCU), antes do evento."

@@ -20,10 +20,6 @@ references:
   - title: "Requesting a quota increase (Service Quotas)"
     url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
 flashcards:
-  - id: lconc-1000
-    front: "What is AWS Lambda's default concurrent executions quota?"
-    back: "1,000 concurrent executions per account in each region, across all functions."
-    why: "It's adjustable (a soft limit): you can request an increase to tens of thousands through Service Quotas."
   - id: lconc-o-que-e
     front: "What is a Lambda function's concurrency?"
     back: "How many executions are running at the same time. A quick estimate: requests per second × average duration in seconds."
@@ -52,15 +48,9 @@ flashcards:
   - id: lconc-provisioned
     front: "What is provisioned concurrency?"
     back: "Execution environments already initialized and ready, so there's no cold start. It's billed and also counts against the account quota."
-  - id: lconc-escala
-    front: "How fast does a Lambda function increase its concurrency?"
-    back: "Up to 1,000 new execution environments every 10 seconds, per function."
   - id: lconc-sqs-buffer
     front: "Besides raising the quota, how do you avoid losing events in a spike beyond Lambda's capacity?"
     back: "Put an SQS queue in between (SNS → SQS → Lambda): the queue holds messages and Lambda processes them at the pace it can."
-  - id: lconc-contas-novas
-    front: "Does a new AWS account have the same Lambda concurrency quota as an older one?"
-    back: "Not necessarily: new accounts may start with lower quotas, and AWS raises them automatically with usage."
 ---
 
 ## Definition

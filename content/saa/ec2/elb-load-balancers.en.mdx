@@ -58,10 +58,6 @@ flashcards:
   - id: elb-draining
     front: "How do you avoid cutting off in-flight requests when an instance leaves the load balancer?"
     back: "With the deregistration delay (connection draining): the LB stops sending new requests and waits for current ones to finish. The default is 300 seconds."
-  - id: elb-nlb-sg
-    front: "Can you use a security group on a Network Load Balancer?"
-    back: "Yes. Today the NLB supports security groups, like the ALB."
-    why: "Older materials say it doesn't. The group must be associated with the NLB at creation."
   - id: elb-black-friday
     front: "Black Friday: you expect a huge, sudden spike on the ALB. What do you do beforehand?"
     back: "Reserve capacity with ALB Capacity Unit Reservation (from 100 LCU), before the event."

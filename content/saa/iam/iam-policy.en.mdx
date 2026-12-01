@@ -29,13 +29,6 @@ flashcards:
     front: "Which elements make up a policy statement?"
     back: "Effect, Action and Resource (the main ones), plus the optional Sid and Condition. Principal only appears in resource-based policies."
     why: "In an identity-based policy, the permission goes to the identity it's attached to, so there is no Principal."
-  - id: policy-version
-    front: "What is \"Version\": \"2012-10-17\" for?"
-    back: "It's the current version of the policy language. Always use it."
-    why: "Without it the old version (2008-10-17) applies, and features like policy variables (e.g. ${aws:username}) don't work."
-  - id: policy-effect
-    front: "Which values does Effect accept?"
-    back: "Allow or Deny."
   - id: policy-principal
     front: "In which kind of policy does the Principal element appear?"
     back: "In resource-based policies (S3 bucket policy, SQS queue policy, KMS key policy, role trust policy)."

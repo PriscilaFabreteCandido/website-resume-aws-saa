@@ -27,14 +27,6 @@ flashcards:
     front: "What is the scope of a security group?"
     back: "A region and VPC combination: it only applies to resources in that VPC, in that region."
     why: "In another region or VPC, you create another group (or use Security Group VPC Association, within the same region)."
-  - id: sg-fora-da-ec2
-    front: "A security group blocked a packet. Does the instance (the operating system) know?"
-    back: "No. The security group sits outside the EC2 instance: blocked traffic never reaches it."
-    why: "That's why the OS firewall shows nothing, and the symptom is usually a timeout."
-  - id: sg-ssh-separado
-    front: "What is the best practice for SSH access with security groups?"
-    back: "Keep a separate security group just for SSH (port 22, allowed only from the admin's IP) and attach it only when needed."
-    why: "That way you can remove access in one go without touching the app's rules. Even better: Session Manager, with no port 22 open."
   - id: sg-entrada-vs-saida
     front: "What is the difference between a security group's inbound and outbound rules?"
     back: "Inbound: what can reach the EC2 instance (someone outside opens the connection, like you in the browser or over SSH). Outbound: what the instance can start toward the outside (download packages, call an API, connect to the database)."
@@ -63,16 +55,6 @@ flashcards:
   - id: sg-camadas
     front: "How do you set up the security groups of a 3-tier application (ALB, app, database)?"
     back: "ALB: inbound 443 from 0.0.0.0/0. App: inbound only from the ALB's SG. Database: inbound only from the app's SG, on the database port."
-  - id: sg-varios
-    front: "An instance has two security groups. How are the rules combined?"
-    back: "They add up: the rules of all groups become a single set, and one allowing the traffic is enough."
-    why: "By default up to 5 security groups fit per network interface (adjustable up to 16)."
-  - id: sg-limite-regras
-    front: "How many rules fit in a security group by default?"
-    back: "60 inbound and 60 outbound (counted separately for IPv4 and IPv6), and you can request an increase."
-  - id: sg-mudanca
-    front: "You change a security group rule. Do you need to restart the instances?"
-    back: "No. The change applies automatically to every resource attached to the group."
   - id: sg-self
     front: "Cluster nodes need to talk to each other on any port. What rule do you create?"
     back: "An inbound rule whose source is the security group itself (self-reference)."
@@ -83,13 +65,6 @@ flashcards:
   - id: sg-timeout
     front: "Reaching the instance gives “connection timeout”. What if it gave “connection refused”? What does each mean?"
     back: "Timeout: the traffic never got there, usually a security group (or NACL/route) blocking. Refused: it reached the instance, but nothing is listening on the port."
-  - id: sg-bloquear-ip
-    front: "Can you deny a specific IP in a security group?"
-    back: "No. Security groups only have Allow. To deny an IP, use the NACL (or AWS WAF, for web applications)."
-  - id: sg-outra-vpc
-    front: "How do you reuse the same security group in another VPC in the same region?"
-    back: "With Security Group VPC Association, which associates the group with other VPCs in the same region."
-    why: "Without it, a security group can only be used by resources in the VPC where it was created."
 ---
 
 ## Definition

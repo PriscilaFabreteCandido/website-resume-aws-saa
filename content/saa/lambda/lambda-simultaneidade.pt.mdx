@@ -20,10 +20,6 @@ references:
   - title: "Pedir aumento de cota (Service Quotas)"
     url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/request-quota-increase.html"
 flashcards:
-  - id: lconc-1000
-    front: "Qual a cota padrão de execuções simultâneas do AWS Lambda?"
-    back: "1.000 execuções simultâneas por conta em cada região, somando todas as funções."
-    why: "É ajustável (soft limit): dá para pedir aumento para dezenas de milhares pelo Service Quotas."
   - id: lconc-o-que-e
     front: "O que é a simultaneidade (concurrency) de uma função Lambda?"
     back: "Quantas execuções estão rodando ao mesmo tempo. Uma conta rápida: requisições por segundo × duração média em segundos."
@@ -52,15 +48,9 @@ flashcards:
   - id: lconc-provisioned
     front: "O que é provisioned concurrency?"
     back: "Ambientes de execução já iniciados e prontos, para não ter cold start. É cobrado e também conta na cota da conta."
-  - id: lconc-escala
-    front: "Com que velocidade uma função Lambda aumenta a simultaneidade?"
-    back: "Até 1.000 novos ambientes de execução a cada 10 segundos, por função."
   - id: lconc-sqs-buffer
     front: "Além de aumentar a cota, como evitar perder eventos num pico que passa da capacidade do Lambda?"
     back: "Colocar uma fila SQS no meio (SNS → SQS → Lambda): a fila segura as mensagens e o Lambda processa no ritmo que consegue."
-  - id: lconc-contas-novas
-    front: "Uma conta AWS nova tem a mesma cota de simultaneidade do Lambda que uma conta antiga?"
-    back: "Não necessariamente: contas novas podem começar com cotas menores, e a AWS aumenta automaticamente conforme o uso."
 ---
 
 ## Definição

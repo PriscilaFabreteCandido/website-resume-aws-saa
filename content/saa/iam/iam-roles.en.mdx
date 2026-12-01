@@ -6,20 +6,25 @@ tags: [iam, identity]
 relatedServices: [role-vs-policy, sts]
 status: estudando
 updatedAt: 2026-11-20
-example: true
 references:
   - title: "IAM roles"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
   - title: "Policies and permissions in IAM"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html"
 flashcards:
-  - id: exemplo-credencial
-    front: "EXAMPLE – delete · What kind of credential does an IAM Role give to whoever assumes it?"
-    back: "Temporary credentials, issued by STS."
-    why: "A role has no fixed password or access key. That is why it is the answer for EC2, Lambda and cross-account access."
-  - id: exemplo-ec2
-    front: "EXAMPLE – delete · An app on EC2 needs to read an S3 bucket. How do you grant access?"
-    back: "Attach an IAM Role to the instance (instance profile)."
+  - id: role-ec2-instance-profile
+    front: "An application on EC2 needs to read an S3 bucket. What's the recommended way to grant the permission?"
+    back: "An IAM role with the read policy, attached to the instance (instance profile). The application gets temporary credentials on its own."
+    why: "Storing access keys on the instance or in the code is the wrong option."
+  - id: role-credenciais-temporarias
+    front: "What kind of credentials does an IAM role give to whoever assumes it?"
+    back: "Temporary credentials, issued by AWS STS, that expire and are renewed automatically."
+  - id: role-cross-account
+    front: "Users in account A need to manage resources in account B. How do you do it without creating users in account B?"
+    back: "Create a role in account B with a trust policy that trusts account A; users in account A assume that role (sts:AssumeRole)."
+  - id: role-servico
+    front: "How do a Lambda function or an ECS task get permission to access other AWS services?"
+    back: "With a service role: the Lambda execution role or the ECS task role, with the needed policies."
 ---
 
 ## Definition

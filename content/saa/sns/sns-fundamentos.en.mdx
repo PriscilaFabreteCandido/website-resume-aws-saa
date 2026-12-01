@@ -56,12 +56,6 @@ flashcards:
   - id: sns-seguranca
     front: "How do you protect the messages of an SNS topic?"
     back: "KMS encryption, a topic access policy (who publishes and who subscribes, including other accounts) and PrivateLink to publish from inside the VPC without the internet."
-  - id: sns-cota-publicacao
-    front: "Is there a limit on messages published per second in SNS?"
-    back: "Yes, per account and per region, and it varies by region (e.g. 30,000/s on a standard topic in us-east-1). It's a quota you can request an increase for."
-  - id: sns-replay
-    front: "A new subscriber of a FIFO topic needs to receive older messages. What does SNS offer?"
-    back: "Message archiving and replay, available on FIFO topics."
 ---
 
 ## Definition

@@ -29,6 +29,17 @@ flashcards:
     front: "What happens to instance store data when the instance is stopped?"
     back: "It's gone. Instance store is a temporary physical disk: the highest I/O performance, but not persistent."
     why: "Data survives a reboot, but not a stop, hibernate or terminate."
+  - id: ec2-is-io-replicado
+    front: "An EC2 fleet needs very high random I/O; the application itself replicates the data across instances and keeps working if one goes down. Which storage is the most cost-effective and efficient?"
+    back: "Instance store: the host's physical disk, with the highest IOPS and already included in the instance price."
+    why: "Losing the disk when the instance stops doesn't matter, because the app already replicates the data. EBS would be an extra cost and goes over the network; EFS is shared, more expensive and has more latency."
+  - id: ec2-is-quando
+    front: "When is instance store the right answer on the exam?"
+    back: "Temporary data or data the application itself replicates (buffers, caches, scratch, distributed database nodes), when what matters is the highest I/O at the lowest cost."
+    why: "If the question says data must not be lost when the instance stops, the answer is EBS."
+  - id: ec2-is-custo
+    front: "Is instance store billed separately, like EBS?"
+    back: "No. It comes with some instance types (e.g. the I and D families, or types with “d” in the name, like m6id) and is already in the instance price."
   - id: ec2-hibernate
     front: "What does EC2 hibernate do?"
     back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
@@ -95,6 +106,10 @@ flowchart TD
 ```
 
 ## Exam traps
+
+<Atencao>
+“Very high random I/O + the app replicates the data + tolerates losing an instance + cheapest” → **instance store**. EBS works, but it's an extra cost and slower (it goes over the network); EFS is for sharing files across instances, more expensive and with more latency. Since the app already protects the data, the fastest temporary disk, included in the instance price, is the best choice.
+</Atencao>
 
 <Atencao>
 Instance store is not for data that must survive. “Data can't be lost when the instance stops” → EBS.

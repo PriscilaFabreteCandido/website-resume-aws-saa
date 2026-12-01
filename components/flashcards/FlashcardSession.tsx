@@ -929,10 +929,21 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
-        <span className="hidden md:inline">{t.shortcuts}</span>
-        <Link href={href(lang, card!.conceptPath)}>{t.openConcept} →</Link>
-      </div>
+      {/* Atalho bem visível para a página do conceito deste card. */}
+      <Link
+        href={href(lang, card!.conceptPath)}
+        className="group flex items-center gap-2 self-start rounded-full px-1 py-1 text-sm text-accent no-underline hover:text-ink"
+      >
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+        </svg>
+        <span className="min-w-0 truncate">
+          <span className="font-bold">{t.openConcept}:</span> <span className="underline decoration-accent/40 underline-offset-4">{card!.conceptTitle}</span>
+        </span>
+        <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
+      </Link>
+
+      <p className="hidden text-[13px] text-muted md:block">{t.shortcuts}</p>
 
       <RatingHelp />
       <CardTutorial />

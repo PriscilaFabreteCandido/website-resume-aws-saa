@@ -29,13 +29,6 @@ flashcards:
     front: "Quais elementos formam um statement de policy?"
     back: "Effect, Action e Resource (os principais), mais os opcionais Sid e Condition. Principal só aparece em resource-based policies."
     why: "Numa identity-based policy quem recebe a permissão é a identidade onde ela está anexada, por isso não há Principal."
-  - id: policy-version
-    front: "Para que serve \"Version\": \"2012-10-17\"?"
-    back: "É a versão atual da linguagem de policy. Use sempre essa."
-    why: "Sem ela vale a versão antiga (2008-10-17), e recursos como variáveis de policy (ex.: ${aws:username}) não funcionam."
-  - id: policy-effect
-    front: "Quais valores o Effect aceita?"
-    back: "Allow ou Deny."
   - id: policy-principal
     front: "Em que tipo de policy aparece o elemento Principal?"
     back: "Em resource-based policies (bucket policy do S3, policy de fila SQS, key policy do KMS, trust policy de role)."

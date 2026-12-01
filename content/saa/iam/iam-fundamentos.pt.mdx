@@ -12,20 +12,10 @@ references:
   - title: "Boas práticas de segurança no IAM"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
 flashcards:
-  - id: iam-policy-o-que-e
-    front: "O que são IAM Policies?"
-    back: "Documentos JSON que definem permissões: o que é permitido ou negado, em quais recursos. São anexadas a usuários, grupos ou roles."
-  - id: iam-policy-statement
-    front: "Do que é feito um statement de uma IAM policy?"
-    back: "Effect (Allow ou Deny), Action e Resource. Opcionais: Sid, Principal e Condition."
-    why: "Principal aparece em resource-based policies (diz quem recebe o acesso). Numa policy anexada a um usuário, a própria identidade já é o principal."
   - id: iam-grupo-aninhado
     front: "Um IAM User Group pode conter outros grupos?"
     back: "Não. Grupos contêm só usuários; não existe grupo dentro de grupo."
     why: "Um usuário pode estar em vários grupos ao mesmo tempo, mas grupos não se aninham."
-  - id: iam-usuario-sem-grupo
-    front: "Um IAM User precisa pertencer a um grupo?"
-    back: "Não. Ele pode estar em nenhum, em um ou em vários grupos."
   - id: iam-usuario-credenciais
     front: "IAM Users acessam a AWS com as credenciais da conta root?"
     back: "Não. Cada usuário tem as próprias credenciais (senha para o console, access keys para CLI/SDK)."
@@ -33,9 +23,6 @@ flashcards:
   - id: iam-root-seguranca
     front: "O que fazer para aumentar a segurança da conta root?"
     back: "Ativar MFA e não usar a root no dia a dia. Criar usuários (ou SSO) para o trabalho e não gerar access keys para a root."
-  - id: iam-principio
-    front: "Qual princípio aplicar nas permissões do IAM?"
-    back: "Menor privilégio: dar só as permissões necessárias para o trabalho."
   - id: iam-boas-praticas
     front: "Cite boas práticas de IAM."
     back: "Não usar a root no dia a dia; um usuário por pessoa; permissões via grupos; política de senha forte; MFA; roles para serviços AWS; access keys só para acesso programático; auditar com Credentials Report e Access Advisor."

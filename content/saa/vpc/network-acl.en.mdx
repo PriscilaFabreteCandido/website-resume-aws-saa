@@ -33,15 +33,6 @@ flashcards:
     front: "The NACL allows everything at rule 100, and you need to block a malicious IP. What number do you give the Deny rule?"
     back: "A number lower than 100 (e.g. 90), so it's evaluated before the Allow."
     why: "With a higher number (e.g. 200), the Allow at rule 100 would match first and the IP would get through."
-  - id: nacl-numeracao
-    front: "What numbers can a NACL rule have, and what's the numbering best practice?"
-    back: "From 1 to 32766. Number in steps of 10 or 100, so you can fit new rules in between later."
-  - id: nacl-limite
-    front: "How many rules fit in a NACL?"
-    back: "20 inbound and 20 outbound by default; you can raise it to 40 in each direction."
-  - id: nacl-campos
-    front: "What information does a NACL rule have?"
-    back: "Number, type, protocol, port range, source or destination (CIDR) and the action: Allow or Deny."
   - id: nacl-cidr
     front: "Can a NACL rule use a security group as its source?"
     back: "No. A NACL only takes IP ranges (CIDR)."
@@ -49,10 +40,6 @@ flashcards:
   - id: nacl-mesma-subnet
     front: "Does the NACL filter traffic between two instances in the same subnet?"
     back: "No. It only evaluates traffic entering and leaving the subnet; inside it, the security group does the filtering."
-  - id: nacl-nao-filtra
-    front: "What kind of traffic can't a NACL block?"
-    back: "AWS DNS (Route 53 Resolver), DHCP, instance metadata (IMDS), Amazon Time Sync and Windows license activation."
-    why: "To filter DNS queries, use Route 53 Resolver DNS Firewall."
   - id: nacl-com-sg
     front: "A subnet has a NACL and the instance has a security group. Does traffic have to pass both?"
     back: "Yes. Inbound, it goes through the NACL (subnet) first and then the security group (instance); both must allow it."

@@ -41,9 +41,6 @@ flashcards:
   - id: sq-por-que
     front: "Why does AWS have quotas if the cloud “scales without limit”?"
     back: "To protect customers from runaway costs (a looping bug, a leaked credential) and so AWS can plan capacity in each region."
-  - id: sq-lambda
-    front: "A Lambda starts throttling whenever traffic gets close to 1,000 executions at once. What do you do?"
-    back: "Request an increase of the Lambda concurrent executions quota (1,000 per account in each region by default) in Service Quotas."
   - id: sq-ec2-vcpu
     front: "You can't launch more On-Demand EC2 instances and get a limit error. What do you increase?"
     back: "The On-Demand vCPU quota for the instance family group (e.g. “Running On-Demand Standard instances”), in Service Quotas."
@@ -52,9 +49,6 @@ flashcards:
     front: "You expect a huge, sudden spike on the site on Black Friday. How do you prepare the ALB?"
     back: "Reserve capacity before the event with ALB Capacity Unit Reservation (minimum 100 LCU). The ALB still scales above that."
     why: "Older materials say to ask AWS Support to “pre-warm” it. The idea is the same: warn and prepare capacity before the peak."
-  - id: sq-sns
-    front: "SNS starts rejecting publishes during a spike. What can the cause be?"
-    back: "The account's messages-published-per-second quota in that region. It's adjustable: request an increase."
 ---
 
 ## Definition

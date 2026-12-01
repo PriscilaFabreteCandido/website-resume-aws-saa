@@ -15,30 +15,13 @@ references:
   - title: "Session Manager (access without opening port 22)"
     url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
 flashcards:
-  - id: sg-campos-regra
-    front: "What information does a security group rule have?"
-    back: "Protocol (TCP, UDP, ICMP or all), a port or port range, a source (inbound) or destination (outbound) and an optional description."
-    why: "In the console, the “Type” field is just a shortcut: picking SSH fills in TCP and port 22."
   - id: sg-cidr
     front: "In a rule, what do 203.0.113.10/32, 0.0.0.0/0 and ::/0 mean?"
     back: "/32 is a single IP. 0.0.0.0/0 is any IPv4 address. ::/0 is any IPv6 address."
-  - id: sg-imutavel
-    front: "After creating a security group, can you change its name, description or VPC?"
-    back: "No. For that, create another group. The rules, yes, you can change whenever you want."
   - id: sgex-meu-ip
     front: "In the console, how do you allow SSH only from your computer?"
     back: "An inbound SSH rule (TCP 22) with the source “My IP”: the console fills in your public IP with /32."
     why: "If your internet IP changes, SSH starts timing out and the rule needs updating."
-  - id: sgex-testar
-    front: "How do you test that only your IP can get in over SSH?"
-    back: "Try connecting from another network (e.g. your phone's 4G). It must time out; from your network, it must work."
-  - id: sgex-associar
-    front: "How do you change the security groups of an existing instance?"
-    back: "In the console: Actions › Security › Change security groups. In the CLI: aws ec2 modify-instance-attribute --groups, with the full list."
-    why: "--groups replaces the whole list: any group left out is removed from the instance."
-  - id: sgex-cli
-    front: "Which AWS CLI commands create a security group and change its rules?"
-    back: "create-security-group creates it; authorize-security-group-ingress and authorize-security-group-egress add inbound and outbound rules; revoke-security-group-ingress and revoke-security-group-egress remove them."
 ---
 
 ## Definition

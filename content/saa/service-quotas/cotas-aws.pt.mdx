@@ -41,9 +41,6 @@ flashcards:
   - id: sq-por-que
     front: "Por que a AWS tem cotas, se a nuvem “escala sem limite”?"
     back: "Para proteger o cliente de gastos descontrolados (um bug em loop, uma credencial vazada) e para a AWS planejar a capacidade de cada região."
-  - id: sq-lambda
-    front: "Um Lambda passa a ter throttling sempre que o tráfego chega perto de 1.000 execuções ao mesmo tempo. O que fazer?"
-    back: "Pedir aumento da cota de execuções simultâneas do Lambda (1.000 por conta em cada região, por padrão) no Service Quotas."
   - id: sq-ec2-vcpu
     front: "Você não consegue lançar mais instâncias EC2 On-Demand e recebe erro de limite. O que aumentar?"
     back: "A cota de vCPUs On-Demand da família de instâncias (ex.: “Running On-Demand Standard instances”), no Service Quotas."
@@ -52,9 +49,6 @@ flashcards:
     front: "Você espera um pico enorme e repentino no site na Black Friday. Como preparar o ALB?"
     back: "Reservar capacidade antes do evento com o Capacity Unit Reservation do ALB (mínimo de 100 LCU). O ALB continua escalando acima disso."
     why: "Materiais antigos falam em pedir “pre-warming” ao suporte da AWS. A ideia é a mesma: avisar e preparar a capacidade antes do pico."
-  - id: sq-sns
-    front: "O SNS começa a recusar publicações num pico. Qual pode ser a causa?"
-    back: "A cota de mensagens publicadas por segundo da conta naquela região. É ajustável: peça aumento."
 ---
 
 ## Definição

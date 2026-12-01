@@ -12,20 +12,10 @@ references:
   - title: "Security best practices in IAM"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
 flashcards:
-  - id: iam-policy-o-que-e
-    front: "What are IAM Policies?"
-    back: "JSON documents that define permissions: what is allowed or denied, on which resources. They are attached to users, groups or roles."
-  - id: iam-policy-statement
-    front: "What is an IAM policy statement made of?"
-    back: "Effect (Allow or Deny), Action and Resource. Optional: Sid, Principal and Condition."
-    why: "Principal appears in resource-based policies (it says who gets access). In a policy attached to a user, the identity itself is already the principal."
   - id: iam-grupo-aninhado
     front: "Can an IAM User Group contain other groups?"
     back: "No. Groups contain only users; there are no groups inside groups."
     why: "A user can be in several groups at once, but groups don't nest."
-  - id: iam-usuario-sem-grupo
-    front: "Does an IAM User have to belong to a group?"
-    back: "No. It can be in no group, one group or several groups."
   - id: iam-usuario-credenciais
     front: "Do IAM Users access AWS with the root account credentials?"
     back: "No. Each user has their own credentials (a password for the console, access keys for the CLI/SDK)."
@@ -33,9 +23,6 @@ flashcards:
   - id: iam-root-seguranca
     front: "How do you make the root account more secure?"
     back: "Turn on MFA and don't use root day to day. Create users (or SSO) for the work and don't create access keys for root."
-  - id: iam-principio
-    front: "Which principle should you apply to IAM permissions?"
-    back: "Least privilege: grant only the permissions needed for the job."
   - id: iam-boas-praticas
     front: "Name some IAM best practices."
     back: "Don't use root day to day; one user per person; permissions through groups; a strong password policy; MFA; roles for AWS services; access keys only for programmatic access; audit with the Credentials Report and Access Advisor."

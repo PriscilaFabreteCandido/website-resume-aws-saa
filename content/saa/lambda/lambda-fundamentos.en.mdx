@@ -37,16 +37,6 @@ flashcards:
   - id: lambda-memoria
     front: "How much memory can a Lambda function have, and what happens to CPU?"
     back: "From 128 MB to 10,240 MB. CPU grows with memory: more memory = more CPU."
-  - id: lambda-tmp
-    front: "How much temporary disk space (/tmp) does a Lambda function have?"
-    back: "From 512 MB to 10,240 MB, configurable."
-  - id: lambda-pacote
-    front: "What is the maximum code size of a Lambda function?"
-    back: "Zip: 50 MB zipped and 250 MB unzipped (including layers). Container image: up to 10 GB."
-  - id: lambda-payload
-    front: "What is the maximum event (payload) size for a Lambda function?"
-    back: "Synchronous invocation: 6 MB for the request and the response. Asynchronous: 1 MB."
-    why: "The asynchronous limit used to be 256 KB; older materials still quote that number."
   - id: lambda-async-retry
     front: "In an asynchronous invocation, what does Lambda do when the function errors?"
     back: "It tries 2 more times. For throttling or service errors, it retries for up to 6 hours. Out of attempts? The event is discarded unless there's a DLQ or an on-failure destination."
@@ -60,9 +50,6 @@ flashcards:
   - id: lambda-role
     front: "How does a Lambda function get permission to write to S3 or read from DynamoDB?"
     back: "Through its execution role: an IAM role the function assumes, with the needed policies."
-  - id: lambda-config
-    front: "How many layers and how much in environment variables does a Lambda function accept?"
-    back: "Up to 5 layers and up to 4 KB of environment variables in total."
 ---
 
 ## Definition

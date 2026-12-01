@@ -96,6 +96,13 @@ vem do campo `domain` de cada conceito).
 ### Flashcards
 
 - No frontmatter (`flashcards:`), **8 a 12 por conceito**, cobrindo o que mais cai na prova.
+- **Só o que a SAA-C03 cobra** (revisão de 01/12/2026, pedido do usuário). Prefira cenário de prova
+  (“X precisa de Y, o que usar?”) e decisão entre serviços. **Não crie cards de**: comandos de CLI e passos de console;
+  limites numéricos que a prova não cobra (regras por SG/NACL, numeração da NACL, /tmp, tamanho de pacote, layers,
+  velocidade de escala, cotas do SNS); perguntas de qual número de porta; recursos recém-lançados que ainda não caem;
+  teoria de redes que não é AWS. Esse conteúdo pode ficar no texto da página. Não repita o mesmo card em dois conceitos.
+- Questões de simulado que o usuário trouxer viram card de cenário + `<Atencao>` explicando por que as outras
+  alternativas estão erradas (ex.: instance store vs EBS vs EFS).
 - `id` em kebab-case com prefixo do conceito (`s3sec-sse-kms`). **Nunca mude um id** depois de publicado: é a chave do progresso.
 - `front`: uma pergunta curta e direta, muitas vezes como cenário de prova (“Outra conta precisa ler um bucket. O que configurar?”).
 - `back`: a resposta em 1–2 frases. `why` (opcional): o porquê ou a pegadinha.

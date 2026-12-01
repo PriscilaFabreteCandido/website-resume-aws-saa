@@ -29,6 +29,17 @@ flashcards:
     front: "O que acontece com os dados de um instance store quando a instância é parada?"
     back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
     why: "Os dados sobrevivem a um reboot, mas não a stop, hibernate ou terminate."
+  - id: ec2-is-io-replicado
+    front: "Uma frota de EC2 precisa de I/O aleatório altíssimo; a própria aplicação replica os dados entre as instâncias e continua funcionando se uma cair. Qual armazenamento é o mais barato e eficiente?"
+    back: "Instance store: o disco físico do host, com o maior IOPS e já incluído no preço da instância."
+    why: "Perder o disco ao parar a instância não importa, porque a aplicação já replica os dados. EBS seria custo extra e passa pela rede; EFS é compartilhado, mais caro e com mais latência."
+  - id: ec2-is-quando
+    front: "Quando instance store é a resposta certa na prova?"
+    back: "Dados temporários ou que a própria aplicação replica (buffer, cache, scratch, nós de bancos distribuídos), quando o importante é o maior I/O pelo menor custo."
+    why: "Se o enunciado diz que o dado não pode ser perdido ao parar a instância, a resposta é EBS."
+  - id: ec2-is-custo
+    front: "Instance store é cobrado à parte, como o EBS?"
+    back: "Não. Ele vem com alguns tipos de instância (ex.: famílias I e D, ou com “d” no nome, como m6id) e já está no preço da instância."
   - id: ec2-hibernate
     front: "O que o hibernate da EC2 faz?"
     back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
@@ -105,6 +116,10 @@ flowchart TD
 ```
 
 ## Pegadinhas da prova
+
+<Atencao>
+“I/O aleatório altíssimo + a aplicação replica os dados + tolera perder uma instância + mais barato” → **instance store**. EBS funciona, mas é custo extra e mais lento (vai pela rede); EFS é para compartilhar arquivos entre instâncias, mais caro e com mais latência. Como a aplicação já protege os dados, o disco temporário e mais rápido, que vem no preço da instância, é a melhor escolha.
+</Atencao>
 
 <Atencao>
 Instance store não é para dado que precisa sobreviver. “Dados não podem ser perdidos ao parar a instância” → EBS.

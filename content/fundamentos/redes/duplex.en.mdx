@@ -7,18 +7,6 @@ relatedServices: [api-gateway, tcp-vs-udp, sg-vs-nacl]
 status: estudando
 updatedAt: 2026-11-28
 flashcards:
-  - id: duplex-modos
-    front: "What is the difference between half-duplex and full-duplex?"
-    back: "Half-duplex: both directions, but one at a time. Full-duplex: both directions at the same time."
-    why: "In half-duplex the medium is shared and each side waits its turn; in full-duplex there are separate channels for each direction."
-  - id: duplex-http
-    front: "Does HTTP (request and response) work like half-duplex or full-duplex?"
-    back: "Its use looks like half-duplex: the client asks, waits, and the server answers. The server never speaks first, even though the TCP underneath is full-duplex."
-    why: "Analogy: it's the walkie-talkie. The client says “over” (the request) and only then hears the answer."
-  - id: duplex-websocket-analogia
-    front: "Why is WebSocket full-duplex?"
-    back: "Because once opened, the connection stays up and client and server send messages whenever they want, even at the same time, without a new request."
-    why: "Analogy: it's a phone call. Both talk and listen at the same time, without waiting their turn."
   - id: duplex-polling
     front: "A live scoreboard uses HTTP and the browser asks every 2 seconds “any goal?”. What's the problem and the alternative?"
     back: "That's polling: lots of wasted requests, cost and delay. The alternative is WebSocket, where the server announces the goal as soon as it happens."
