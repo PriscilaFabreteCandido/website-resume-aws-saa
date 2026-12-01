@@ -62,7 +62,7 @@ A pergunta é sempre a mesma: **por quanto tempo** a carga roda e **se ela pode 
 - Imprevisível ou curta → **On-Demand**.
 - Pode parar e recomeçar → **Spot**.
 - Licença por núcleo ou exigência de servidor físico → **Dedicated Host**.
-- Precisa garantir que vai ter capacidade numa AZ → **Capacity Reservation**.
+- Precisa garantir que vai ter capacidade numa AZ num período crítico (Black Friday, lançamento, teste de DR) → **Capacity Reservation**.
 
 <Analogia>
 É como se hospedar: On-Demand é a diária de hotel; Reserved e Savings Plans são o aluguel de um ano, mais barato por noite; Spot é o quarto de última hora com desconto, mas o hotel pode pedir de volta; Dedicated Host é alugar a casa inteira.
@@ -80,9 +80,11 @@ A pergunta é sempre a mesma: **por quanto tempo** a carga roda e **se ela pode 
 | Spot                       | Nenhum              | Até 90%             | Lote, CI, análise: o que pode ser interrompido    |
 | Dedicated Host             | Por hora ou reserva | —                   | Licenças por socket/núcleo, compliance            |
 | Dedicated Instance         | Por hora            | —                   | Hardware não compartilhado com outras contas      |
-| Capacity Reservation       | Nenhum prazo        | Nenhum              | Garantir capacidade numa AZ                       |
+| Capacity Reservation       | Nenhum prazo (você escolhe início e fim) | Nenhum | Garantir que as instâncias vão estar disponíveis numa AZ num período crítico: Black Friday, lançamento, venda de ingressos, teste de recuperação de desastre |
 
 </Comparacao>
+
+**Exemplo: Black Friday.** Uma loja sabe que na sexta da Black Friday vai precisar de 200 instâncias `c7g.xlarge` em `sa-east-1a`. Com uma **On-Demand Capacity Reservation** para aquela AZ, aquele tipo e aquela quantidade, a capacidade fica separada para ela, mesmo se a região estiver disputada. Você paga a reserva pelo preço On-Demand **usando ou não** as instâncias, então crie a reserva perto do evento e cancele quando acabar. Para ter também **desconto**, combine com **Savings Plans** ou **Reserved Instances regionais**.
 
 ## Diagrama
 

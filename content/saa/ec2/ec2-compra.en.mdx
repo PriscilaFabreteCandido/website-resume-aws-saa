@@ -62,7 +62,7 @@ The question is always the same: **how long** the workload runs and **whether it
 - Unpredictable or short → **On-Demand**.
 - Can stop and restart → **Spot**.
 - Per-core licensing or a physical server requirement → **Dedicated Host**.
-- Must guarantee capacity in an AZ → **Capacity Reservation**.
+- Must guarantee capacity in an AZ during a critical period (Black Friday, a launch, a DR test) → **Capacity Reservation**.
 
 <Analogia>
 It's like finding a place to stay: On-Demand is a hotel night; Reserved and Savings Plans are a one-year lease, cheaper per night; Spot is a last-minute discounted room, but the hotel can ask for it back; Dedicated Host is renting the whole house.
@@ -80,9 +80,11 @@ It's like finding a place to stay: On-Demand is a hotel night; Reserved and Savi
 | Spot                     | None                | Up to 90%        | Batch, CI, analytics: anything interruptible     |
 | Dedicated Host           | Hourly or reserved  | —                | Per-socket/per-core licenses, compliance         |
 | Dedicated Instance       | Hourly              | —                | Hardware not shared with other accounts          |
-| Capacity Reservation     | No term             | None             | Guarantee capacity in an AZ                      |
+| Capacity Reservation     | No term (you choose start and end) | None | Make sure instances will be available in an AZ during a critical period: Black Friday, a launch, a ticket sale, a disaster recovery test |
 
 </Comparacao>
+
+**Example: Black Friday.** A store knows that on Black Friday it will need 200 `c7g.xlarge` instances in `sa-east-1a`. With an **On-Demand Capacity Reservation** for that AZ, type and quantity, the capacity is set aside for it, even if the region is in high demand. You pay the reservation at the On-Demand price **whether or not you use** the instances, so create it close to the event and cancel it when it's over. To also get a **discount**, combine it with **Savings Plans** or **regional Reserved Instances**.
 
 ## Diagram
 
