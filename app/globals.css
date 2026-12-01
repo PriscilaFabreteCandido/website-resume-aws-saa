@@ -225,6 +225,62 @@
 .mdx td:first-child {
   font-weight: 700;
 }
+
+/*
+ * Celular: cada linha da tabela vira um cartão. A primeira coluna é o título;
+ * as outras aparecem como “COLUNA” + valor, um embaixo do outro. Desktop não muda.
+ * O nome da coluna vem do data-label (components/mdx/ResponsiveTable.tsx).
+ */
+@media (max-width: 639px) {
+  .mdx table.resp-table {
+    min-width: 0;
+  }
+  .mdx table.resp-table thead {
+    display: none;
+  }
+  .mdx table.resp-table,
+  .mdx table.resp-table tbody,
+  .mdx table.resp-table tr,
+  .mdx table.resp-table td {
+    display: block;
+    width: 100%;
+  }
+  .mdx table.resp-table tr {
+    padding: 14px 18px 12px;
+    border-top: 1.5px solid var(--line);
+  }
+  .mdx table.resp-table tr:first-child {
+    border-top: 0;
+  }
+  .mdx table.resp-table td {
+    border: 0;
+    padding: 0;
+  }
+  .mdx table.resp-table td:first-child {
+    padding-bottom: 6px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .mdx table.resp-table td:not(:first-child) {
+    margin-top: 6px;
+    padding-left: 12px;
+    border-left: 3px solid var(--accent-soft);
+  }
+  .mdx table.resp-table td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mdx table.resp-table td[data-label=""]::before {
+    display: none;
+  }
+}
 .mdx .callout > * + * {
   margin-top: 0.7em;
 }
