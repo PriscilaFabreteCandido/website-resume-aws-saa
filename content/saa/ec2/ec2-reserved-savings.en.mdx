@@ -18,6 +18,18 @@ flashcards:
   - id: ec2ri-pagamento
     front: "What are the Reserved Instance payment options, and which gives the biggest discount?"
     back: "No Upfront, Partial Upfront and All Upfront. All Upfront on a 3-year term gives the biggest discount."
+  - id: ec2ri-pagamento-cenario
+    front: "The company wants a Reserved Instance discount but can't pay anything upfront. Which payment option? And for the lowest possible total cost?"
+    back: "No upfront payment: No Upfront (paid monthly, smaller discount). Lowest total cost: All Upfront, ideally with a 3-year term."
+    why: "Partial Upfront sits in between: part upfront and part monthly. The more you pay upfront and the longer the term, the bigger the discount."
+  - id: ec2ri-escopo-capacidade
+    front: "The workload runs 24/7 in a specific AZ, and the company wants a discount and a guarantee that capacity will be there. Which Reserved Instance scope?"
+    back: "Zonal: it gives the discount and reserves capacity in that AZ."
+    why: "Another valid answer: an On-Demand Capacity Reservation (guarantees capacity) combined with Savings Plans or a regional RI (gives the discount)."
+  - id: ec2ri-escopo-flex
+    front: "The company wants a Reserved Instance discount, but instances move between AZs and change size within the same family. Which scope?"
+    back: "Regional: the discount applies in any AZ in the region and adjusts to the instance size within the same family (Linux, default tenancy)."
+    why: "Regional doesn't reserve capacity; if guaranteed capacity matters, the answer is zonal or a Capacity Reservation."
   - id: ec2ri-standard
     front: "What can you change on a Standard Reserved Instance during the term?"
     back: "AZ, scope (regional or zonal), size within the same family (Linux) and network type. The family can't change."
