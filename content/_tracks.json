@@ -48,7 +48,9 @@
       { "slug": "lambda", "order": 6, "tone": "yellow", "name": { "pt": "Lambda", "en": "Lambda" } },
       { "slug": "sns", "order": 7, "tone": "lilac", "name": { "pt": "SNS", "en": "SNS" } },
       { "slug": "service-quotas", "order": 8, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
-      { "slug": "datasync", "order": 9, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } }
+      { "slug": "datasync", "order": 9, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
+      { "slug": "athena", "order": 10, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
+      { "slug": "glue", "order": 11, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } }
     ],
     "domains": [
       {

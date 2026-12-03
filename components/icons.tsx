@@ -230,6 +230,21 @@ export function TopicIcon({ slug, size = 28 }: { slug: string; size?: number }) 
           <path d="M7.5 10h9l-2.5-2.5M16.5 14h-9l2.5 2.5" />
         </svg>
       );
+    case "athena":
+      return (
+        <svg {...common} fill="none">
+          <circle cx="10.5" cy="10.5" r="6.5" fill="#FFFFFF" />
+          <path d="m15.5 15.5 5 5M8 10.5h5M8 13h3" />
+        </svg>
+      );
+    case "glue":
+      return (
+        <svg {...common} fill="none">
+          <rect x="3" y="4" width="7" height="7" rx="2" fill="#FFFFFF" />
+          <rect x="14" y="13" width="7" height="7" rx="2" fill="#FFFFFF" />
+          <path d="M10 7.5h4a2 2 0 0 1 2 2V13" />
+        </svg>
+      );
     case "s3":
       return (
         <svg {...common} fill="none">

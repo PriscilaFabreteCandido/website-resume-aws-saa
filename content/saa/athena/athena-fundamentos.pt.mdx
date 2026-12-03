@@ -1,0 +1,96 @@
+---
+title: "Athena: SQL direto nos dados do S3"
+domain: performance
+order: 1
+tags: [athena, analytics, sql, s3, parquet, particao, serverless]
+relatedServices: [glue-fundamentos, s3-classes, datasync-fundamentos]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "O que é o Amazon Athena?"
+    url: "https://docs.aws.amazon.com/athena/latest/ug/what-is.html"
+  - title: "Amazon Athena: perguntas frequentes"
+    url: "https://aws.amazon.com/athena/faqs/"
+  - title: "Partições no Athena"
+    url: "https://docs.aws.amazon.com/athena/latest/ug/partitions.html"
+  - title: "Workgroups e controle de custo"
+    url: "https://docs.aws.amazon.com/athena/latest/ug/workgroups-manage-queries-control-costs.html"
+  - title: "Consultas federadas"
+    url: "https://docs.aws.amazon.com/athena/latest/ug/federated-queries.html"
+flashcards:
+  - id: ath-o-que-e
+    front: "A equipe quer consultar com SQL arquivos que já estão no S3, de vez em quando, sem subir servidor nem carregar os dados num banco. O que usar?"
+    back: "Amazon Athena: serverless, consulta os dados direto no S3 com SQL padrão e cobra por consulta."
+  - id: ath-logs
+    front: "Analisar logs do CloudTrail, do ALB ou VPC Flow Logs que já estão no S3, com o menor esforço operacional. Qual serviço?"
+    back: "Amazon Athena: cria a tabela apontando para a pasta dos logs e consulta com SQL."
+    why: "Não precisa carregar em Redshift nem montar cluster EMR para uma análise sob demanda."
+  - id: ath-cobranca
+    front: "Como o Athena cobra as consultas SQL?"
+    back: "Pela quantidade de dados escaneados (por TB). Consulta que falha não é cobrada."
+    why: "Por isso tudo que reduz o volume lido (formato colunar, compressão, partição) reduz o custo."
+  - id: ath-parquet
+    front: "As consultas no Athena sobre arquivos CSV estão caras e lentas. Qual a melhor otimização?"
+    back: "Converter para um formato colunar e comprimido, como Apache Parquet ou ORC (com um job do Glue ou CTAS)."
+    why: "Colunar lê só as colunas da consulta, e não o arquivo inteiro."
+  - id: ath-particao
+    front: "Quase toda consulta no Athena filtra por data, mas lê o bucket inteiro. Como reduzir o volume escaneado?"
+    back: "Particionar os dados por data no S3 (ex.: year=2026/month=12/day=03) e filtrar pela partição no WHERE."
+  - id: ath-catalogo
+    front: "Onde o Athena guarda a definição das tabelas (colunas, formato, local no S3)?"
+    back: "No AWS Glue Data Catalog. Um crawler do Glue pode descobrir o esquema e criar as tabelas."
+  - id: ath-workgroups
+    front: "Cada equipe deve ter seu histórico de consultas e um limite de dados escaneados por consulta para controlar o custo. O que usar no Athena?"
+    back: "Workgroups: separam equipes e cargas, com limites de dados escaneados, alarmes e métricas no CloudWatch."
+  - id: ath-federated
+    front: "Fazer uma consulta SQL que junta dados do S3 com DynamoDB e RDS, sem copiar os dados. O que usar?"
+    back: "Athena Federated Query: conectores (em geral, funções Lambda) consultam as outras fontes no lugar."
+  - id: ath-vs-redshift
+    front: "Athena ou Redshift: dashboards de BI pesados, com muitos joins, usados o dia todo por muitos usuários?"
+    back: "Amazon Redshift (data warehouse). Athena é para consultas sob demanda (ad hoc) direto no S3, sem infraestrutura."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon Athena** é um serviço **serverless** que roda **SQL direto nos arquivos do S3**, sem carregar os dados num banco. Você define a tabela (o esquema) por cima dos arquivos e paga pelo volume de dados que cada consulta lê.
+</Definicao>
+
+## Pontos-chave
+
+- **Serverless** e sem carga de dados: consulta o S3 no lugar.
+- Cobra por **dados escaneados**. Menos dado lido = mais barato e mais rápido.
+- Otimize com **formato colunar** (**Parquet**/ORC), **compressão** e **partição** (ex.: por data).
+- As tabelas ficam no **Glue Data Catalog**.
+- **Workgroups** separam equipes e limitam o custo; **Federated Query** consulta outras fontes (DynamoDB, RDS…).
+- Caso clássico de prova: **analisar logs no S3** (CloudTrail, ALB, VPC Flow Logs).
+
+## Comparação
+
+<Comparacao titulo="Athena, Redshift ou EMR">
+
+|                  | Athena                          | Redshift                              | EMR                                   |
+| ---------------- | ------------------------------- | ------------------------------------- | ------------------------------------- |
+| O que é          | SQL serverless direto no S3     | Data warehouse                        | Cluster gerenciado (Spark, Hadoop…)   |
+| Quando           | Consultas sob demanda, logs     | BI pesado, muitos joins, uso contínuo | Processamento grande e customizado    |
+| Infraestrutura   | Nenhuma                         | Cluster ou Serverless                 | Você controla o cluster               |
+
+</Comparacao>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Consultar dados no S3 com SQL, sem gerenciar servidores, menor esforço” → **Athena**. Carregar no Redshift ou montar EMR é esforço demais para análise sob demanda.
+</Atencao>
+
+<Atencao>
+“Reduzir custo do Athena” → **Parquet/ORC + compressão + partição**. Mudar a classe de armazenamento do S3 não reduz o que o Athena escaneia.
+</Atencao>
+
+<Dica>
+“Limitar o custo por equipe/consulta” → workgroups. “Juntar S3 com DynamoDB/RDS sem mover dados” → Federated Query. “Esquema das tabelas” → Glue Data Catalog.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Athena é SQL serverless direto no S3, pago por dado escaneado: Parquet, compressão e partição deixam mais barato.</Resumo>

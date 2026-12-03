@@ -1,11 +1,11 @@
 ---
-title: "S3: acesso e criptografia"
+title: "S3: controle de acesso"
 domain: security
 order: 1
-tags: [s3, criptografia, kms, bucket-policy]
-relatedServices: [iam-policy, role-vs-policy, s3-versionamento-replicacao]
+tags: [s3, acesso, bucket-policy, block-public-access]
+relatedServices: [s3-criptografia, iam-policy, role-vs-policy, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-12-03
 references:
   - title: "Segurança no S3"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security.html"
@@ -26,19 +26,6 @@ flashcards:
     front: "O que o S3 Block Public Access faz?"
     back: "Impede que bucket policies ou ACLs deixem o bucket ou os objetos públicos, mesmo se alguém tentar."
     why: "Pode ser ligado no bucket ou na conta inteira, e vale por cima das outras policies."
-  - id: s3sec-sse-s3
-    front: "O que é SSE-S3?"
-    back: "Criptografia no servidor com chaves gerenciadas pelo próprio S3 (AES-256). É o padrão de todo objeto novo."
-  - id: s3sec-sse-kms
-    front: "Quando usar SSE-KMS em vez de SSE-S3?"
-    back: "Quando precisa controlar quem usa a chave e auditar o uso no CloudTrail."
-    why: "Cada leitura e gravação chama o KMS, então conta nos limites de requisição do KMS."
-  - id: s3sec-sse-c
-    front: "O que é SSE-C?"
-    back: "Você envia a chave em cada requisição; o S3 criptografa e não guarda a chave. Exige HTTPS."
-  - id: s3sec-client-side
-    front: "Os dados não podem chegar sem criptografia na AWS. Que opção usar?"
-    back: "Criptografia no cliente (client-side): o arquivo já sai criptografado da aplicação."
   - id: s3sec-https
     front: "Como obrigar que todo acesso ao bucket seja por HTTPS?"
     back: "Bucket policy com Deny quando aws:SecureTransport for false."
@@ -75,17 +62,7 @@ O bucket é um cofre. A IAM policy é o crachá dos funcionários, a bucket poli
 
 ## Criptografia
 
-<Comparacao titulo="Tipos de criptografia no S3">
-
-| Tipo           | Quem cuida da chave                    | Quando escolher                                                       |
-| -------------- | -------------------------------------- | --------------------------------------------------------------------- |
-| SSE-S3         | O S3 (AES-256)                         | Padrão; nada a configurar.                                            |
-| SSE-KMS        | O KMS (chave AWS managed ou sua)       | Controlar quem usa a chave e auditar no CloudTrail.                   |
-| DSSE-KMS       | O KMS, com duas camadas de criptografia | Exigência de compliance de dupla criptografia.                       |
-| SSE-C          | Você, enviando a chave em cada chamada | Você precisa guardar a chave fora da AWS. Só HTTPS.                   |
-| Client-side    | Você, antes de enviar                  | O dado não pode chegar aberto na AWS.                                 |
-
-</Comparacao>
+Os tipos de criptografia (SSE-S3, SSE-KMS, SSE-C…) e a diferença entre eles estão em “S3: criptografia (SSE-S3 vs SSE-KMS)”.
 
 Em trânsito, use HTTPS. Para obrigar, a bucket policy nega quando `aws:SecureTransport` é `false`.
 
@@ -110,10 +87,6 @@ flowchart LR
 ## Pegadinhas da prova
 
 <Atencao>
-“Auditar quem usou a chave de criptografia” → SSE-KMS. SSE-S3 não dá esse controle.
-</Atencao>
-
-<Atencao>
 “Compartilhar um arquivo por tempo limitado” → URL pré-assinada. Deixar o objeto público é a alternativa errada.
 </Atencao>
 
@@ -123,4 +96,4 @@ flowchart LR
 
 ## Resumo em 1 linha
 
-<Resumo>Tudo privado por padrão; IAM e bucket policy liberam, Block Public Access trava, e a chave vai de SSE-S3 a client-side.</Resumo>
+<Resumo>Tudo privado por padrão; IAM e bucket policy liberam, Block Public Access trava e a URL pré-assinada dá acesso temporário.</Resumo>

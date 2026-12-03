@@ -1,0 +1,126 @@
+---
+title: "Glue: ETL serverless e Data Catalog"
+domain: performance
+order: 1
+tags: [glue, etl, data-catalog, crawler, parquet, analytics, serverless]
+relatedServices: [athena-fundamentos, s3-classes, datasync-fundamentos]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "O que é o AWS Glue?"
+    url: "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+  - title: "AWS Glue: perguntas frequentes"
+    url: "https://aws.amazon.com/glue/faqs/"
+  - title: "Data Catalog e crawlers"
+    url: "https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html"
+  - title: "Job bookmarks"
+    url: "https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html"
+  - title: "Streaming ETL"
+    url: "https://docs.aws.amazon.com/glue/latest/dg/add-job-streaming.html"
+flashcards:
+  - id: glue-o-que-e
+    front: "O que é o AWS Glue?"
+    back: "Um serviço serverless de integração de dados (ETL): extrai, transforma e carrega dados, rodando Apache Spark sem você gerenciar cluster."
+  - id: glue-catalogo
+    front: "O que o AWS Glue Data Catalog guarda, e quem usa?"
+    back: "Os metadados das tabelas (esquema, formato, local dos dados), não os dados. Athena, EMR e Redshift Spectrum usam o catálogo."
+    why: "É compatível com o Hive Metastore."
+  - id: glue-crawler
+    front: "Chegam arquivos novos no S3 todo dia, e o esquema precisa ser descoberto e as tabelas e partições atualizadas automaticamente. O que usar?"
+    back: "Um crawler do Glue (agendado): lê os dados, descobre o esquema e cria ou atualiza tabelas e partições no Data Catalog."
+  - id: glue-csv-parquet
+    front: "Converter arquivos CSV do S3 para Parquet todo dia, sem gerenciar servidores, para baratear as consultas no Athena. O que usar?"
+    back: "Um job de ETL do AWS Glue que lê o CSV e grava em Parquet no S3."
+  - id: glue-bookmarks
+    front: "Um job do Glue roda a cada hora, mas reprocessa todos os arquivos antigos. Como processar só os novos?"
+    back: "Habilitar job bookmarks: o Glue guarda o que já processou e, na próxima execução, lê só os dados novos."
+  - id: glue-streaming
+    front: "Transformar continuamente os dados que chegam pelo Kinesis Data Streams ou Kafka e gravar no S3. Dá para usar o Glue?"
+    back: "Sim: Glue streaming ETL, com origem Kinesis Data Streams, Kafka ou MSK."
+    why: "Se é só entregar no S3 (com conversão simples para Parquet), o Amazon Data Firehose é mais simples."
+  - id: glue-databrew
+    front: "Analistas precisam limpar e preparar dados de forma visual, sem escrever código. Qual ferramenta do Glue?"
+    back: "AWS Glue DataBrew: preparação de dados visual, com centenas de transformações prontas."
+  - id: glue-gatilhos
+    front: "Rodar um crawler e, quando ele terminar, iniciar o job de ETL, tudo no Glue. O que usar?"
+    back: "Triggers (gatilhos) e workflows do Glue: agendados, sob demanda ou disparados quando outro job termina."
+  - id: glue-vs-emr
+    front: "Glue ou EMR: a equipe quer controle total do cluster e usar ferramentas do ecossistema Hadoop além do Spark?"
+    back: "Amazon EMR. Glue é para ETL serverless, sem gerenciar cluster."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Glue** é o serviço **serverless de ETL** da AWS (extrair, transformar e carregar dados). Ele também tem o **Data Catalog**, o "índice" das tabelas que Athena, EMR e Redshift Spectrum usam, e os **crawlers**, que descobrem o esquema dos dados sozinhos.
+</Definicao>
+
+## Pontos-chave
+
+- **ETL serverless** com Apache Spark: sem cluster para gerenciar.
+- **Data Catalog**: guarda **metadados** (esquema, formato, local), **não os dados**.
+- **Crawler**: descobre o esquema e cria/atualiza **tabelas e partições** no catálogo.
+- **Job bookmarks**: processa **só os dados novos** a cada execução.
+- Caso clássico: **converter CSV/JSON para Parquet** no S3 para o Athena ficar mais barato.
+- **Streaming ETL** (Kinesis, Kafka), **DataBrew** (preparação visual, sem código), **triggers/workflows** para encadear.
+
+## Explicação
+
+O fluxo mais comum na prova:
+
+1. Os dados brutos chegam ao S3 (CSV, JSON).
+2. Um **crawler** descobre o esquema e cria a tabela no **Data Catalog**.
+3. Um **job de ETL** limpa e converte para **Parquet**, particionado.
+4. O **Athena** consulta usando a tabela do catálogo.
+
+## Comparação
+
+<Comparacao titulo="Glue ou EMR">
+
+|                  | AWS Glue                                | Amazon EMR                                     |
+| ---------------- | --------------------------------------- | ---------------------------------------------- |
+| O que é          | ETL serverless                          | Cluster gerenciado de big data                 |
+| Você gerencia    | Só o código do job                      | O cluster (tipo, tamanho, configuração)        |
+| Quando           | ETL sem servidor, catálogo, crawlers    | Controle total, Spark/Hadoop/Hive/Presto       |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  RAW[(S3 · CSV/JSON)]:::cinza --> CR[Crawler]:::amarelo
+  CR --> CAT[(Data Catalog)]:::lilas
+  RAW --> JOB([Job de ETL]):::destaque
+  JOB --> PQ[(S3 · Parquet)]:::menta
+  CAT --> ATH[Athena]:::azul
+  PQ --> ATH
+```
+
+```mermaid-en
+flowchart LR
+  RAW[(S3 · CSV/JSON)]:::cinza --> CR[Crawler]:::amarelo
+  CR --> CAT[(Data Catalog)]:::lilas
+  RAW --> JOB([ETL job]):::destaque
+  JOB --> PQ[(S3 · Parquet)]:::menta
+  CAT --> ATH[Athena]:::azul
+  PQ --> ATH
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+O Data Catalog não guarda os dados, só a descrição deles. Os dados continuam no S3 (ou no banco de origem).
+</Atencao>
+
+<Atencao>
+“Job reprocessa dados antigos” → **job bookmarks**. “Descobrir esquema automaticamente” → **crawler**. “Preparar dados sem código” → **DataBrew**.
+</Atencao>
+
+<Dica>
+“ETL serverless”, “converter para Parquet”, “catálogo de metadados para o Athena” → Glue. “Controle total do cluster Hadoop/Spark” → EMR.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Glue é ETL serverless: crawler descobre o esquema, Data Catalog guarda os metadados e o job transforma (ex.: CSV → Parquet) para o Athena consultar.</Resumo>

@@ -1,0 +1,111 @@
+---
+title: "S3: criptografia (SSE-S3 vs SSE-KMS)"
+domain: security
+order: 2
+tags: [s3, criptografia, kms, sse-s3, sse-kms, sse-c]
+relatedServices: [s3-seguranca, iam-policy, s3-versionamento-replicacao]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "Criptografia no lado do servidor (SSE-S3)"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html"
+  - title: "SSE-KMS"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html"
+  - title: "S3 Bucket Keys"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
+  - title: "Criptografia padrão do bucket"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-bucket-encryption.html"
+  - title: "Criptografia no S3 (visão geral)"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
+flashcards:
+  - id: s3sec-sse-s3
+    front: "O que é SSE-S3?"
+    back: "Criptografia no servidor com chaves gerenciadas pelo próprio S3 (AES-256). É o padrão de todo objeto novo."
+  - id: s3sec-sse-kms
+    front: "Quando usar SSE-KMS em vez de SSE-S3?"
+    back: "Quando precisa controlar quem usa a chave e auditar o uso no CloudTrail."
+    why: "Cada leitura e gravação chama o KMS, então conta nos limites de requisição do KMS."
+  - id: s3sec-sse-c
+    front: "O que é SSE-C?"
+    back: "Você envia a chave em cada requisição; o S3 criptografa e não guarda a chave. Exige HTTPS."
+  - id: s3sec-client-side
+    front: "Os dados não podem chegar sem criptografia na AWS. Que opção usar?"
+    back: "Criptografia no cliente (client-side): o arquivo já sai criptografado da aplicação."
+  - id: s3enc-kms-permissao
+    front: "Um usuário tem s3:GetObject no bucket, mas recebe AccessDenied ao baixar objetos criptografados com SSE-KMS. O que falta?"
+    back: "Permissão kms:Decrypt na chave KMS. Para gravar, é preciso kms:GenerateDataKey."
+    why: "Com SSE-KMS, ter permissão no S3 não basta: a chave também precisa liberar."
+  - id: s3enc-cross-account
+    front: "Outra conta precisa ler objetos criptografados com SSE-KMS usando a chave AWS managed aws/s3. Funciona?"
+    back: "Não. A chave aws/s3 não pode ser compartilhada entre contas: use uma customer managed key e libere a outra conta na key policy."
+  - id: s3enc-bucket-key
+    front: "Um bucket com SSE-KMS recebe milhões de requisições, o custo do KMS subiu e há throttling. Como resolver?"
+    back: "Habilitar S3 Bucket Keys: o S3 usa uma chave de bucket temporária e chama o KMS muito menos (custo do KMS até 99% menor)."
+  - id: s3enc-forcar
+    front: "Todo objeto novo do bucket precisa ser criptografado com SSE-KMS. Como garantir?"
+    back: "Definir SSE-KMS como criptografia padrão do bucket. Para exigir uma chave específica, uma bucket policy nega o PutObject que não usar essa chave."
+  - id: s3enc-existentes
+    front: "Você mudou a criptografia padrão do bucket de SSE-S3 para SSE-KMS. Os objetos antigos foram recriptografados?"
+    back: "Não. A mudança vale só para objetos novos. Para recriptografar os antigos, copie-os (ex.: S3 Batch Operations com Copy)."
+---
+
+## Definição
+
+<Definicao>
+Todo objeto no S3 é **criptografado em repouso**: desde janeiro de 2023 o padrão é **SSE-S3**, sem custo. O que muda entre as opções é **quem cuida da chave** e **quanto controle e auditoria** você tem sobre ela.
+</Definicao>
+
+## Pontos-chave
+
+- **SSE-S3**: chave do próprio S3 (AES-256). **Padrão**, **sem custo**, nada a configurar, **sem auditoria** do uso da chave.
+- **SSE-KMS**: chave no **AWS KMS**. Você **controla quem usa** (key policy, IAM) e **audita no CloudTrail**. Tem **custo** por requisição ao KMS e **limite de requisições** do KMS.
+- Com SSE-KMS, ler exige **kms:Decrypt** e gravar exige **kms:GenerateDataKey**, além da permissão no S3.
+- **Outra conta** com SSE-KMS → **customer managed key** (a aws/s3 não é compartilhável).
+- **S3 Bucket Keys** cortam as chamadas ao KMS (custo até 99% menor).
+- **DSSE-KMS**: duas camadas de criptografia, para compliance. **SSE-C**: você manda a chave a cada requisição. **Client-side**: o dado já sai criptografado da aplicação.
+
+## Comparação
+
+<Comparacao titulo="SSE-S3 vs SSE-KMS">
+
+|                              | SSE-S3                         | SSE-KMS                                          |
+| ---------------------------- | ------------------------------ | ------------------------------------------------ |
+| Quem cuida da chave          | O S3                           | O AWS KMS                                        |
+| Padrão do S3?                | Sim                            | Não (configure no bucket)                        |
+| Custo extra                  | Não                            | Sim (requisições ao KMS)                         |
+| Controlar quem usa a chave   | Não                            | Sim (key policy e IAM)                           |
+| Auditoria no CloudTrail      | Não                            | Sim (cada uso da chave)                          |
+| Outra conta                  | Basta a bucket policy          | Precisa de customer managed key liberada         |
+| Limite de requisições        | Só o do S3                     | Também o do KMS (Bucket Keys ajudam)             |
+
+</Comparacao>
+
+<Comparacao titulo="Todos os tipos">
+
+| Tipo           | Quem cuida da chave                     | Quando escolher                                         |
+| -------------- | --------------------------------------- | ------------------------------------------------------- |
+| SSE-S3         | O S3 (AES-256)                          | Padrão; nada a configurar.                              |
+| SSE-KMS        | O KMS (AWS managed ou customer managed) | Controlar quem usa a chave e auditar no CloudTrail.     |
+| DSSE-KMS       | O KMS, com duas camadas                 | Compliance que exige dupla criptografia.                |
+| SSE-C          | Você, enviando a chave em cada chamada  | A chave precisa ficar fora da AWS. Só HTTPS.            |
+| Client-side    | Você, antes de enviar                   | O dado não pode chegar aberto na AWS.                   |
+
+</Comparacao>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Auditar quem usou a chave” ou “controlar quem pode descriptografar” → **SSE-KMS**. SSE-S3 não dá esse controle.
+</Atencao>
+
+<Atencao>
+“AccessDenied com SSE-KMS mesmo com permissão no S3” → falta **kms:Decrypt** (ou kms:GenerateDataKey para gravar).
+</Atencao>
+
+<Atencao>
+“Throttling ou custo alto do KMS no S3” → **S3 Bucket Keys**. “Menor esforço, sem custo” → **SSE-S3**.
+</Atencao>
+
+## Resumo em 1 linha
+
+<Resumo>SSE-S3 é o padrão grátis e sem controle da chave; SSE-KMS custa mais, mas dá controle (key policy), auditoria (CloudTrail) e exige kms:Decrypt para ler.</Resumo>

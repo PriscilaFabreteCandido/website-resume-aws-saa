@@ -68,6 +68,11 @@ const KEY_MOVES: Record<string, string> = {
   "saa/ec2/ec2-instancias#ec2-hib-habilitar-depois": "saa/ec2/ec2-hibernate#ec2-hib-habilitar-depois",
   "saa/ec2/ec2-instancias#ec2-hib-limites": "saa/ec2/ec2-hibernate#ec2-hib-limites",
   "saa/ec2/ec2-instancias#ec2-hib-cobranca": "saa/ec2/ec2-hibernate#ec2-hib-cobranca",
+  // 03/12/2026: criptografia do S3 ganhou página própria.
+  "saa/s3/s3-seguranca#s3sec-sse-s3": "saa/s3/s3-criptografia#s3sec-sse-s3",
+  "saa/s3/s3-seguranca#s3sec-sse-kms": "saa/s3/s3-criptografia#s3sec-sse-kms",
+  "saa/s3/s3-seguranca#s3sec-sse-c": "saa/s3/s3-criptografia#s3sec-sse-c",
+  "saa/s3/s3-seguranca#s3sec-client-side": "saa/s3/s3-criptografia#s3sec-client-side",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */
