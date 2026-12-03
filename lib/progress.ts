@@ -57,6 +57,10 @@ const KEY_MOVES: Record<string, string> = {
   "saa/ec2/ec2-reserved-savings#ec2spot-interrupcao": "saa/ec2/ec2-spot#ec2spot-interrupcao",
   "saa/ec2/ec2-reserved-savings#ec2spot-estrategia": "saa/ec2/ec2-spot#ec2spot-estrategia",
   "saa/ec2/ec2-reserved-savings#ec2spot-persistente": "saa/ec2/ec2-spot#ec2spot-persistente",
+  // 03/12/2026: Direct Connect ganhou página própria.
+  "saa/vpc/vpc-conectividade#vpcconn-dx-criptografia": "saa/vpc/direct-connect#vpcconn-dx-criptografia",
+  "saa/vpc/vpc-conectividade#vpcconn-dx-backup": "saa/vpc/direct-connect#vpcconn-dx-backup",
+  "saa/vpc/vpc-conectividade#vpcconn-dx-gateway": "saa/vpc/direct-connect#vpcconn-dx-gateway",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */

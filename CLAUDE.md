@@ -42,7 +42,7 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`; o domínio da prova
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `lambda`, `sns`, `service-quotas`, `datasync`; o domínio da prova
 vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)

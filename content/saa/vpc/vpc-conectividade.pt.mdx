@@ -4,7 +4,7 @@ topic: Conectividade
 domain: performance
 order: 6
 tags: [vpc, redes, peering, transit-gateway, vpn, direct-connect]
-relatedServices: [vpc-fundamentos, sg-vs-nacl, duplex]
+relatedServices: [direct-connect, vpc-fundamentos, sg-vs-nacl, duplex]
 status: estudando
 updatedAt: 2026-11-28
 references:
@@ -39,15 +39,6 @@ flashcards:
     front: "Você precisa de banda alta e latência estável entre o data center e a AWS, sem passar pela internet. O que usar?"
     back: "AWS Direct Connect: uma conexão física dedicada e privada."
     why: "Leva semanas para ser provisionada; se o prazo é curto, comece com uma VPN."
-  - id: vpcconn-dx-criptografia
-    front: "O tráfego no Direct Connect é criptografado por padrão?"
-    back: "Não. Para criptografar, use uma VPN IPsec sobre o Direct Connect (ou MACsec, em conexões dedicadas compatíveis)."
-  - id: vpcconn-dx-backup
-    front: "Qual o backup mais econômico para um link Direct Connect?"
-    back: "Uma Site-to-Site VPN. Para a máxima resiliência, um segundo Direct Connect em outro local."
-  - id: vpcconn-dx-gateway
-    front: "Um único Direct Connect precisa alcançar VPCs em várias regiões. O que usar?"
-    back: "Direct Connect Gateway."
   - id: vpcconn-client-vpn
     front: "Funcionários em home office precisam acessar recursos privados da VPC pelo notebook. O que usar?"
     back: "AWS Client VPN (baseado em OpenVPN)."

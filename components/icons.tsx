@@ -223,6 +223,13 @@ export function TopicIcon({ slug, size = 28 }: { slug: string; size?: number }) 
           <path d="M4 16h16" />
         </svg>
       );
+    case "datasync":
+      return (
+        <svg {...common} fill="none">
+          <rect x="3" y="4" width="18" height="16" rx="4" fill="#FFFFFF" />
+          <path d="M7.5 10h9l-2.5-2.5M16.5 14h-9l2.5 2.5" />
+        </svg>
+      );
     case "s3":
       return (
         <svg {...common} fill="none">

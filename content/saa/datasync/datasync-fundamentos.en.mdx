@@ -1,0 +1,151 @@
+---
+title: "DataSync: migrating and syncing files to AWS"
+domain: performance
+order: 1
+tags: [datasync, migration, transfer, s3, efs, fsx, hybrid]
+relatedServices: [direct-connect, vpc-conectividade, s3-classes]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "What is AWS DataSync?"
+    url: "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
+  - title: "Source and destination locations"
+    url: "https://docs.aws.amazon.com/datasync/latest/userguide/working-with-locations.html"
+  - title: "Do I need a DataSync agent?"
+    url: "https://docs.aws.amazon.com/datasync/latest/userguide/do-i-need-datasync-agent.html"
+  - title: "AWS DataSync FAQs"
+    url: "https://aws.amazon.com/datasync/faqs/"
+  - title: "AWS Snowball Edge (availability notice)"
+    url: "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
+flashcards:
+  - id: ds-o-que-e
+    front: "What is AWS DataSync?"
+    back: "A managed service that copies files and objects over the network, quickly and securely, between the data center (or another cloud) and AWS, and between AWS storage services."
+    why: "Source: NFS, SMB, HDFS, object storage, other clouds. Destination: S3, EFS or FSx."
+  - id: ds-agente
+    front: "500 TB on an on-premises NFS server must move to S3. What does DataSync need on the on-premises side?"
+    back: "A DataSync agent: a virtual machine installed near the storage (VMware, Hyper-V, KVM) that reads the data and sends it to AWS."
+    why: "Between AWS services in the same account (e.g. S3 → EFS) no agent is needed."
+  - id: ds-destinos
+    front: "Which AWS services can DataSync copy data to?"
+    back: "Amazon S3 (any storage class, Glacier included), Amazon EFS and Amazon FSx (Windows File Server, Lustre, OpenZFS and NetApp ONTAP)."
+  - id: ds-glacier
+    front: "Old files from the data center must go straight to S3 Glacier Deep Archive at the lowest cost. How with DataSync?"
+    back: "In the S3 destination location, pick the Glacier Deep Archive storage class: DataSync writes the objects directly to it."
+    why: "No need to write to S3 Standard and then add a lifecycle rule."
+  - id: ds-agendado
+    front: "Every night, new files on an SMB server must be copied to Amazon FSx without saturating the company link during business hours. What do you use?"
+    back: "DataSync with a scheduled task (e.g. daily) and a bandwidth limit."
+    why: "It copies only what changed, and the bandwidth limit can be adjusted while the task runs."
+  - id: ds-metadados
+    front: "The migration must keep permissions and file timestamps and check that nothing got corrupted. Which service?"
+    back: "AWS DataSync: it preserves metadata (permissions and timestamps), encrypts in transit (TLS) and validates data integrity."
+  - id: ds-privado
+    front: "The DataSync copy must not cross the public internet. How do you set it up?"
+    back: "Use a VPC endpoint (interface, PrivateLink) for DataSync, with traffic arriving over Direct Connect or a VPN."
+  - id: ds-vs-storage-gateway
+    front: "Migrate files to S3, then keep on-premises applications accessing that data. Which services?"
+    back: "DataSync for the migration (bulk copy) and Storage Gateway (File Gateway) for ongoing hybrid access."
+    why: "DataSync copies data; Storage Gateway gives local access to what's in AWS, with a cache."
+  - id: ds-vs-transfer-family
+    front: "External partners send files over SFTP and they must land in S3. DataSync or Transfer Family?"
+    back: "AWS Transfer Family: a managed SFTP/FTPS/FTP server in front of S3 or EFS."
+    why: "DataSync is for bulk copies between storage systems, not for receiving third-party files over SFTP."
+  - id: ds-vs-transfer-acceleration
+    front: "Users around the world upload large files to a bucket through the app (S3 API), and uploads are slow. DataSync?"
+    back: "No: use S3 Transfer Acceleration, which uses CloudFront edge locations to speed up uploads through the S3 API."
+    why: "DataSync is for migrating and syncing existing storage systems."
+  - id: ds-offline
+    front: "Hundreds of TB, a slow internet link and a deadline of a few weeks. Does DataSync over the network solve it?"
+    back: "Probably not: the network can't keep up. The answer is an offline transfer on a physical device (Snow Family in exam questions)."
+    why: "Do the math: 100 TB over a 100 Mbps link takes more than 90 days. AWS no longer offers Snowball Edge to new customers and points to DataSync or the Data Transfer Terminal."
+---
+
+## Definition
+
+<Definicao>
+**AWS DataSync** copies files and objects **over the network** into, out of and between AWS storage services. It handles scheduling, encryption, integrity checks and retries, so you don't need copy scripts.
+</Definicao>
+
+## Key points
+
+- **Source**: NFS, SMB, HDFS, on-premises object storage and other clouds. **Destination**: **S3** (any class, Glacier included), **EFS** and **FSx**.
+- From the data center to AWS, it needs an **agent** (an on-premises virtual machine). Between AWS services in the same account, it **doesn't**.
+- It's **scheduled** (hourly, daily, weekly), not continuous real-time replication. It copies only what changed.
+- It **preserves metadata**, encrypts in transit (**TLS**) and **validates integrity**.
+- It has an adjustable **bandwidth limit** and works through a **VPC endpoint** and **Direct Connect**.
+
+## Explanation
+
+You create three things:
+
+- A **source location** and a **destination location** (e.g. an NFS share and an S3 bucket).
+- A **task**: what to copy (filters), when (schedule) and with what bandwidth limit.
+- An **agent**, when one side is outside AWS: a VM installed near the on-premises storage that reads the files and sends them to AWS.
+
+<Analogia>
+DataSync is a moving company: you give it the old house, the new house and the day, and it packs, carries, checks that nothing broke and puts everything in the right room. The agent is the employee who comes into your house to pick up the boxes.
+</Analogia>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Migrating files from the data center to S3, EFS or FSx
+- Periodic syncs (e.g. every night) of on-premises data to AWS
+- Copying between AWS services (S3 ↔ EFS ↔ FSx) or from another cloud to AWS
+- Sending old data straight to a Glacier class
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- Receiving partner files over SFTP/FTP: Transfer Family
+- Ongoing local access to data in AWS: Storage Gateway
+- Speeding up an app's uploads through the S3 API: S3 Transfer Acceleration
+- Many TB, slow link and short deadline: offline transfer
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="Which transfer service">
+
+|                         | DataSync                              | Storage Gateway                       | Transfer Family                    | S3 Transfer Acceleration           |
+| ----------------------- | ------------------------------------- | ------------------------------------- | ---------------------------------- | ---------------------------------- |
+| For                     | Migrating and syncing storage         | Ongoing hybrid access, with cache     | Receiving/sending via SFTP/FTPS/FTP | Faster uploads through the S3 API |
+| How                     | Scheduled tasks over the network      | On-premises gateway (file, volume, tape) | Managed server                  | CloudFront edge locations          |
+| Keyword                 | “migrate”, “sync”, “NFS/SMB”          | “on-premises apps keep using”         | “partners”, “SFTP”                 | “users worldwide”, “upload”        |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  NAS[(On-prem NFS / SMB)]:::cinza --> AG[DataSync agent]:::amarelo
+  AG -->|TLS · internet, VPN or Direct Connect| DS([DataSync]):::destaque
+  DS --> S3[(S3 · any class)]:::azul
+  DS --> EFS[(EFS)]:::azul
+  DS --> FSX[(FSx)]:::azul
+  S3 <-.->|no agent| EFS
+```
+
+## Exam traps
+
+<Atencao>
+“Partners send over SFTP” isn't DataSync: it's Transfer Family. “On-premises apps keep accessing the files” isn't DataSync: it's Storage Gateway.
+</Atencao>
+
+<Atencao>
+Do the bandwidth math. If the network transfer takes months and the deadline is weeks, the answer is an offline transfer, not DataSync.
+</Atencao>
+
+<Dica>
+“Migrate NFS/SMB/HDFS to S3, EFS or FSx”, “sync every night”, “preserve permissions”, “validate integrity” → DataSync. “Straight to Glacier” → DataSync with the destination storage class set.
+</Dica>
+
+## One-line summary
+
+<Resumo>DataSync is a scheduled, secure move of files over the network (with an agent when the source is on-premises) to S3, EFS or FSx.</Resumo>

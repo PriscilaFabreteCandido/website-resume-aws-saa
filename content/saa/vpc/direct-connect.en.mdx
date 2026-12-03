@@ -1,0 +1,188 @@
+---
+title: "Direct Connect: VIFs, Direct Connect Gateway and resiliency"
+topic: Connectivity
+domain: performance
+order: 7
+tags: [vpc, direct-connect, dx, direct-connect-gateway, transit-gateway, vif, hybrid]
+relatedServices: [vpc-conectividade, vpc-fundamentos, datasync-fundamentos]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "What is AWS Direct Connect?"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
+  - title: "Direct Connect gateways"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/direct-connect-gateways-intro.html"
+  - title: "Virtual interfaces (VIFs)"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/WorkingWithVirtualInterfaces.html"
+  - title: "Dedicated connections"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/dedicated_connection.html"
+  - title: "Hosted connections"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html"
+  - title: "MACsec"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/MACsec.html"
+  - title: "Link aggregation groups (LAG)"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/lags.html"
+  - title: "Direct Connect resiliency recommendations"
+    url: "https://aws.amazon.com/directconnect/resiliency-recommendation/"
+flashcards:
+  - id: dx-vif-tipos
+    front: "What are the three Direct Connect virtual interface (VIF) types, and what does each reach?"
+    back: "Private VIF: a VPC over private IPs (Virtual Private Gateway or Direct Connect Gateway). Public VIF: AWS public services such as S3 and DynamoDB. Transit VIF: Transit Gateways, through a Direct Connect Gateway."
+  - id: dx-vif-publica
+    front: "The data center already has Direct Connect and must send data to S3 without crossing the internet. Which VIF?"
+    back: "A public VIF: it reaches AWS public endpoints (such as S3) over the Direct Connect link."
+    why: "A private VIF only reaches private VPC IPs. Another option is a private VIF + an S3 interface endpoint in the VPC."
+  - id: vpcconn-dx-gateway
+    front: "A single Direct Connect link must reach VPCs in several regions (and even other accounts). What do you use?"
+    back: "Direct Connect Gateway: a global resource that connects a private VIF to Virtual Private Gateways in any region and account."
+    why: "Without it, a private VIF connects to just one Virtual Private Gateway, in the link's region."
+  - id: dx-gateway-transitivo
+    front: "Two VPCs are associated with the same Direct Connect Gateway. Can one talk to the other through it?"
+    back: "No. The Direct Connect Gateway connects the on-premises network to the VPCs, not the VPCs to each other."
+    why: "VPC to VPC → peering or Transit Gateway."
+  - id: dx-gateway-tgw
+    front: "The on-premises network must reach dozens of VPCs in several regions over Direct Connect, and the VPCs also talk to each other. Which architecture?"
+    back: "Transit VIF → Direct Connect Gateway → Transit Gateways (one per region), with the VPCs attached to the Transit Gateways."
+    why: "The Transit Gateway routes between VPCs; the Direct Connect Gateway carries the link to the various regions."
+  - id: dx-dedicada-hospedada
+    front: "What is the difference between a dedicated and a hosted Direct Connect connection?"
+    back: "Dedicated: your own physical port, ordered from AWS, at 1, 10, 100 or 400 Gbps. Hosted: provided by a partner, from 50 Mbps to 25 Gbps."
+    why: "Need little bandwidth (e.g. 200 Mbps) → hosted. MACsec is only available on dedicated."
+  - id: vpcconn-dx-criptografia
+    front: "Is Direct Connect traffic encrypted by default?"
+    back: "No. To encrypt it, use an IPsec VPN over Direct Connect (or MACsec, on supported dedicated connections)."
+  - id: vpcconn-dx-backup
+    front: "What is the cheapest backup for a Direct Connect link?"
+    back: "A Site-to-Site VPN. For maximum resiliency, a second Direct Connect at another location."
+    why: "Each VPN tunnel carries up to 1.25 Gbps; for large links, a backup VPN may not handle the bandwidth."
+  - id: dx-resiliencia-maxima
+    front: "Critical production workload: which Direct Connect model gives the highest resiliency?"
+    back: "Maximum resiliency: connections on separate devices in at least two Direct Connect locations."
+    why: "Two connections at the same location don't protect against losing the whole location."
+  - id: dx-lag
+    front: "You want to add up the bandwidth of several dedicated Direct Connect connections and manage them as one. What do you use?"
+    back: "A LAG (link aggregation group): dedicated connections of the same speed, at the same location, all active at once."
+---
+
+## Definition
+
+<Definicao>
+**AWS Direct Connect** (DX) is a **physical, private** network link between your data center and AWS that doesn't cross the internet. On top of that link you create **virtual interfaces (VIFs)**, and the **Direct Connect Gateway** carries the same link to VPCs in **several regions and accounts**.
+</Definicao>
+
+## Key points
+
+- **Not encrypted by default**: use an IPsec VPN on top, or **MACsec** (dedicated connections only).
+- **Private VIF** → VPC; **public VIF** → public services (S3, DynamoDB); **transit VIF** → Transit Gateway.
+- The **Direct Connect Gateway** is **global**: one VIF reaches VPCs in any region (except China) and in other accounts.
+- The Direct Connect Gateway is **not transitive** between VPCs.
+- **Dedicated**: 1, 10, 100 or 400 Gbps. **Hosted** (through a partner): 50 Mbps to 25 Gbps.
+- It takes time to set up (request, review and cabling at the location). Short deadline → start with a **Site-to-Site VPN**.
+
+## Explanation
+
+Direct Connect has three layers. Each piece does one thing:
+
+- **Connection**: the physical cable at a Direct Connect location (a partner building where AWS has equipment). It can be **dedicated** (a port of your own) or **hosted** (a partner shares its port with you).
+- **Virtual interface (VIF)**: a "logical channel" inside the cable. One connection can carry several VIFs, each to a different destination.
+- **Gateway**: where the VIF lands on the AWS side.
+
+The gateways are confusing because the names look alike:
+
+- **Virtual Private Gateway (VGW)**: the "door" of **one VPC** to the outside network (VPN or Direct Connect). It lives in one region.
+- **Direct Connect Gateway (DXGW)**: a **global distributor** for the link. A private VIF lands on it, and it delivers to VGWs in several regions and accounts. With a transit VIF, it delivers to **Transit Gateways**.
+- **Transit Gateway (TGW)**: a **regional hub** that connects many VPCs and VPNs **to each other**, with transitive routing.
+
+<Analogia>
+The connection is the private road to AWS. VIFs are the lanes on that road: one goes to the private neighborhood (VPC), another to the public shopping center (S3). The Virtual Private Gateway is the gate of one gated community (one VPC). The Direct Connect Gateway is an interchange that takes the road to gates in several cities. The Transit Gateway is a city's bus station, where all neighborhoods connect to each other.
+</Analogia>
+
+## When to use / When NOT to use
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- High bandwidth and stable latency between the data center and AWS
+- Lots of data transferred every month (data transfer out per GB is cheaper than over the internet)
+- Direct Connect Gateway when the link must reach several regions or accounts
+- Transit VIF + Transit Gateway when there are many VPCs that also talk to each other
+
+</Usar>
+<Evitar titulo="Avoid">
+
+- When the deadline is days: use a Site-to-Site VPN
+- A single link with no backup for a critical workload
+- Relying on the Direct Connect Gateway to connect VPC to VPC
+
+</Evitar>
+</QuandoUsar>
+
+## Comparison
+
+<Comparacao titulo="What each gateway does">
+
+|                      | Virtual Private Gateway            | Direct Connect Gateway                    | Transit Gateway                          |
+| -------------------- | ---------------------------------- | ----------------------------------------- | ---------------------------------------- |
+| What it is           | One VPC's door to the outside      | Global distributor for the DX link        | Hub connecting many VPCs and VPNs        |
+| Reach                | One VPC, one region                | Any region (except China) and accounts    | One region (peers to others)             |
+| VPC talks to VPC?    | No                                 | No                                        | Yes                                      |
+| Accepts              | VPN or private VIF                 | Private VIF or transit VIF                | VPN, transit VIF (via DXGW), VPC attachments |
+
+</Comparacao>
+
+<Comparacao titulo="Virtual interface types">
+
+|              | Private VIF                    | Public VIF                           | Transit VIF                           |
+| ------------ | ------------------------------ | ------------------------------------ | ------------------------------------- |
+| Reaches      | VPC over private IPs           | AWS public services (S3 etc.)        | Transit Gateways                      |
+| Attaches to  | VGW or Direct Connect Gateway  | Public endpoints directly            | Direct Connect Gateway                |
+
+</Comparacao>
+
+<Comparacao titulo="Resiliency models">
+
+|                      | Maximum resiliency                         | High resiliency                   | Single site, redundant            |
+| -------------------- | ------------------------------------------ | --------------------------------- | --------------------------------- |
+| How                  | 2 connections at each of 2+ locations      | 1 connection at each of 2+ locations | 2+ connections at one location |
+| Survives losing a location? | Yes                                 | Yes                               | No                                |
+| For                  | Critical production                        | Production                        | Non-critical workloads            |
+
+</Comparacao>
+
+## Diagram
+
+```mermaid
+flowchart LR
+  DC[(Data center)]:::cinza -->|private VIF| DXG([Direct Connect Gateway]):::destaque
+  DC -->|public VIF| S3[(S3)]:::menta
+  DC -->|transit VIF| DXG2([Direct Connect Gateway]):::destaque
+  DXG --> V1[VGW · VPC us-east-1]:::azul
+  DXG --> V2[VGW · VPC sa-east-1]:::azul
+  DXG2 --> TGW[Transit Gateway]:::lilas
+  TGW --> A[VPC A]:::azul
+  TGW --> B[VPC B]:::azul
+```
+
+Each VIF leads to a different destination. Only through the Transit Gateway can VPCs A and B talk to each other.
+
+## Exam traps
+
+<Atencao>
+“Reach S3 over Direct Connect” isn't a private VIF alone: it's a **public VIF** (or a private VIF + an S3 interface endpoint).
+</Atencao>
+
+<Atencao>
+The Direct Connect Gateway doesn't connect VPC to VPC. An option that uses the DXGW for that is wrong; use peering or Transit Gateway.
+</Atencao>
+
+<Atencao>
+“Encrypt Direct Connect traffic” → IPsec VPN over DX, or MACsec (dedicated connections only). DX alone doesn't encrypt.
+</Atencao>
+
+<Dica>
+“Several regions or accounts with one link” → Direct Connect Gateway. “Many VPCs that talk to each other” → Transit Gateway (transit VIF). “Low bandwidth, through a partner” → hosted connection. “Add up bandwidth” → LAG. “Maximum resiliency” → two locations, two devices.
+</Dica>
+
+## One-line summary
+
+<Resumo>The connection is the cable, the VIF is the channel (private → VPC, public → S3, transit → TGW), and the Direct Connect Gateway takes the link to any region but doesn't connect VPC to VPC.</Resumo>
