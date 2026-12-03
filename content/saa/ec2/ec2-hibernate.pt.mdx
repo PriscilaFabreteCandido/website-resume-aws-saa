@@ -1,0 +1,79 @@
+---
+title: "EC2 Hibernate"
+topic: Instâncias
+domain: performance
+order: 3
+tags: [ec2, hibernate, ebs, criptografia]
+relatedServices: [ec2-instancias, ebs-volumes, ec2-spot]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "Hibernar uma instância EC2"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
+  - title: "Pré-requisitos do hibernate"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
+flashcards:
+  - id: ec2-hibernate
+    front: "O que o hibernate da EC2 faz?"
+    back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
+    why: "Ao voltar, mantém o ID e o IP privado; o IP público muda (o Elastic IP continua). Os dados de instance store se perdem."
+  - id: ec2-hib-quando
+    front: "Uma aplicação leva 15 minutos para carregar um cache enorme na memória ao iniciar. A empresa quer desligar a instância à noite e voltar rápido de manhã. O que usar?"
+    back: "Hibernate: a RAM é salva no volume EBS raiz e, ao iniciar, a instância volta com o cache já carregado."
+    why: "Stop perde a memória e faz um boot do zero. Reboot não desliga a instância (continua cobrando)."
+  - id: ec2-hib-requisitos
+    front: "Quais os requisitos para uma instância EC2 poder hibernar?"
+    back: "Hibernate habilitado no lançamento; volume raiz EBS (não instance store), criptografado e grande o bastante para guardar a RAM."
+    why: "Também precisa de tipo de instância e AMI compatíveis, On-Demand ou Spot."
+  - id: ec2-hib-habilitar-depois
+    front: "Uma instância já está rodando sem hibernate habilitado. Dá para habilitar agora?"
+    back: "Não. O hibernate só pode ser habilitado no lançamento: é preciso lançar uma nova instância com ele ligado."
+  - id: ec2-hib-limites
+    front: "Quais os limites do hibernate da EC2 em memória e em tempo?"
+    back: "RAM menor que 150 GiB (Linux) e no máximo 60 dias hibernada."
+    why: "Para passar de 60 dias, inicie e pare a instância de novo."
+  - id: ec2-hib-cobranca
+    front: "Enquanto uma instância está hibernada, o que é cobrado?"
+    back: "Não paga a instância. Paga o armazenamento dos volumes EBS (inclusive a RAM salva) e os Elastic IPs associados."
+---
+
+## Definição
+
+<Definicao>
+O **hibernate** desliga a instância salvando o conteúdo da **memória RAM no volume EBS raiz**. Ao iniciar de novo, a instância volta de onde parou, com processos e cache já carregados, mais rápido que um boot do zero.
+</Definicao>
+
+## Pontos-chave
+
+- Precisa ser **habilitado no lançamento**. Não dá para ligar depois.
+- Volume raiz **EBS**, **criptografado** e com espaço para a RAM.
+- RAM menor que **150 GiB** (Linux); no máximo **60 dias** hibernada.
+- Hibernada, **não paga a instância**: só o EBS e os Elastic IPs.
+- Volta com o mesmo **ID** e **IP privado**; o **IP público muda**. Dados de **instance store** se perdem.
+
+## Comparação
+
+<Comparacao titulo="Reboot, stop, hibernate e terminate">
+
+|                        | Reboot        | Stop              | Hibernate                  | Terminate      |
+| ---------------------- | ------------- | ----------------- | -------------------------- | -------------- |
+| Memória RAM            | Perde         | Perde             | **Salva no EBS raiz**      | Perde          |
+| Volume EBS raiz        | Mantém        | Mantém            | Mantém                     | Apagado (padrão) |
+| Paga a instância?      | Sim           | Não               | Não                        | Não            |
+| Volta rápido?          | Sim           | Boot do zero      | **Sim, de onde parou**     | Não volta      |
+
+</Comparacao>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Iniciar rápido, com a memória (cache, sessões) já carregada” → **hibernate**. Stop perde a RAM; reboot não desliga a instância e continua cobrando.
+</Atencao>
+
+<Atencao>
+A instância já existe sem hibernate? Não dá para habilitar: lance outra com hibernate ligado e raiz EBS criptografada.
+</Atencao>
+
+## Resumo em 1 linha
+
+<Resumo>Hibernate guarda a RAM no EBS raiz criptografado para voltar de onde parou; habilite no lançamento.</Resumo>

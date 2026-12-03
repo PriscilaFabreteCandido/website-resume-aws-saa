@@ -1,0 +1,79 @@
+---
+title: "EC2 Hibernate"
+topic: Instances
+domain: performance
+order: 3
+tags: [ec2, hibernate, ebs, encryption]
+relatedServices: [ec2-instancias, ebs-volumes, ec2-spot]
+status: estudando
+updatedAt: 2026-12-03
+references:
+  - title: "Hibernate your EC2 instance"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
+  - title: "Hibernation prerequisites"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
+flashcards:
+  - id: ec2-hibernate
+    front: "What does EC2 hibernate do?"
+    back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
+    why: "When it resumes, it keeps its ID and private IP; the public IP changes (an Elastic IP stays). Instance store data is lost."
+  - id: ec2-hib-quando
+    front: "An app takes 15 minutes to load a huge cache into memory at startup. The company wants to shut the instance down at night and come back fast in the morning. What do you use?"
+    back: "Hibernate: RAM is saved to the root EBS volume and, on start, the instance comes back with the cache already loaded."
+    why: "Stop loses memory and boots from scratch. Reboot doesn't shut the instance down (you keep paying)."
+  - id: ec2-hib-requisitos
+    front: "What does an EC2 instance need in order to hibernate?"
+    back: "Hibernation enabled at launch; an EBS root volume (not instance store), encrypted and large enough to hold the RAM."
+    why: "It also needs a supported instance type and AMI, On-Demand or Spot."
+  - id: ec2-hib-habilitar-depois
+    front: "An instance is already running without hibernation enabled. Can you enable it now?"
+    back: "No. Hibernation can only be enabled at launch: you have to launch a new instance with it turned on."
+  - id: ec2-hib-limites
+    front: "What are the EC2 hibernate limits for memory and time?"
+    back: "RAM under 150 GiB (Linux) and at most 60 days hibernated."
+    why: "To go past 60 days, start the instance and stop it again."
+  - id: ec2-hib-cobranca
+    front: "While an instance is hibernated, what are you charged for?"
+    back: "Not the instance. You pay for EBS storage (including the saved RAM) and any associated Elastic IPs."
+---
+
+## Definition
+
+<Definicao>
+**Hibernate** shuts the instance down while saving the **RAM contents to the root EBS volume**. When started again, the instance resumes where it left off, with processes and cache already loaded, faster than a boot from scratch.
+</Definicao>
+
+## Key points
+
+- It must be **enabled at launch**. You can't turn it on later.
+- Root volume **EBS**, **encrypted** and with room for the RAM.
+- RAM under **150 GiB** (Linux); at most **60 days** hibernated.
+- While hibernated, **you don't pay for the instance**: only EBS and Elastic IPs.
+- It comes back with the same **ID** and **private IP**; the **public IP changes**. **Instance store** data is lost.
+
+## Comparison
+
+<Comparacao titulo="Reboot, stop, hibernate and terminate">
+
+|                        | Reboot        | Stop              | Hibernate                  | Terminate      |
+| ---------------------- | ------------- | ----------------- | -------------------------- | -------------- |
+| RAM                    | Lost          | Lost              | **Saved to the EBS root**  | Lost           |
+| Root EBS volume        | Kept          | Kept              | Kept                       | Deleted (default) |
+| Pay for the instance?  | Yes           | No                | No                         | No             |
+| Comes back fast?       | Yes           | Boots from scratch | **Yes, where it left off** | Doesn't come back |
+
+</Comparacao>
+
+## Exam traps
+
+<Atencao>
+“Start fast, with memory (cache, sessions) already loaded” → **hibernate**. Stop loses RAM; reboot doesn't shut the instance down and you keep paying.
+</Atencao>
+
+<Atencao>
+The instance already exists without hibernation? You can't enable it: launch another one with hibernation on and an encrypted EBS root.
+</Atencao>
+
+## One-line summary
+
+<Resumo>Hibernate keeps RAM on the encrypted EBS root so the instance resumes where it left off; enable it at launch.</Resumo>

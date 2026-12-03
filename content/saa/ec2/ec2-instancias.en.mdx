@@ -1,10 +1,10 @@
 ---
-title: "EC2: placement groups, instance store and hibernate"
+title: "EC2: placement groups and instance store"
 topic: Instances
 domain: performance
 order: 2
-tags: [ec2, instance-store, placement-group, hibernate]
-relatedServices: [ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
+tags: [ec2, instance-store, placement-group]
+relatedServices: [ec2-hibernate, ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
 status: estudando
 updatedAt: 2026-12-03
 references:
@@ -12,8 +12,6 @@ references:
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
   - title: "Instance store"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
-  - title: "Hibernate your EC2 instance"
-    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
 flashcards:
   - id: ec2-pg-cluster
     front: "An HPC application needs the lowest latency and highest network throughput between instances. Which placement group?"
@@ -40,34 +38,12 @@ flashcards:
   - id: ec2-is-custo
     front: "Is instance store billed separately, like EBS?"
     back: "No. It comes with some instance types (e.g. the I and D families, or types with “d” in the name, like m6id) and is already in the instance price."
-  - id: ec2-hibernate
-    front: "What does EC2 hibernate do?"
-    back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
-    why: "When it resumes, it keeps its ID and private IP; the public IP changes (an Elastic IP stays). Instance store data is lost."
-  - id: ec2-hib-quando
-    front: "An app takes 15 minutes to load a huge cache into memory at startup. The company wants to shut the instance down at night and come back fast in the morning. What do you use?"
-    back: "Hibernate: RAM is saved to the root EBS volume and, on start, the instance comes back with the cache already loaded."
-    why: "Stop loses memory and boots from scratch. Reboot doesn't shut the instance down (you keep paying)."
-  - id: ec2-hib-requisitos
-    front: "What does an EC2 instance need in order to hibernate?"
-    back: "Hibernation enabled at launch; an EBS root volume (not instance store), encrypted and large enough to hold the RAM."
-    why: "It also needs a supported instance type and AMI, On-Demand or Spot."
-  - id: ec2-hib-habilitar-depois
-    front: "An instance is already running without hibernation enabled. Can you enable it now?"
-    back: "No. Hibernation can only be enabled at launch: you have to launch a new instance with it turned on."
-  - id: ec2-hib-limites
-    front: "What are the EC2 hibernate limits for memory and time?"
-    back: "RAM under 150 GiB (Linux) and at most 60 days hibernated."
-    why: "To go past 60 days, start the instance and stop it again."
-  - id: ec2-hib-cobranca
-    front: "While an instance is hibernated, what are you charged for?"
-    back: "Not the instance. You pay for EBS storage (including the saved RAM) and any associated Elastic IPs."
 ---
 
 ## Definition
 
 <Definicao>
-After choosing the instance type, you still decide where it sits physically (**placement group**), whether to use the temporary local disk (**instance store**) and whether it can **hibernate** to come back faster. The persistent disk, EBS, has a topic of its own.
+After choosing the instance type, you still decide where it sits physically (**placement group**), whether to use the temporary local disk (**instance store**). The persistent disk, EBS, has a topic of its own.
 </Definicao>
 
 ## Explanation
@@ -80,12 +56,7 @@ For storage:
 - **EBS**: a network disk that persists and is locked to one AZ (see the EBS topic).
 - **EFS**: a file system shared across many instances and many AZs (Linux).
 
-**Hibernate** saves RAM to the root EBS volume: when started again, the instance comes back with everything loaded (processes, cache, sessions). To hibernate:
-
-- Enable hibernation **at launch**. You can't turn it on later for an existing instance.
-- The root volume must be **EBS**, **encrypted** and with room for the RAM.
-- RAM under **150 GiB** (Linux) and at most **60 days** hibernated.
-- While hibernated, you don't pay for the instance, only for EBS (and Elastic IPs).
+**Hibernate** (coming back with RAM loaded) has a page of its own.
 
 <Analogia>
 The instance is a rental car. EBS is your suitcase, which goes with you to the next car. Instance store is the glove box: handy and quick, but it stays with the car when you return it.
@@ -143,9 +114,9 @@ A cluster placement group lives in a single AZ: great for latency, bad for avail
 </Atencao>
 
 <Dica>
-“HPC, low latency” → cluster. “Hadoop/Cassandra/Kafka” → partition. “Come back fast with memory loaded” → hibernate (enabled at launch, encrypted EBS root).
+“HPC, low latency” → cluster. “Hadoop/Cassandra/Kafka” → partition.
 </Dica>
 
 ## One-line summary
 
-<Resumo>A placement group for the physical layout, instance store for temporary speed and hibernate to come back with RAM loaded.</Resumo>
+<Resumo>A placement group for the physical layout and instance store for temporary speed.</Resumo>

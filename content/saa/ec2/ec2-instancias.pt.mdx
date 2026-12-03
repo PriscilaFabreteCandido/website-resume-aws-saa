@@ -1,10 +1,10 @@
 ---
-title: "EC2: placement groups, instance store e hibernate"
+title: "EC2: placement groups e instance store"
 topic: Instâncias
 domain: performance
 order: 2
-tags: [ec2, instance-store, placement-group, hibernate]
-relatedServices: [ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
+tags: [ec2, instance-store, placement-group]
+relatedServices: [ec2-hibernate, ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
 status: estudando
 updatedAt: 2026-12-03
 references:
@@ -12,8 +12,6 @@ references:
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
   - title: "Instance store"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html"
-  - title: "Hibernar uma instância EC2"
-    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Hibernate.html"
 flashcards:
   - id: ec2-pg-cluster
     front: "Uma aplicação HPC precisa da menor latência e da maior vazão de rede entre instâncias. Qual placement group?"
@@ -40,34 +38,12 @@ flashcards:
   - id: ec2-is-custo
     front: "Instance store é cobrado à parte, como o EBS?"
     back: "Não. Ele vem com alguns tipos de instância (ex.: famílias I e D, ou com “d” no nome, como m6id) e já está no preço da instância."
-  - id: ec2-hibernate
-    front: "O que o hibernate da EC2 faz?"
-    back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
-    why: "Ao voltar, mantém o ID e o IP privado; o IP público muda (o Elastic IP continua). Os dados de instance store se perdem."
-  - id: ec2-hib-quando
-    front: "Uma aplicação leva 15 minutos para carregar um cache enorme na memória ao iniciar. A empresa quer desligar a instância à noite e voltar rápido de manhã. O que usar?"
-    back: "Hibernate: a RAM é salva no volume EBS raiz e, ao iniciar, a instância volta com o cache já carregado."
-    why: "Stop perde a memória e faz um boot do zero. Reboot não desliga a instância (continua cobrando)."
-  - id: ec2-hib-requisitos
-    front: "Quais os requisitos para uma instância EC2 poder hibernar?"
-    back: "Hibernate habilitado no lançamento; volume raiz EBS (não instance store), criptografado e grande o bastante para guardar a RAM."
-    why: "Também precisa de tipo de instância e AMI compatíveis, On-Demand ou Spot."
-  - id: ec2-hib-habilitar-depois
-    front: "Uma instância já está rodando sem hibernate habilitado. Dá para habilitar agora?"
-    back: "Não. O hibernate só pode ser habilitado no lançamento: é preciso lançar uma nova instância com ele ligado."
-  - id: ec2-hib-limites
-    front: "Quais os limites do hibernate da EC2 em memória e em tempo?"
-    back: "RAM menor que 150 GiB (Linux) e no máximo 60 dias hibernada."
-    why: "Para passar de 60 dias, inicie e pare a instância de novo."
-  - id: ec2-hib-cobranca
-    front: "Enquanto uma instância está hibernada, o que é cobrado?"
-    back: "Não paga a instância. Paga o armazenamento dos volumes EBS (inclusive a RAM salva) e os Elastic IPs associados."
 ---
 
 ## Definição
 
 <Definicao>
-Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**), se vai usar o disco local temporário (**instance store**) e se pode **hibernar** para voltar mais rápido. O disco persistente, o EBS, tem um tópico só dele.
+Depois de escolher o tipo de instância, falta decidir onde ela fica fisicamente (**placement group**), se vai usar o disco local temporário (**instance store**). O disco persistente, o EBS, tem um tópico só dele.
 </Definicao>
 
 ## Explicação
@@ -80,12 +56,7 @@ Para armazenamento:
 - **EBS**: disco de rede que persiste e fica preso a uma AZ (veja o tópico EBS).
 - **EFS**: sistema de arquivos compartilhado entre várias instâncias e várias AZs (Linux).
 
-O **hibernate** salva a memória RAM no volume EBS raiz: ao iniciar de novo, a instância volta com tudo carregado (processos, cache, sessões). Para hibernar:
-
-- Habilite o hibernate **no lançamento**. Não dá para ligar depois numa instância que já existe.
-- O volume raiz precisa ser **EBS**, **criptografado** e com espaço para a RAM.
-- RAM menor que **150 GiB** (Linux) e no máximo **60 dias** hibernada.
-- Enquanto hiberna, você não paga a instância, só o EBS (e Elastic IPs).
+O **hibernate** (voltar com a RAM carregada) tem uma página só dele.
 
 <Analogia>
 A instância é um carro alugado. O EBS é a sua mala, que vai com você para o próximo carro. O instance store é o porta-luvas: prático e rápido, mas fica com o carro quando você devolve.
@@ -153,9 +124,9 @@ Placement group cluster fica numa AZ só: ótimo para latência, ruim para dispo
 </Atencao>
 
 <Dica>
-“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition. “Voltar rápido com a memória carregada” → hibernate (habilitado no lançamento, raiz EBS criptografada).
+“HPC, baixa latência” → cluster. “Hadoop/Cassandra/Kafka” → partition.
 </Dica>
 
 ## Resumo em 1 linha
 
-<Resumo>Placement group para o arranjo físico, instance store para velocidade temporária e hibernate para voltar com a RAM carregada.</Resumo>
+<Resumo>Placement group para o arranjo físico e instance store para velocidade temporária.</Resumo>

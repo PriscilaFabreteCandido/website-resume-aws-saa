@@ -61,6 +61,13 @@ const KEY_MOVES: Record<string, string> = {
   "saa/vpc/vpc-conectividade#vpcconn-dx-criptografia": "saa/vpc/direct-connect#vpcconn-dx-criptografia",
   "saa/vpc/vpc-conectividade#vpcconn-dx-backup": "saa/vpc/direct-connect#vpcconn-dx-backup",
   "saa/vpc/vpc-conectividade#vpcconn-dx-gateway": "saa/vpc/direct-connect#vpcconn-dx-gateway",
+  // 03/12/2026: Hibernate ganhou página própria.
+  "saa/ec2/ec2-instancias#ec2-hibernate": "saa/ec2/ec2-hibernate#ec2-hibernate",
+  "saa/ec2/ec2-instancias#ec2-hib-quando": "saa/ec2/ec2-hibernate#ec2-hib-quando",
+  "saa/ec2/ec2-instancias#ec2-hib-requisitos": "saa/ec2/ec2-hibernate#ec2-hib-requisitos",
+  "saa/ec2/ec2-instancias#ec2-hib-habilitar-depois": "saa/ec2/ec2-hibernate#ec2-hib-habilitar-depois",
+  "saa/ec2/ec2-instancias#ec2-hib-limites": "saa/ec2/ec2-hibernate#ec2-hib-limites",
+  "saa/ec2/ec2-instancias#ec2-hib-cobranca": "saa/ec2/ec2-hibernate#ec2-hib-cobranca",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */
