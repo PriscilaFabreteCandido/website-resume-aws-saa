@@ -90,6 +90,13 @@ vem do campo `domain` de cada conceito).
   ganha sublinhado pontilhado; passar o mouse ou tocar abre um balão com o que é (`components/Term.tsx`).
 - Termo novo que o usuário não conhece → adicione no JSON (explicação curta, PT e EN). Não marque nada à mão no MDX.
 
+### Marca-texto
+
+- `==trecho==` (sintaxe do Obsidian) vira marca-texto na página (`lib/rehype-marks.ts`) e nos flashcards (`lib/marks.ts`).
+  Use pouco: o número ou a regra que mais cai na prova, nunca parágrafos inteiros.
+- No verso do flashcard a resposta é marcada sozinha: o trecho antes dos dois-pontos (“gp3: …”) ou o “Sim”/“Não” do
+  começo. Por isso, comece o `back` com a resposta seguida de dois-pontos. Com `==...==` no `back`, vale só o manual.
+
 ### Diagramas (Mermaid)
 
 - Sempre em **dois blocos**: ` ```mermaid-pt ` e ` ```mermaid-en `. A página mostra o do idioma atual, mesmo quando o

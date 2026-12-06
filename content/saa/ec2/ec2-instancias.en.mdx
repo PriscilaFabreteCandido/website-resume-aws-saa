@@ -101,7 +101,7 @@ The instance is a rental car. EBS is your suitcase, which goes with you to the n
 </Comparacao>
 
 - **Cluster**: top network performance, but everything in one AZ; if the AZ or hardware fails, it all goes down together.
-- **Spread**: maximum separation; the **7 instances per AZ per group** limit is what shows up most. It can use several AZs.
+- **Spread**: maximum separation; the ==7 instances per AZ per group== limit is what shows up most. It can use several AZs.
 - **Partition**: groups of instances on separate racks; a rack failure affects only one partition. Up to 7 partitions per AZ, with many instances in each.
 - Placement groups are free. To move an instance into a group, it must be stopped.
 
@@ -109,7 +109,7 @@ The instance is a rental car. EBS is your suitcase, which goes with you to the n
 
 Think of an AZ as a warehouse full of **racks** (server cabinets). Each rack has its own power and its own network switch: if a rack fails, every server in it goes down together.
 
-In a partition placement group AWS splits your instances into **partitions** (you choose how many, up to 7 per AZ) and guarantees one rule: **no partition shares a rack with another**. Each partition uses its own racks.
+In a partition placement group AWS splits your instances into **partitions** (you choose how many, up to 7 per AZ) and guarantees one rule: ==no partition shares a rack with another==. Each partition uses its own racks.
 
 ```mermaid-en
 flowchart TB

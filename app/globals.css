@@ -114,6 +114,15 @@
     color: var(--ink);
   }
 
+  /* Marca-texto: ==trecho== no MDX e a resposta no verso do flashcard. */
+  mark {
+    color: inherit;
+    background: linear-gradient(transparent 58%, var(--mark) 58%);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.1em;
+  }
+
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
