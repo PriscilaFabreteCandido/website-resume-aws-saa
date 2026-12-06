@@ -4,6 +4,7 @@ import type { MDXComponents } from "mdx/types";
 import { Mermaid } from "@/components/mdx/Mermaid";
 import { ResponsiveTable } from "@/components/mdx/ResponsiveTable";
 import { SgFlow } from "@/components/mdx/SgFlow";
+import { Term } from "@/components/Term";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/types/content";
 
@@ -34,6 +35,10 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
   return {
     // Animação de regras de entrada vs saída do security group (sem atributos).
     FluxoSG: () => <SgFlow t={t.sgFlow} />,
+
+    // Termos do glossário (marcados pelo lib/rehype-glossary): balão com o que é a sigla.
+    abbr: ({ children, ...props }: { children?: ReactNode; "data-term"?: string }) =>
+      props["data-term"] ? <Term term={props["data-term"]}>{children}</Term> : <abbr>{children}</abbr>,
 
     // Tabelas do Markdown: no celular cada linha vira um cartão “coluna: valor”.
     table: ({ children }: { children?: ReactNode }) => <ResponsiveTable>{children}</ResponsiveTable>,

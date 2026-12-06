@@ -1,4 +1,7 @@
 {
+  "glossary": {
+    "whatIs": "O que é {t}?"
+  },
   "meta": {
     "title": "Revisão SAA",
     "description": "Ferramenta pessoal de revisão para a AWS Certified Solutions Architect – Associate (SAA-C03)."

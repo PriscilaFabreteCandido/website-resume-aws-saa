@@ -6,6 +6,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { createPortal } from "react-dom";
 import { useDict } from "@/components/DictProvider";
 import { EmptyState } from "@/components/EmptyState";
+import { GlossaryText } from "@/components/Term";
 import { Mascot } from "@/components/Mascot";
 import { ChevronLeft, ChevronRight, CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import { fmt, formatDate, href } from "@/lib/i18n";
@@ -820,6 +821,9 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
     );
   }
 
+  // Verso e “por quê” dividem o glossário: cada termo é explicado só na primeira vez.
+  const backSeen = new Set<string>();
+
   return (
     // pb no celular: espaço para a barra de botões fixa no rodapé da tela.
     <div className="flex flex-col gap-4 pb-24 md:gap-5 md:pb-0">
@@ -899,7 +903,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
               <span>{t.front}</span>
               <span className="truncate">{card!.conceptTitle}</span>
             </span>
-            <span className="flex flex-1 items-center font-display text-[clamp(20px,3vw,26px)] font-bold leading-snug">{card!.front}</span>
+            <span className="flex flex-1 items-center font-display text-[clamp(20px,3vw,26px)] font-bold leading-snug"><span><GlossaryText text={card!.front} /></span></span>
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[13px] text-muted">
                 <span className="md:hidden">{t.tapHint}</span>
@@ -911,7 +915,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
           </span>
           <span className="flip-face flip-back flex flex-col gap-4 overflow-y-auto rounded-[26px] border-2 border-cta bg-surface px-6 py-6 md:px-8 md:py-7">
             <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#c2405a] dark:text-cta">{t.back}</span>
-            <span className="font-display text-[clamp(19px,2.6vw,23px)] font-bold leading-snug">{card!.back}</span>
+            <span className="font-display text-[clamp(19px,2.6vw,23px)] font-bold leading-snug"><span><GlossaryText text={card!.back} seen={backSeen} /></span></span>
             {card!.code && (
               // Quebra as linhas longas em vez de rolar para o lado (no celular, arrastar pula o card).
               <span className="block whitespace-pre-wrap break-words rounded-2xl bg-code-bg px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-code-ink md:text-[13px]">
@@ -921,7 +925,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
             {card!.why && (
               <span className="mt-auto block rounded-2xl bg-sunken px-4 py-3.5 text-[15px] leading-relaxed">
                 <strong className="mb-1 block font-display text-xs font-extrabold text-muted">{t.why}</strong>
-                {card!.why}
+                <GlossaryText text={card!.why} seen={backSeen} />
               </span>
             )}
           </span>

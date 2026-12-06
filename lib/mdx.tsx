@@ -2,6 +2,7 @@ import "server-only";
 import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
+import rehypeGlossary from "@/lib/rehype-glossary";
 import { getMdxComponents } from "@/components/mdx";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/types/content";
@@ -18,7 +19,7 @@ export async function renderMdx(source: string, dict: Dictionary, lang: Locale) 
     options: {
       mdxOptions: {
         remarkPlugins: [remarkGfm],
-        rehypePlugins: [rehypeSlug],
+        rehypePlugins: [rehypeSlug, rehypeGlossary],
       },
     },
   });

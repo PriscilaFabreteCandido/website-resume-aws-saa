@@ -83,6 +83,13 @@ vem do campo `domain` de cada conceito).
    Definition, Explanation, When to use / When NOT to use, Comparison, Diagram, Exam traps, One-line summary.
    No `.en.mdx` o diagrama vai num bloco ` ```mermaid ` só.
 
+### Glossário (termos explicados)
+
+- Siglas e termos técnicos (HPC, ETL, IOPS, CIDR, Parquet…) ficam em `content/_glossario.json` (`match`, `name`, `pt`, `en`).
+  Na página (plugin `lib/rehype-glossary.ts`) e nos flashcards (`GlossaryText`), a **primeira** ocorrência de cada termo
+  ganha sublinhado pontilhado; passar o mouse ou tocar abre um balão com o que é (`components/Term.tsx`).
+- Termo novo que o usuário não conhece → adicione no JSON (explicação curta, PT e EN). Não marque nada à mão no MDX.
+
 ### Diagramas (Mermaid)
 
 - Sempre em **dois blocos**: ` ```mermaid-pt ` e ` ```mermaid-en `. A página mostra o do idioma atual, mesmo quando o

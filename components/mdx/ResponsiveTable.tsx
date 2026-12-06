@@ -32,7 +32,9 @@ export function ResponsiveTable({ children }: { children?: ReactNode }) {
     if (part.type !== "tbody") return part;
     const rows = elements(part.props.children).map((tr) => {
       const cells = elements(tr.props.children).map((td, i) =>
-        cloneElement(td as ReactElement<Record<string, unknown>>, { "data-label": labels[i] ?? "" }),
+        // O conteúdo vai num <span> só: no celular a célula é um grid (rótulo | valor), e texto
+        // misturado com elementos (negrito, termo do glossário) viraria várias linhas do grid.
+        cloneElement(td as ReactElement<Record<string, unknown>>, { "data-label": labels[i] ?? "" }, <span>{td.props.children}</span>),
       );
       return cloneElement(tr, undefined, ...cells);
     });

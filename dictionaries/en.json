@@ -1,4 +1,7 @@
 {
+  "glossary": {
+    "whatIs": "What is {t}?"
+  },
   "meta": {
     "title": "SAA Review",
     "description": "Personal review tool for the AWS Certified Solutions Architect – Associate (SAA-C03)."
