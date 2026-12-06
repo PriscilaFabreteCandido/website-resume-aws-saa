@@ -100,6 +100,8 @@ A instância é um carro alugado. O EBS é a sua mala, que vai com você para o 
 
 </Comparacao>
 
+<PlacementGroups />
+
 - **Cluster**: máxima performance de rede, mas tudo numa AZ; se a AZ ou o hardware falhar, cai tudo junto.
 - **Spread**: máxima separação; o limite de ==7 instâncias por AZ por grupo== é o que mais cai. Pode usar várias AZs.
 - **Partition**: grupos de instâncias em racks separados; uma falha de rack afeta só uma partição. Até 7 partições por AZ, com muitas instâncias em cada.
@@ -111,15 +113,7 @@ Pense numa AZ como um galpão cheio de **racks** (armários de servidores). Cada
 
 Num partition placement group a AWS divide as suas instâncias em **partições** (você escolhe quantas, até 7 por AZ) e garante uma regra: ==nenhuma partição divide rack com outra==. Cada partição ocupa os seus próprios racks.
 
-```mermaid-pt
-flowchart TB
-  subgraph AZ[AZ us-east-1a]
-    direction LR
-    P1["Partição 1<br/>racks A e B<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::azul
-    P2["Partição 2<br/>racks C e D<br/>EC2 · EC2 · EC2<br/>⚡ rack C falhou"]:::coral
-    P3["Partição 3<br/>racks E e F<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::lilas
-  end
-```
+<PartitionFalha />
 
 O que isso significa na prática:
 
