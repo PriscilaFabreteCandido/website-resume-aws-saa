@@ -1,0 +1,167 @@
+---
+title: "ENI: Elastic Network Interface (e ENA, EFA)"
+topic: Interfaces de rede
+domain: resilience
+order: 8
+tags: [vpc, ec2, eni, ena, efa, failover, rede]
+relatedServices: [vpc-fundamentos, security-groups, ec2-instancias]
+status: estudando
+updatedAt: 2026-12-06
+references:
+  - title: "Elastic network interfaces"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html"
+  - title: "Cenários de uso de interfaces de rede"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/scenarios-enis.html"
+  - title: "Enhanced networking (ENA)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/enhanced-networking-ena.html"
+  - title: "Elastic Fabric Adapter (EFA)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
+flashcards:
+  - id: eni-o-que-e
+    front: "O que é uma ENI e o que ela carrega?"
+    back: "A placa de rede virtual de uma VPC. Ela tem IP privado principal e secundários, Elastic IP, IPv6, endereço MAC e security groups."
+    why: "Ela nasce numa subnet, por isso fica presa a uma AZ."
+  - id: eni-failover
+    front: "Uma aplicação legada é acessada por um IP privado fixo. Se a instância cair, a reserva precisa assumir o mesmo IP em segundos, sem mudar DNS. Como fazer?"
+    back: "Colocar o IP numa ENI secundária e, na falha, desanexar a ENI e anexar na instância reserva. O IP, o Elastic IP, o MAC e os security groups vão junto."
+  - id: eni-outra-az
+    front: "Dá para mover uma ENI para uma instância em outra AZ?"
+    back: "Não. A ENI pertence a uma subnet, e a subnet a uma AZ. Só move entre instâncias da mesma AZ."
+    why: "Failover entre AZs: Elastic IP reassociado, Route 53 com health check ou um load balancer."
+  - id: eni-primaria
+    front: "Dá para desanexar a ENI primária (eth0) de uma instância?"
+    back: "Não. A primária fica com a instância até o fim; só as ENIs secundárias podem ser desanexadas e movidas."
+    why: "Por isso o IP que precisa “migrar” no failover fica numa ENI secundária."
+  - id: eni-sg
+    front: "Security groups são associados à instância ou à ENI?"
+    back: "À ENI. Duas ENIs da mesma instância podem ter security groups diferentes (até 5 por ENI, por padrão)."
+  - id: eni-dual-homed
+    front: "Uma instância precisa de uma rede só para gerência, separada do tráfego da aplicação, com regras diferentes. Como fazer?"
+    back: "Anexar uma segunda ENI numa outra subnet (da mesma AZ), com o seu próprio security group."
+  - id: eni-licenca-mac
+    front: "Um software tem a licença presa ao endereço MAC. Como trocar a instância sem perder a licença?"
+    back: "Usar uma ENI secundária e movê-la para a instância nova: o MAC pertence à ENI, não à instância."
+  - id: eni-banda
+    front: "Anexar mais ENIs aumenta a largura de banda de rede da instância?"
+    back: "Não. A banda depende do tipo e tamanho da instância e do enhanced networking (ENA)."
+    why: "Para mais banda: instância maior ou com mais rede (ex.: letra “n”, como c7gn)."
+  - id: eni-ena-efa
+    front: "Qual a diferença entre ENI, ENA e EFA?"
+    back: "ENI: a placa de rede virtual. ENA: o enhanced networking, mais banda e menos latência, sem custo extra. EFA: ENA + comunicação direta entre nós que pula o sistema operacional, para HPC e ML."
+  - id: eni-efa-cenario
+    front: "Uma simulação HPC com MPI precisa da menor latência possível na comunicação entre os nós. Qual combinação?"
+    back: "EFA (Elastic Fabric Adapter) nas instâncias + cluster placement group."
+    why: "O desvio do sistema operacional (OS-bypass) do EFA só funciona no Linux."
+  - id: eni-source-dest
+    front: "Uma EC2 que funciona como NAT instance ou firewall não consegue encaminhar tráfego de outras máquinas. O que desligar?"
+    back: "O source/destination check da ENI dela."
+    why: "Por padrão a ENI só aceita tráfego em que ela mesma é a origem ou o destino."
+  - id: eni-gerenciadas
+    front: "Lambda numa VPC, interface endpoints e NAT Gateway criam o que na sua subnet?"
+    back: "ENIs gerenciadas pela AWS (requester-managed). Cada uma ocupa um IP da subnet."
+    why: "Por isso subnet pequena pode ficar sem IP livre quando muitas funções Lambda escalam."
+---
+
+## Definição
+
+<Definicao>
+A **ENI** (Elastic Network Interface) é a **placa de rede virtual** de uma VPC. Toda EC2 tem pelo menos uma (a primária, eth0), e dá para anexar outras. O ponto que mais cai: a ENI é um recurso **separado** da instância, então o IP privado, o MAC e os security groups podem **mudar de instância** junto com ela.
+</Definicao>
+
+## Explicação
+
+O que uma ENI carrega:
+
+- Um **IP privado principal** e, se quiser, IPs privados **secundários**
+- Um **Elastic IP** por IP privado, e um IP público, se a subnet der
+- Endereços **IPv6**
+- Um **endereço MAC**
+- Os **security groups** (o security group é da ENI, não da instância)
+- O flag **source/destination check**
+
+Regras:
+
+- A ENI nasce numa **subnet**, então fica presa a **uma AZ**. Ela só anexa em instâncias da mesma AZ.
+- A **ENI primária** (eth0) não sai da instância. As **secundárias** podem ser desanexadas e anexadas em outra instância.
+- Dá para anexar com a instância **rodando** (hot attach), **parada** (warm) ou **no lançamento** (cold).
+- Quantas ENIs e quantos IPs por ENI depende do **tipo de instância**.
+- Vários serviços criam ENIs na sua subnet: **Lambda na VPC**, **interface endpoints**, **NAT Gateway**, **load balancers**, **RDS**. Cada uma gasta um IP da subnet.
+
+<Analogia>
+A ENI é um **chip de celular**: o número (IP), a identidade (MAC) e as regras (security groups) estão no chip, não no aparelho. Se o celular quebrar, você põe o chip em outro aparelho e continua recebendo ligações no mesmo número. Só que esse chip só funciona dentro da mesma cidade (a mesma AZ).
+</Analogia>
+
+## Failover com ENI
+
+<EniFailover />
+
+Esse é o cenário clássico da prova: **IP privado fixo** que precisa passar para outra instância **rápido** e **sem mexer em DNS**. A ENI secundária leva tudo junto: ==IP, Elastic IP, MAC e security groups==.
+
+<Atencao>
+Só funciona **dentro da mesma AZ**. Se o enunciado pede resistir à queda de uma AZ, a resposta é outra: load balancer com instâncias em várias AZs, Route 53 com health check ou reassociar um Elastic IP.
+</Atencao>
+
+## Duas redes numa instância
+
+<EniDuasRedes />
+
+Usos comuns de uma segunda ENI:
+
+- **Rede de gerência** separada do tráfego da aplicação, com security groups diferentes
+- **Appliances de rede** (firewall, NAT, balanceadores de terceiros) com uma perna em cada subnet
+- **Licença presa ao MAC**: troca a instância e mantém a ENI
+
+## Comparação
+
+<Comparacao titulo="ENI vs ENA vs EFA">
+
+|                | ENI                                   | ENA (enhanced networking)                     | EFA (Elastic Fabric Adapter)                         |
+| -------------- | ------------------------------------- | --------------------------------------------- | ---------------------------------------------------- |
+| O que é        | A placa de rede virtual               | Driver/placa de rede de alto desempenho       | ENA + comunicação direta entre nós (OS-bypass)       |
+| Para que serve | IP, MAC, security groups, failover    | Mais banda e menor latência                   | HPC e ML distribuído (MPI, NCCL)                     |
+| Custo          | Sem custo                             | Sem custo, já vem nas instâncias atuais       | Sem custo, só em alguns tipos de instância           |
+| Pegadinha      | Mais ENIs não dá mais banda           | Banda vem do tipo de instância                | OS-bypass só no Linux; use com cluster placement group |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use uma ENI secundária para">
+
+- Failover com o mesmo IP privado dentro da AZ
+- Separar rede de gerência e rede de aplicação
+- Appliances de rede com duas subnets
+- Licença de software presa ao MAC
+
+</Usar>
+<Evitar titulo="Não resolve">
+
+- Failover entre AZs → load balancer, Route 53 ou Elastic IP
+- Precisar de mais banda → instância maior, ENA
+- Latência mínima entre nós de HPC → EFA + cluster placement group
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Mover a ENI para uma instância em outra AZ” não existe. A ENI fica na subnet em que nasceu.
+</Atencao>
+
+<Atencao>
+NAT instance ou firewall numa EC2 que não encaminha tráfego → desligar o **source/destination check**.
+</Atencao>
+
+<Atencao>
+Lambda numa VPC cria ENIs na subnet. Subnet pequena pode ficar sem IP livre; e, para a função acessar a internet, ela precisa de NAT Gateway (a ENI dela não tem IP público).
+</Atencao>
+
+<Dica>
+“IP fixo que passa para a reserva” → ENI secundária. “Mais banda” → ENA / instância maior. “HPC com MPI, menor latência” → EFA + cluster.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>A ENI é o chip de rede da instância: leva IP, MAC e security groups para outra EC2 da mesma AZ; ENA dá desempenho e EFA é para HPC.</Resumo>

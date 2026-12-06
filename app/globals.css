@@ -423,6 +423,141 @@
   animation: packet-left 3.2s ease-in-out infinite;
 }
 
+/* Animação do failover da ENI (components/mdx/EniDiagrams.tsx), ciclo de 9s:
+   A atende → A falha → a ENI anda para B → B atende → recomeça. */
+.eni-move {
+  animation: eni-move 9s ease-in-out infinite;
+}
+.eni-a-box {
+  animation: eni-a-box 9s ease-in-out infinite;
+}
+.eni-a-x {
+  animation: eni-show-fail 9s ease-in-out infinite;
+}
+.eni-b-box {
+  animation: eni-b-box 9s ease-in-out infinite;
+}
+.eni-b-ok {
+  animation: eni-show-ok 9s ease-in-out infinite;
+}
+.eni-flow {
+  animation: eni-flow 0.8s linear infinite;
+}
+@keyframes eni-move {
+  0%,
+  38% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  58%,
+  92% {
+    transform: translateX(190px);
+    opacity: 1;
+  }
+  97% {
+    transform: translateX(190px);
+    opacity: 0;
+  }
+  98% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes eni-a-box {
+  0%,
+  22% {
+    fill: var(--sunken);
+    stroke: var(--muted);
+  }
+  27%,
+  94% {
+    fill: var(--bad-soft);
+    stroke: var(--bad);
+  }
+  100% {
+    fill: var(--sunken);
+    stroke: var(--muted);
+  }
+}
+@keyframes eni-show-fail {
+  0%,
+  22% {
+    opacity: 0;
+  }
+  27%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes eni-b-box {
+  0%,
+  56% {
+    fill: var(--sunken);
+    stroke: var(--muted);
+  }
+  61%,
+  94% {
+    fill: var(--ok-soft);
+    stroke: var(--ok);
+  }
+  100% {
+    fill: var(--sunken);
+    stroke: var(--muted);
+  }
+}
+@keyframes eni-show-ok {
+  0%,
+  56% {
+    opacity: 0;
+  }
+  61%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes eni-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: mostra o estado final (A falhou, a ENI já está na B). */
+  .eni-move,
+  .eni-a-box,
+  .eni-a-x,
+  .eni-b-box,
+  .eni-b-ok,
+  .eni-flow {
+    animation: none;
+  }
+  .eni-move {
+    transform: translateX(190px);
+  }
+  .eni-a-box {
+    fill: var(--bad-soft);
+    stroke: var(--bad);
+  }
+  .eni-b-box {
+    fill: var(--ok-soft);
+    stroke: var(--ok);
+  }
+  .eni-a-x,
+  .eni-b-ok {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cloud-a,
   .cloud-b,

@@ -96,6 +96,15 @@ vem do campo `domain` de cada conceito).
   Use pouco: o número ou a regra que mais cai na prova, nunca parágrafos inteiros.
 - **Flashcards não têm marca-texto** (o usuário testou e não gostou, 06/12/2026). Não use `==` nos cards.
 
+### Desenhos e animações próprios (preferidos pelo usuário)
+
+- O usuário prefere desenhos em SVG feitos sob medida e **animações** que explicam o conceito, em vez de Mermaid
+  quando o assunto é físico/visual (racks, instâncias, uma ENI mudando de instância).
+- Ficam em `components/mdx/` e entram no MDX sem atributos: `<FluxoSG />`, `<PlacementGroups />`, `<PartitionFalha />`,
+  `<EniFailover />` (animado), `<EniDuasRedes />`. Registre em `components/mdx/index.tsx`.
+- Regras: cores só com variáveis do tema (`var(--lilac)` etc.), textos PT/EN no próprio componente, animação só em CSS
+  (globals.css) com `prefers-reduced-motion` mostrando o estado final, e texto legível a 375px (viewBox estreito, ~400).
+
 ### Diagramas (Mermaid)
 
 - Sempre em **dois blocos**: ` ```mermaid-pt ` e ` ```mermaid-en `. A página mostra o do idioma atual, mesmo quando o

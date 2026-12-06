@@ -2,6 +2,7 @@ import Link from "next/link";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
 import { Mermaid } from "@/components/mdx/Mermaid";
+import { EniDuasRedes, EniFailover } from "@/components/mdx/EniDiagrams";
 import { PartitionFalha, PlacementGroups } from "@/components/mdx/PlacementGroups";
 import { ResponsiveTable } from "@/components/mdx/ResponsiveTable";
 import { SgFlow } from "@/components/mdx/SgFlow";
@@ -40,6 +41,10 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     // Desenhos dos placement groups da EC2 (racks e instâncias).
     PlacementGroups: () => <PlacementGroups lang={lang} />,
     PartitionFalha: () => <PartitionFalha lang={lang} />,
+
+    // ENI: animação do failover e desenho com duas ENIs.
+    EniFailover: () => <EniFailover lang={lang} />,
+    EniDuasRedes: () => <EniDuasRedes lang={lang} />,
 
     // Termos do glossário (marcados pelo lib/rehype-glossary): balão com o que é a sigla.
     abbr: ({ children, ...props }: { children?: ReactNode; "data-term"?: string }) =>
