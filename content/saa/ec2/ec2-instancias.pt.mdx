@@ -6,7 +6,7 @@ order: 2
 tags: [ec2, instance-store, placement-group]
 relatedServices: [ec2-hibernate, ec2-tipos-instancia, ebs-volumes, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-12-03
+updatedAt: 2026-12-06
 references:
   - title: "Placement groups"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
@@ -15,7 +15,7 @@ references:
 flashcards:
   - id: ec2-pg-cluster
     front: "Uma aplicação HPC precisa da menor latência e da maior vazão de rede entre instâncias. Qual placement group?"
-    back: "Cluster: as instâncias ficam juntas, no mesmo rack e na mesma AZ."
+    back: "Cluster: as instâncias ficam fisicamente próximas, na mesma AZ, num segmento de rede de baixa latência."
     why: "O risco: uma falha naquele hardware ou AZ derruba todas."
   - id: ec2-pg-spread
     front: "Poucas instâncias críticas não podem falhar juntas por causa de hardware. Qual placement group?"
@@ -23,6 +23,19 @@ flashcards:
   - id: ec2-pg-partition
     front: "Qual placement group usar para Hadoop, Cassandra ou Kafka, com centenas de instâncias?"
     back: "Partition: as instâncias são divididas em partições (até 7 por AZ), cada uma em racks separados."
+  - id: ec2-pg-spread-az
+    front: "Você precisa de 12 instâncias críticas, cada uma em hardware diferente. Um spread placement group aceita só 7 por AZ. Dá?"
+    back: "Sim: o spread pode abranger várias AZs da região (7 por AZ). Com 2 AZs cabem 14."
+    why: "Também aumenta a disponibilidade, porque as instâncias ficam em AZs diferentes."
+  - id: ec2-pg-capacidade
+    front: "Ao lançar instâncias num cluster placement group, aparece erro de capacidade insuficiente. O que a AWS recomenda?"
+    back: "Lançar todas as instâncias de uma vez, numa única requisição, com o mesmo tipo de instância. Se falhar, parar e iniciar todas as instâncias do grupo e tentar de novo."
+  - id: ec2-pg-partition-topologia
+    front: "Como o Cassandra ou o HDFS sabem quais instâncias compartilham hardware num partition placement group?"
+    back: "Cada instância vê o número da sua partição nos metadados da instância; a aplicação usa isso para espalhar as réplicas em partições diferentes."
+  - id: ec2-pg-mover
+    front: "Como colocar uma instância que já existe num placement group?"
+    back: "Pare a instância, altere o placement group dela (CLI ou API) e inicie de novo."
   - id: ec2-instance-store
     front: "O que acontece com os dados de um instance store quando a instância é parada?"
     back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
@@ -68,11 +81,16 @@ A instância é um carro alugado. O EBS é a sua mala, que vai com você para o 
 
 | Tipo      | Como distribui                                | Para que serve                                        |
 | --------- | --------------------------------------------- | ----------------------------------------------------- |
-| Cluster   | Juntas, mesmo rack, uma AZ                    | HPC: menor latência e maior vazão entre instâncias    |
+| Cluster   | Próximas, numa AZ só                          | HPC: menor latência e maior vazão entre instâncias    |
 | Spread    | Cada uma em hardware diferente (máx. 7 por AZ) | Poucas instâncias críticas que não podem cair juntas |
 | Partition | Partições em racks separados (até 7 por AZ)   | Big data distribuído: Hadoop, Cassandra, Kafka        |
 
 </Comparacao>
+
+- **Cluster**: máxima performance de rede, mas tudo numa AZ; se a AZ ou o hardware falhar, cai tudo junto.
+- **Spread**: máxima separação; o limite de **7 instâncias por AZ por grupo** é o que mais cai. Pode usar várias AZs.
+- **Partition**: grupos de instâncias em racks separados; uma falha de rack afeta só uma partição. Até 7 partições por AZ, com muitas instâncias em cada.
+- Placement group não tem custo. Para mover uma instância para um grupo, ela precisa estar parada.
 
 ## Comparação
 
@@ -121,6 +139,10 @@ Instance store não é para dado que precisa sobreviver. “Dados não podem ser
 
 <Atencao>
 Placement group cluster fica numa AZ só: ótimo para latência, ruim para disponibilidade.
+</Atencao>
+
+<Atencao>
+“Muitas instâncias (dezenas ou centenas) isoladas por rack” → **partition**, não spread: spread aceita só 7 instâncias por AZ por grupo.
 </Atencao>
 
 <Dica>
