@@ -5,7 +5,7 @@ order: 1
 tags: [ebs, ec2, gp3, io2, snapshot]
 relatedServices: [ec2-instancias, ec2-tipos-instancia, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-06
 references:
   - title: "O que é o Amazon EBS?"
     url: "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html"
@@ -43,6 +43,39 @@ flashcards:
   - id: ebs-hdd
     front: "Quando usar st1 e sc1? Podem ser volume de boot?"
     back: "st1: vazão alta e sequencial (big data, logs), até 500 MiB/s. sc1: dados frios, o mais barato, até 250 MiB/s. Nenhum dos dois pode ser boot."
+  - id: ebs-tipo-ssd-vs-hdd
+    front: "Como saber, pelo enunciado, se o volume deve ser SSD ou HDD?"
+    back: "Fala em IOPS, I/O pequeno e aleatório, transações ou banco de dados → SSD (gp3, io2). Fala em MB/s, leitura sequencial de arquivos grandes, big data ou logs → HDD (st1, sc1)."
+    why: "IOPS = muitas operações pequenas; vazão (throughput) = muitos dados em sequência."
+  - id: ebs-tipo-web-boot
+    front: "Servidores web precisam de volume de boot com bom desempenho e o menor custo. Qual tipo de volume?"
+    back: "gp3: SSD de uso geral, pode ser boot e já entrega 3.000 IOPS e 125 MiB/s em qualquer tamanho."
+  - id: ebs-tipo-banco-moderado
+    front: "Um banco MySQL numa EC2 precisa de 10.000 IOPS constantes, com o menor custo. io2 ou gp3?"
+    back: "gp3: é só provisionar 10.000 IOPS nele, sem aumentar o disco. É bem mais barato que io2."
+    why: "io2 só quando o enunciado pede IOPS extremo (acima do que o gp3 entrega), latência abaixo de milissegundo crítica, 99,999% de durabilidade ou Multi-Attach."
+  - id: ebs-tipo-io2-quando
+    front: "Quais palavras do enunciado levam a io2 Block Express?"
+    back: "“Missão crítica”, “IOPS altíssimo e sustentado”, “latência de submilissegundo consistente”, “99,999% de durabilidade” ou “Multi-Attach”. Ex.: SAP HANA, Oracle, SQL Server grandes."
+  - id: ebs-tipo-st1-cenario
+    front: "Um cluster processa grandes arquivos de log e dados de big data em leitura sequencial e precisa de alta vazão pelo menor custo. Qual volume?"
+    back: "st1 (Throughput Optimized HDD): até 500 MiB/s, bem mais barato que SSD."
+    why: "Não pode ser volume de boot: o sistema operacional fica num gp3 e os dados no st1."
+  - id: ebs-tipo-sc1-cenario
+    front: "Dados acessados poucas vezes por mês precisam ficar num volume EBS pelo menor custo possível. Qual tipo?"
+    back: "sc1 (Cold HDD): o volume EBS mais barato, até 250 MiB/s."
+    why: "Se não precisa ser disco em bloco anexado a uma EC2, S3 (ou S3 Glacier) é ainda mais barato."
+  - id: ebs-tipo-gp2-burst
+    front: "Um volume gp2 pequeno fica lento depois de um pico de uso, porque os créditos de burst acabam. Qual a solução mais simples e barata?"
+    back: "Trocar para gp3 com Elastic Volumes, sem parar a instância: o gp3 não depende de créditos e tem 3.000 IOPS de base."
+    why: "No gp2, para ter mais IOPS fixo seria preciso aumentar o disco (3 IOPS por GiB)."
+  - id: ebs-tipo-multi-attach
+    front: "Uma aplicação em cluster precisa que várias instâncias da mesma AZ gravem no mesmo volume de bloco. Qual tipo de EBS?"
+    back: "io1 ou io2, com Multi-Attach (até 16 instâncias Nitro, sistema de arquivos de cluster)."
+    why: "gp3, st1 e sc1 não têm Multi-Attach. Se for compartilhar arquivos entre AZs, a resposta é EFS."
+  - id: ebs-tipo-boot-hdd
+    front: "Quais tipos de volume EBS podem ser volume de boot?"
+    back: "Só os SSD: gp2, gp3, io1 e io2. Os HDD (st1 e sc1) não podem."
   - id: ebs-delete-on-termination
     front: "Ao encerrar uma instância, o que acontece com os volumes EBS dela?"
     back: "Por padrão o volume raiz é apagado e os volumes extras ficam. Isso é o atributo DeleteOnTermination, que dá para mudar."
@@ -102,6 +135,17 @@ O EBS é um pen drive conectado à instância por um cabo de rede: dá para desc
 | sc1                 | HDD   | 250            | 250 MiB/s       | até 16 TiB   | Não   | Dados frios, o mais barato              |
 
 </Comparacao>
+
+### Como escolher o tipo na prova
+
+1. **IOPS ou vazão?** IOPS, transações, banco de dados, I/O aleatório → **SSD**. MB/s, arquivos grandes, leitura sequencial → **HDD**.
+2. **SSD: gp3 ou io2?** Comece pelo **gp3** (barato e ajustável). Só vá para **io2** se o enunciado pedir missão crítica, IOPS extremo, latência constante de submilissegundo, 99,999% de durabilidade ou Multi-Attach.
+3. **HDD: st1 ou sc1?** Acesso frequente com muita vazão (big data, logs, data warehouse) → **st1**. Acesso raro e o menor custo → **sc1**.
+4. **É volume de boot?** Então tem que ser SSD.
+
+<Dica>
+Palavras-chave: “mais barato que gp2” → gp3. “Missão crítica / 99,999%” → io2. “Throughput, sequencial” → st1. “Cold, acesso raro, menor custo” → sc1.
+</Dica>
 
 ## Quando usar / Quando NÃO usar
 
