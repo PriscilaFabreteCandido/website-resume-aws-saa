@@ -36,6 +36,19 @@ flashcards:
   - id: ec2-pg-mover
     front: "How do you move an existing instance into a placement group?"
     back: "Stop the instance, change its placement group (CLI or API) and start it again."
+  - id: ec2-pg-partition-dentro
+    front: "In a partition placement group, can two instances in the same partition fail together because of a rack failure?"
+    back: "Yes. Isolation is between partitions: inside one partition, instances may share the same rack."
+    why: "That is why the application puts each replica of a piece of data in a different partition, never two replicas in the same one."
+  - id: ec2-pg-partition-vs-spread
+    front: "What is the key difference between spread and partition?"
+    back: "Spread isolates each instance (one per hardware, up to 7 per AZ). Partition isolates groups of instances (up to 7 partitions per AZ, with no practical limit of instances in each)."
+  - id: ec2-pg-partition-falha
+    front: "A Kafka cluster with replication factor 3 uses a partition placement group with 3 partitions. A rack fails. What happens?"
+    back: "Only one partition is affected, so each piece of data loses at most one replica; the other two stay up."
+  - id: ec2-pg-partition-multi-az
+    front: "Can a partition placement group span more than one AZ?"
+    back: "Yes: up to 7 partitions per AZ, across several AZs in the same region."
   - id: ec2-instance-store
     front: "What happens to instance store data when the instance is stopped?"
     back: "It's gone. Instance store is a temporary physical disk: the highest I/O performance, but not persistent."
@@ -91,6 +104,47 @@ The instance is a rental car. EBS is your suitcase, which goes with you to the n
 - **Spread**: maximum separation; the **7 instances per AZ per group** limit is what shows up most. It can use several AZs.
 - **Partition**: groups of instances on separate racks; a rack failure affects only one partition. Up to 7 partitions per AZ, with many instances in each.
 - Placement groups are free. To move an instance into a group, it must be stopped.
+
+### How partition actually works
+
+Think of an AZ as a warehouse full of **racks** (server cabinets). Each rack has its own power and its own network switch: if a rack fails, every server in it goes down together.
+
+In a partition placement group AWS splits your instances into **partitions** (you choose how many, up to 7 per AZ) and guarantees one rule: **no partition shares a rack with another**. Each partition uses its own racks.
+
+```mermaid-en
+flowchart TB
+  subgraph AZ[AZ us-east-1a]
+    direction LR
+    P1["Partition 1<br/>racks A and B<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::azul
+    P2["Partition 2<br/>racks C and D<br/>EC2 · EC2 · EC2<br/>⚡ rack C failed"]:::coral
+    P3["Partition 3<br/>racks E and F<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::lilas
+  end
+```
+
+What this means in practice:
+
+- **Between partitions: isolated.** A rack failure takes down at most one partition. The others don't notice.
+- **Inside a partition: not isolated.** Instances in the same partition may be on the same rack and fail together.
+- **Many instances.** Each partition can hold dozens or hundreds of instances (the account limit applies), so it fits large clusters.
+- **The application sees the partition.** Each instance reads its partition number from the instance metadata. You can pick the partition at launch or let AWS distribute them.
+- **Several AZs.** Up to 7 partitions per AZ, and the group can span several AZs in the region.
+
+**Example: Kafka (or Cassandra, HDFS) with 3 copies of each piece of data.** The system is configured to store each copy in a different partition: copy 1 in partition 1, copy 2 in partition 2, copy 3 in partition 3. If rack C fails, partition 2 loses some machines, but every piece of data still has two live copies in partitions 1 and 3. That is why the exam links partition to distributed systems **that replicate data and are topology-aware**.
+
+<Comparacao titulo="Spread vs Partition">
+
+|                         | Spread                                   | Partition                                         |
+| ----------------------- | ---------------------------------------- | ------------------------------------------------- |
+| What is isolated        | Each instance                            | Each group (partition)                            |
+| Limit                   | 7 instances per AZ                       | 7 partitions per AZ, many instances in each       |
+| Can they fail together? | Never two from a hardware failure        | Yes, if they are in the same partition            |
+| Typical use             | A few critical instances (e.g. 3 primary database nodes) | Hadoop, HDFS, HBase, Cassandra, Kafka |
+
+</Comparacao>
+
+<Analogia>
+Spread gives each important person a different car. Partition splits the company into 7 buses: people on the same bus are stuck together if it breaks down, but the other buses keep going. If you put one copy of every document on each bus, nothing is lost.
+</Analogia>
 
 ## Comparison
 

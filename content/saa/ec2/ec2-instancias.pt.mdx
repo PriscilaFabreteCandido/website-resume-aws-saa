@@ -36,6 +36,19 @@ flashcards:
   - id: ec2-pg-mover
     front: "Como colocar uma instância que já existe num placement group?"
     back: "Pare a instância, altere o placement group dela (CLI ou API) e inicie de novo."
+  - id: ec2-pg-partition-dentro
+    front: "Num partition placement group, duas instâncias da mesma partição podem cair juntas por falha de rack?"
+    back: "Sim. O isolamento é entre partições: dentro de uma partição as instâncias podem dividir o mesmo rack."
+    why: "Por isso a aplicação põe cada réplica de um dado em uma partição diferente, nunca duas réplicas na mesma."
+  - id: ec2-pg-partition-vs-spread
+    front: "Qual a diferença essencial entre spread e partition?"
+    back: "Spread isola cada instância (uma por hardware, até 7 por AZ). Partition isola grupos de instâncias (até 7 partições por AZ, sem limite prático de instâncias em cada)."
+  - id: ec2-pg-partition-falha
+    front: "Um cluster Kafka com fator de replicação 3 usa um partition placement group com 3 partições. Um rack falha. O que acontece?"
+    back: "Só uma partição é afetada, então cada dado perde no máximo uma réplica; as outras duas continuam no ar."
+  - id: ec2-pg-partition-multi-az
+    front: "Um partition placement group pode abranger mais de uma AZ?"
+    back: "Sim: até 7 partições por AZ, em várias AZs da mesma região."
   - id: ec2-instance-store
     front: "O que acontece com os dados de um instance store quando a instância é parada?"
     back: "Somem. Instance store é um disco físico temporário: dá a maior performance de I/O, mas não persiste."
@@ -91,6 +104,47 @@ A instância é um carro alugado. O EBS é a sua mala, que vai com você para o 
 - **Spread**: máxima separação; o limite de **7 instâncias por AZ por grupo** é o que mais cai. Pode usar várias AZs.
 - **Partition**: grupos de instâncias em racks separados; uma falha de rack afeta só uma partição. Até 7 partições por AZ, com muitas instâncias em cada.
 - Placement group não tem custo. Para mover uma instância para um grupo, ela precisa estar parada.
+
+### Como a partition funciona de fato
+
+Pense numa AZ como um galpão cheio de **racks** (armários de servidores). Cada rack tem a sua própria energia e o seu próprio switch de rede: se um rack pifa, todos os servidores dentro dele caem juntos.
+
+Num partition placement group a AWS divide as suas instâncias em **partições** (você escolhe quantas, até 7 por AZ) e garante uma regra: **nenhuma partição divide rack com outra**. Cada partição ocupa os seus próprios racks.
+
+```mermaid-pt
+flowchart TB
+  subgraph AZ[AZ us-east-1a]
+    direction LR
+    P1["Partição 1<br/>racks A e B<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::azul
+    P2["Partição 2<br/>racks C e D<br/>EC2 · EC2 · EC2<br/>⚡ rack C falhou"]:::coral
+    P3["Partição 3<br/>racks E e F<br/>EC2 · EC2 · EC2<br/>✓ OK"]:::lilas
+  end
+```
+
+O que isso significa na prática:
+
+- **Entre partições: isolado.** Uma falha de rack derruba no máximo uma partição. As outras nem sentem.
+- **Dentro da partição: não isolado.** As instâncias da mesma partição podem estar no mesmo rack e cair juntas.
+- **Muitas instâncias.** Cada partição pode ter dezenas ou centenas de instâncias (o limite é o da conta), por isso serve para clusters grandes.
+- **A aplicação enxerga a partição.** Cada instância lê o número da sua partição nos metadados. Você pode escolher a partição ao lançar ou deixar a AWS distribuir.
+- **Várias AZs.** Até 7 partições por AZ, e o grupo pode abranger várias AZs da região.
+
+**Exemplo: Kafka (ou Cassandra, HDFS) com 3 cópias de cada dado.** O sistema é configurado para guardar cada cópia em uma partição diferente: cópia 1 na partição 1, cópia 2 na partição 2, cópia 3 na partição 3. Se o rack C pifar, a partição 2 perde algumas máquinas, mas todo dado ainda tem duas cópias vivas nas partições 1 e 3. É por isso que a prova liga partition a sistemas distribuídos **que replicam dados e conhecem a topologia** (“topology-aware”).
+
+<Comparacao titulo="Spread vs Partition">
+
+|                         | Spread                                   | Partition                                         |
+| ----------------------- | ---------------------------------------- | ------------------------------------------------- |
+| O que fica isolado      | Cada instância                           | Cada grupo (partição)                             |
+| Limite                  | 7 instâncias por AZ                      | 7 partições por AZ, muitas instâncias em cada     |
+| Podem cair juntas?      | Nunca duas por falha de hardware         | Sim, se estiverem na mesma partição               |
+| Uso típico              | Poucas instâncias críticas (ex.: 3 nós de um banco primário) | Hadoop, HDFS, HBase, Cassandra, Kafka |
+
+</Comparacao>
+
+<Analogia>
+Spread é dar a cada pessoa importante um carro diferente. Partition é dividir a empresa em 7 ônibus: quem está no mesmo ônibus fica parado junto se ele quebrar, mas os outros ônibus seguem viagem. Se você coloca uma cópia de cada documento em cada ônibus, nada se perde.
+</Analogia>
 
 ## Comparação
 
