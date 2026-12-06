@@ -5,7 +5,7 @@ order: 2
 tags: [s3, encryption, kms, sse-s3, sse-kms, sse-c]
 relatedServices: [s3-seguranca, iam-policy, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-12-03
+updatedAt: 2026-12-06
 references:
   - title: "Server-side encryption (SSE-S3)"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html"
@@ -27,10 +27,19 @@ flashcards:
     why: "Every read and write calls KMS, so it counts against the KMS request quotas."
   - id: s3sec-sse-c
     front: "What is SSE-C?"
-    back: "You send the key with every request; S3 encrypts and doesn't store the key. HTTPS is required."
+    back: "Server-side encryption with customer-provided keys: you send the key with every request, S3 encrypts and discards the key. HTTPS is required."
+    why: "If you lose the key, you lose the data: S3 doesn't keep a copy."
   - id: s3sec-client-side
     front: "Data must never reach AWS unencrypted. Which option do you use?"
     back: "Client-side encryption: the file leaves the application already encrypted."
+  - id: s3enc-sse-c-cenario
+    front: "The encryption key must stay in a company application running on premises, but the company wants S3 to do the encryption. Which option?"
+    back: "SSE-C: the key stays with you (outside AWS) and goes along with every request; S3 does the encryption."
+    why: "SSE-KMS is wrong: the key is managed by AWS KMS. Client-side is wrong: the application, not S3, would do the encryption."
+  - id: s3enc-duas-perguntas
+    front: "Which two questions decide the S3 encryption type?"
+    back: "1) Where is the key: in AWS or with you? 2) Who encrypts: S3 or your application?"
+    why: "Key in AWS + S3 encrypts → SSE-S3 or SSE-KMS. Key with you + S3 encrypts → SSE-C. You encrypt → client-side."
   - id: s3enc-kms-permissao
     front: "A user has s3:GetObject on the bucket but gets AccessDenied downloading objects encrypted with SSE-KMS. What's missing?"
     back: "The kms:Decrypt permission on the KMS key. To write, kms:GenerateDataKey is needed."
@@ -64,6 +73,40 @@ Every object in S3 is **encrypted at rest**: since January 2023 the default is *
 - **S3 Bucket Keys** cut KMS calls (KMS cost up to 99% lower).
 - **DSSE-KMS**: two layers of encryption, for compliance. **SSE-C**: you send the key with every request. **Client-side**: data leaves the app already encrypted.
 
+## How to choose: two questions
+
+Almost every S3 encryption question is solved with two questions. Read the prompt looking for the answers:
+
+1. **Where is the key kept?** In AWS (in S3 or in KMS) or **outside AWS**, with the company (“on-premises application”, “own HSM”, “the key can't leave the company”)?
+2. **Who does the encryption?** **S3** (“move the encryption process to S3”, “server-side”) or **your application**, before sending (“data must never reach AWS unencrypted”)?
+
+<Comparacao titulo="Who keeps the key × who encrypts">
+
+|                                | S3 encrypts (server-side)            | The app encrypts (client-side)        |
+| ------------------------------ | ------------------------------------ | ------------------------------------- |
+| Key kept by S3                 | **SSE-S3**                           | —                                     |
+| Key managed by AWS KMS         | **SSE-KMS** (or DSSE-KMS)            | Client-side with a KMS key            |
+| Key stays with the company     | **SSE-C**                            | **Client-side** with your own key     |
+
+</Comparacao>
+
+How **SSE-C** works: the application sends the key with every upload and every download (over HTTPS). S3 uses the key to encrypt or decrypt and **discards it**; it keeps only a value to check that the next request's key is the same. So the key remains yours, and **if it's lost, the data is lost**.
+
+<Analogia>
+SSE-S3 is leaving the safe and the key with the bank. SSE-KMS is the bank keeping the key on a key rack that logs who took it (CloudTrail). SSE-C is bringing the key from home every time: the bank clerk opens the safe in front of you and hands the key back. Client-side is locking the box at home and only handing the bank the already-locked box.
+</Analogia>
+
+```mermaid
+flowchart TD
+  Q1{Who encrypts?}:::amarelo
+  Q1 -->|the app, before sending| CS([Client-side]):::lilas
+  Q1 -->|S3| Q2{Where is the key?}:::amarelo
+  Q2 -->|with the company, outside AWS| SSEC([SSE-C]):::destaque
+  Q2 -->|in AWS| Q3{Need to control and audit key use?}:::amarelo
+  Q3 -->|yes| KMS([SSE-KMS]):::azul
+  Q3 -->|no| SSES3([SSE-S3, the default]):::menta
+```
+
 ## Comparison
 
 <Comparacao titulo="SSE-S3 vs SSE-KMS">
@@ -93,6 +136,14 @@ Every object in S3 is **encrypted at rest**: since January 2023 the default is *
 </Comparacao>
 
 ## Exam traps
+
+<Atencao>
+“The key must stay in a company on-premises application/system” + “S3 does the encryption” → **SSE-C**. Why the others are wrong:
+
+- **SSE-KMS**: the key becomes managed by AWS KMS, inside AWS. “The company's key” doesn't mean KMS.
+- **SSE-S3**: the key belongs to S3 itself; the company doesn't hold it.
+- **Client-side**: the key stays with the company, but the application does the encryption, and the prompt wants to move encryption to S3.
+</Atencao>
 
 <Atencao>
 “Audit who used the key” or “control who can decrypt” → **SSE-KMS**. SSE-S3 doesn't give you that control.

@@ -5,7 +5,7 @@ order: 2
 tags: [s3, criptografia, kms, sse-s3, sse-kms, sse-c]
 relatedServices: [s3-seguranca, iam-policy, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-12-03
+updatedAt: 2026-12-06
 references:
   - title: "Criptografia no lado do servidor (SSE-S3)"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingServerSideEncryption.html"
@@ -27,10 +27,19 @@ flashcards:
     why: "Cada leitura e gravação chama o KMS, então conta nos limites de requisição do KMS."
   - id: s3sec-sse-c
     front: "O que é SSE-C?"
-    back: "Você envia a chave em cada requisição; o S3 criptografa e não guarda a chave. Exige HTTPS."
+    back: "Criptografia no servidor com chave fornecida pelo cliente: você envia a chave em cada requisição, o S3 criptografa e descarta a chave. Exige HTTPS."
+    why: "Se você perder a chave, perde os dados: o S3 não guarda uma cópia."
   - id: s3sec-client-side
     front: "Os dados não podem chegar sem criptografia na AWS. Que opção usar?"
     back: "Criptografia no cliente (client-side): o arquivo já sai criptografado da aplicação."
+  - id: s3enc-sse-c-cenario
+    front: "A chave de criptografia precisa ficar num aplicativo local da empresa, mas a empresa quer que o S3 faça a criptografia dos dados. Qual opção?"
+    back: "SSE-C: a chave fica com você (fora da AWS) e vai junto em cada requisição; quem criptografa é o S3."
+    why: "SSE-KMS está errada: a chave fica sob gestão do AWS KMS. Client-side está errada: quem criptografaria seria a aplicação, não o S3."
+  - id: s3enc-duas-perguntas
+    front: "Quais as duas perguntas que decidem o tipo de criptografia do S3?"
+    back: "1) Onde fica a chave: na AWS ou com você? 2) Quem criptografa: o S3 ou a sua aplicação?"
+    why: "Chave na AWS + S3 criptografa → SSE-S3 ou SSE-KMS. Chave com você + S3 criptografa → SSE-C. Você criptografa → client-side."
   - id: s3enc-kms-permissao
     front: "Um usuário tem s3:GetObject no bucket, mas recebe AccessDenied ao baixar objetos criptografados com SSE-KMS. O que falta?"
     back: "Permissão kms:Decrypt na chave KMS. Para gravar, é preciso kms:GenerateDataKey."
@@ -64,6 +73,51 @@ Todo objeto no S3 é **criptografado em repouso**: desde janeiro de 2023 o padr�
 - **S3 Bucket Keys** cortam as chamadas ao KMS (custo até 99% menor).
 - **DSSE-KMS**: duas camadas de criptografia, para compliance. **SSE-C**: você manda a chave a cada requisição. **Client-side**: o dado já sai criptografado da aplicação.
 
+## Como escolher: duas perguntas
+
+Quase toda questão de criptografia do S3 se resolve com duas perguntas. Leia o enunciado procurando as respostas:
+
+1. **Onde a chave fica guardada?** Na AWS (no S3 ou no KMS) ou **fora da AWS**, com a empresa (“aplicativo local”, “HSM próprio”, “a chave não pode sair da empresa”)?
+2. **Quem faz a criptografia?** O **S3** (“transferir o processo de criptografia para o S3”, “server-side”) ou a **sua aplicação**, antes de enviar (“os dados não podem chegar abertos na AWS”)?
+
+<Comparacao titulo="Quem guarda a chave × quem criptografa">
+
+|                                | O S3 criptografa (server-side)       | A aplicação criptografa (client-side) |
+| ------------------------------ | ------------------------------------ | ------------------------------------- |
+| Chave guardada pelo S3         | **SSE-S3**                           | —                                     |
+| Chave gerenciada pelo AWS KMS  | **SSE-KMS** (ou DSSE-KMS)            | Client-side com chave do KMS          |
+| Chave fica com a empresa       | **SSE-C**                            | **Client-side** com chave própria     |
+
+</Comparacao>
+
+Como o **SSE-C** funciona: a aplicação manda a chave junto com cada upload e cada download (por HTTPS). O S3 usa a chave para criptografar ou descriptografar e **descarta a chave**; ele guarda só um valor para conferir se a chave do próximo pedido é a mesma. Por isso a chave continua sendo sua, e **se ela se perder, os dados se perdem**.
+
+<Analogia>
+SSE-S3 é deixar o cofre e a chave com o banco. SSE-KMS é o banco guardar a chave num chaveiro com registro de quem pegou (CloudTrail). SSE-C é você levar a chave de casa toda vez: o funcionário do banco abre o cofre na sua frente e devolve a chave. Client-side é você trancar a caixa em casa e só entregar ao banco a caixa já trancada.
+</Analogia>
+
+```mermaid-pt
+flowchart TD
+  Q1{Quem criptografa?}:::amarelo
+  Q1 -->|a aplicação, antes de enviar| CS([Client-side]):::lilas
+  Q1 -->|o S3| Q2{Onde fica a chave?}:::amarelo
+  Q2 -->|com a empresa, fora da AWS| SSEC([SSE-C]):::destaque
+  Q2 -->|na AWS| Q3{Precisa controlar e auditar o uso da chave?}:::amarelo
+  Q3 -->|sim| KMS([SSE-KMS]):::azul
+  Q3 -->|não| SSES3([SSE-S3, o padrão]):::menta
+```
+
+```mermaid-en
+flowchart TD
+  Q1{Who encrypts?}:::amarelo
+  Q1 -->|the app, before sending| CS([Client-side]):::lilas
+  Q1 -->|S3| Q2{Where is the key?}:::amarelo
+  Q2 -->|with the company, outside AWS| SSEC([SSE-C]):::destaque
+  Q2 -->|in AWS| Q3{Need to control and audit key use?}:::amarelo
+  Q3 -->|yes| KMS([SSE-KMS]):::azul
+  Q3 -->|no| SSES3([SSE-S3, the default]):::menta
+```
+
 ## Comparação
 
 <Comparacao titulo="SSE-S3 vs SSE-KMS">
@@ -93,6 +147,14 @@ Todo objeto no S3 é **criptografado em repouso**: desde janeiro de 2023 o padr�
 </Comparacao>
 
 ## Pegadinhas da prova
+
+<Atencao>
+“A chave precisa ficar num aplicativo/sistema local da empresa” + “o S3 faz a criptografia” → **SSE-C**. Por que as outras estão erradas:
+
+- **SSE-KMS**: a chave passa a ser gerenciada pelo AWS KMS, dentro da AWS. “Chave da empresa” não é sinônimo de KMS.
+- **SSE-S3**: a chave é do próprio S3; a empresa não tem a chave.
+- **Client-side**: a chave fica com a empresa, mas quem criptografa é a aplicação, e o enunciado quer passar a criptografia para o S3.
+</Atencao>
 
 <Atencao>
 “Auditar quem usou a chave” ou “controlar quem pode descriptografar” → **SSE-KMS**. SSE-S3 não dá esse controle.
