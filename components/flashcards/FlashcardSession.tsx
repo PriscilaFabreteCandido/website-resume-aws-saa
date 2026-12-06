@@ -700,40 +700,72 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   );
 
   // Celular: arrastar o card para o lado pula sem responder (esquerda = próximo, direita = anterior).
-  // O gesto é decidido pelo primeiro movimento: horizontal vira arrasto, vertical deixa a página rolar.
-  const touch = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  // O botão "Pular" continua existindo: são duas formas de passar.
+  // Os listeners são nativos e não passivos: quando o gesto é horizontal, o preventDefault impede o
+  // navegador de rolar a página ou usar o gesto de voltar, que antes "roubavam" o arrasto.
+  // O eixo é decidido com folga para o lado (o polegar faz um arco), e um movimento rápido também conta.
+  const touch = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null; dx: number } | null>(null);
   const suppressClick = useRef(false);
   const [dragX, setDragX] = useState(0);
   const skip = useCallback(() => {
     setIdx((i) => Math.min(total, i + 1));
     setFlipped(false);
   }, [total]);
-  function onTouchStart(e: React.TouchEvent) {
-    const p = e.touches[0];
-    touch.current = { x: p.clientX, y: p.clientY, axis: null };
-    suppressClick.current = false;
-  }
-  function onTouchMove(e: React.TouchEvent) {
-    const s = touch.current;
-    if (!s) return;
-    const p = e.touches[0];
-    const dx = p.clientX - s.x;
-    const dy = p.clientY - s.y;
-    if (!s.axis && Math.hypot(dx, dy) > 8) s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-    if (s.axis === "x") {
-      suppressClick.current = true;
-      setDragX(dx);
-    }
-  }
-  function onTouchEnd(e: React.TouchEvent) {
-    const s = touch.current;
-    touch.current = null;
-    setDragX(0);
-    if (!s || s.axis !== "x") return;
-    const dx = e.changedTouches[0].clientX - s.x;
-    if (dx < -50) skip();
-    else if (dx > 50 && idx > 0) move(-1);
-  }
+  const swipeRef = useRef({ skip, back: () => {} });
+  useEffect(() => {
+    swipeRef.current = { skip, back: () => move(-1) };
+  }, [skip, move]);
+  const cardKey = card?.key;
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const p = e.touches[0];
+      touch.current = { x: p.clientX, y: p.clientY, t: performance.now(), axis: null, dx: 0 };
+      suppressClick.current = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      const s = touch.current;
+      if (!s) return;
+      const p = e.touches[0];
+      const dx = p.clientX - s.x;
+      const dy = p.clientY - s.y;
+      if (!s.axis && Math.hypot(dx, dy) > 10) s.axis = Math.abs(dx) > Math.abs(dy) * 0.7 ? "x" : "y";
+      if (s.axis === "x") {
+        if (e.cancelable) e.preventDefault();
+        suppressClick.current = true;
+        s.dx = dx;
+        setDragX(dx);
+      }
+    };
+    const onEnd = (e: TouchEvent) => {
+      const s = touch.current;
+      touch.current = null;
+      setDragX(0);
+      if (!s || s.axis !== "x") return;
+      // O clique "fantasma" do fim do arrasto chega logo; depois disso o próximo toque vale.
+      setTimeout(() => (suppressClick.current = false), 400);
+      const dx = e.changedTouches[0]?.clientX - s.x || s.dx;
+      const fast = Math.abs(dx) > 30 && Math.abs(dx) / (performance.now() - s.t) > 0.4;
+      if (dx < -60 || (fast && dx < 0)) swipeRef.current.skip();
+      else if (dx > 60 || (fast && dx > 0)) swipeRef.current.back();
+    };
+    const onCancel = () => {
+      touch.current = null;
+      setDragX(0);
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onCancel);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onCancel);
+    };
+  }, [cardKey]);
   function onCardClick() {
     // Um arrasto não pode virar o card no fim do gesto.
     if (suppressClick.current) {
@@ -887,13 +919,6 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
         type="button"
         onClick={onCardClick}
         aria-label={flipped ? `${t.back}: ${card!.back}` : `${t.front}: ${card!.front}. ${t.flipHint}`}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={() => {
-          touch.current = null;
-          setDragX(0);
-        }}
         style={dragX ? { transform: `translateX(${dragX}px) rotate(${dragX / 30}deg)`, transition: "none" } : undefined}
         className="flip-scene block h-[clamp(260px,calc(100svh-300px),460px)] w-full cursor-pointer touch-pan-y rounded-[26px] text-left transition-transform duration-200 hover:-translate-y-1 md:h-[360px]"
       >
