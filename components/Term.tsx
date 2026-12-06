@@ -1,11 +1,11 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useDict } from "@/components/DictProvider";
 import { fmt } from "@/lib/i18n";
 import { findGlossary, glossaryText, splitGlossary } from "@/lib/glossary";
-import { backMarks, splitMarks } from "@/lib/marks";
+import { stripMarks } from "@/lib/marks";
 
 /**
  * Termo explicado: sublinhado pontilhado; passar o mouse (desktop) ou tocar (celular) abre um balão
@@ -109,19 +109,14 @@ export function Term({ term, children }: { term: string; children?: React.ReactN
 }
 
 /**
- * Texto simples (ex.: frente e verso de um flashcard) com os termos do glossário explicados
- * e o marca-texto: ==trecho== sempre; com `answer`, a resposta do começo do verso é marcada sozinha.
+ * Texto simples (ex.: frente e verso de um flashcard) com os termos do glossário explicados.
+ * Flashcards não têm marca-texto (pedido do usuário): um ==trecho== aparece como texto normal.
  */
-export function GlossaryText({ text, seen, answer }: { text: string; seen?: Set<string>; answer?: boolean }) {
-  const pieces = answer ? backMarks(text) : splitMarks(text);
+export function GlossaryText({ text, seen }: { text: string; seen?: Set<string> }) {
+  const parts = splitGlossary(stripMarks(text), seen);
   return (
     <>
-      {pieces.map((piece, j) => {
-        const parts = splitGlossary(piece.text, seen).map((p, i) =>
-          typeof p === "string" ? p : <Term key={i} term={p.text} />,
-        );
-        return piece.mark ? <mark key={j}>{parts}</mark> : <Fragment key={j}>{parts}</Fragment>;
-      })}
+      {parts.map((p, i) => (typeof p === "string" ? p : <Term key={i} term={p.text} />))}
     </>
   );
 }

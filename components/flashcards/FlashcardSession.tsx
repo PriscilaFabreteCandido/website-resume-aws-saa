@@ -940,7 +940,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
           </span>
           <span className="flip-face flip-back flex flex-col gap-4 overflow-y-auto rounded-[26px] border-2 border-cta bg-surface px-6 py-6 md:px-8 md:py-7">
             <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#c2405a] dark:text-cta">{t.back}</span>
-            <span className="font-display text-[clamp(19px,2.6vw,23px)] font-bold leading-snug"><span><GlossaryText text={card!.back} seen={backSeen} answer /></span></span>
+            <span className="font-display text-[clamp(19px,2.6vw,23px)] font-bold leading-snug"><span><GlossaryText text={card!.back} seen={backSeen} /></span></span>
             {card!.code && (
               // Quebra as linhas longas em vez de rolar para o lado (no celular, arrastar pula o card).
               <span className="block whitespace-pre-wrap break-words rounded-2xl bg-code-bg px-4 py-3.5 font-mono text-[12.5px] leading-relaxed text-code-ink md:text-[13px]">

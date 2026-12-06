@@ -92,10 +92,9 @@ vem do campo `domain` de cada conceito).
 
 ### Marca-texto
 
-- `==trecho==` (sintaxe do Obsidian) vira marca-texto na página (`lib/rehype-marks.ts`) e nos flashcards (`lib/marks.ts`).
+- `==trecho==` (sintaxe do Obsidian) vira marca-texto nas **páginas** (`lib/rehype-marks.ts`).
   Use pouco: o número ou a regra que mais cai na prova, nunca parágrafos inteiros.
-- No verso do flashcard a resposta é marcada sozinha: o trecho antes dos dois-pontos (“gp3: …”) ou o “Sim”/“Não” do
-  começo. Por isso, comece o `back` com a resposta seguida de dois-pontos. Com `==...==` no `back`, vale só o manual.
+- **Flashcards não têm marca-texto** (o usuário testou e não gostou, 06/12/2026). Não use `==` nos cards.
 
 ### Diagramas (Mermaid)
 
