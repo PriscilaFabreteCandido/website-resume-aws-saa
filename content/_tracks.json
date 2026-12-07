@@ -44,13 +44,14 @@
       { "slug": "vpc", "order": 2, "tone": "lilac", "name": { "pt": "VPC", "en": "VPC" } },
       { "slug": "ec2", "order": 3, "tone": "yellow", "name": { "pt": "EC2", "en": "EC2" } },
       { "slug": "ebs", "order": 4, "tone": "mint", "name": { "pt": "EBS", "en": "EBS" } },
-      { "slug": "s3", "order": 5, "tone": "coral", "name": { "pt": "S3", "en": "S3" } },
-      { "slug": "lambda", "order": 6, "tone": "yellow", "name": { "pt": "Lambda", "en": "Lambda" } },
-      { "slug": "sns", "order": 7, "tone": "lilac", "name": { "pt": "SNS", "en": "SNS" } },
-      { "slug": "service-quotas", "order": 8, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
-      { "slug": "datasync", "order": 9, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
-      { "slug": "athena", "order": 10, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
-      { "slug": "glue", "order": 11, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } }
+      { "slug": "efs", "order": 5, "tone": "sky", "name": { "pt": "EFS", "en": "EFS" } },
+      { "slug": "s3", "order": 6, "tone": "coral", "name": { "pt": "S3", "en": "S3" } },
+      { "slug": "lambda", "order": 7, "tone": "yellow", "name": { "pt": "Lambda", "en": "Lambda" } },
+      { "slug": "sns", "order": 8, "tone": "lilac", "name": { "pt": "SNS", "en": "SNS" } },
+      { "slug": "service-quotas", "order": 9, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
+      { "slug": "datasync", "order": 10, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
+      { "slug": "athena", "order": 11, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
+      { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } }
     ],
     "domains": [
       {

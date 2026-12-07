@@ -78,7 +78,9 @@ vem do campo `domain` de cada conceito).
    `## Comparação` (`<Comparacao titulo="...">` + tabela Markdown), `## Diagrama`, `## Pegadinhas da prova`
    (`<Atencao>` e `<Dica>`), `## Resumo em 1 linha` (`<Resumo>`).
 4. Deixe linha em branco entre a tag do componente e listas/tabelas dentro dela.
-5. **Sempre crie também o `<slug>.en.mdx`** (o site em inglês precisa mudar os textos): mesmo frontmatter, mesmos `id`
+5. **Por enquanto, conteúdo novo só em PT** (pedido do usuário em 07/12/2026, para economizar tokens): crie só o
+   `<slug>.pt.mdx` e não traduza; o site mostra a versão PT com aviso no `/en`. A tradução será feita depois, em lote,
+   quando o usuário pedir. Nessa hora, o `<slug>.en.mdx` segue as regras abaixo: mesmo frontmatter, mesmos `id`
    de flashcards, `topic` e `relatedServices` iguais; títulos, textos, tags, cards e diagrama em inglês. Seções em inglês:
    Definition, Explanation, When to use / When NOT to use, Comparison, Diagram, Exam traps, One-line summary.
    No `.en.mdx` o diagrama vai num bloco ` ```mermaid ` só.

@@ -7,6 +7,7 @@ import { PartitionFalha, PlacementGroups } from "@/components/mdx/PlacementGroup
 import { ResponsiveTable } from "@/components/mdx/ResponsiveTable";
 import { S3Chaves } from "@/components/mdx/S3Chaves";
 import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
+import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
 import { StatefulStateless } from "@/components/mdx/StatefulStateless";
 import { VpcArquitetura } from "@/components/mdx/VpcArquitetura";
 import { SgFlow } from "@/components/mdx/SgFlow";
@@ -55,6 +56,8 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     VpcArquitetura: () => <VpcArquitetura lang={lang} />,
     S3Chaves: () => <S3Chaves lang={lang} />,
     S3Lifecycle: () => <S3Lifecycle lang={lang} />,
+    EfsMultiAz: () => <EfsMultiAz lang={lang} />,
+    EfsClasses: () => <EfsClasses lang={lang} />,
 
     // Termos do glossário (marcados pelo lib/rehype-glossary): balão com o que é a sigla.
     abbr: ({ children, ...props }: { children?: ReactNode; "data-term"?: string }) =>

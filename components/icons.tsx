@@ -201,6 +201,13 @@ export function TopicIcon({ slug, size = 28 }: { slug: string; size?: number }) 
           <path d="M16.5 8.5h.01" />
         </svg>
       );
+    case "efs":
+      return (
+        <svg {...common} fill="none">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#FFFFFF" />
+          <path d="M8 13h8M8 16h5" />
+        </svg>
+      );
     case "lambda":
       return (
         <svg {...common} fill="none">
