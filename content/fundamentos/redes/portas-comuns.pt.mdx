@@ -6,7 +6,24 @@ order: 2
 tags: [redes, portas, security-group, fundamentos]
 relatedServices: [security-groups, network-acl, sg-vs-nacl]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-07
+flashcards:
+  - id: redes-regra-entrada-site
+    front: "Usuários acessam um site HTTPS na EC2. A regra que libera isso é de entrada ou de saída? Com qual porta e origem?"
+    back: "Entrada: TCP 443, origem 0.0.0.0/0 (ou o security group do ALB, se ele estiver na frente)."
+    why: "Regra de entrada = alguém de fora abre a conexão com a EC2."
+  - id: redes-regra-saida-api
+    front: "A aplicação na EC2 precisa chamar uma API externa por HTTPS. Precisa de regra de entrada ou de saída?"
+    back: "Saída: TCP 443 para o destino. A resposta da API volta sozinha, sem regra de entrada, porque o security group é stateful."
+    why: "Regra de saída = a própria EC2 abre a conexão para fora."
+  - id: redes-regra-banco
+    front: "A aplicação na EC2 conecta num RDS MySQL. Em qual security group fica a regra, e ela é de entrada ou de saída?"
+    back: "No security group do banco: regra de entrada na 3306, com origem no security group da aplicação."
+    why: "Quem recebe a conexão é o banco. A saída da aplicação já vem liberada por padrão."
+  - id: redes-porta-efemera
+    front: "Um cliente acessa a EC2 pela porta 443. Para qual porta volta a resposta?"
+    back: "Para uma porta efêmera do cliente (1024–65535)."
+    why: "Por isso a NACL, que é stateless, precisa de regra de saída para 1024–65535. O security group não precisa."
 ---
 
 ## Definição

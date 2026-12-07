@@ -6,14 +6,6 @@ tags: [redes, fundamentos, comunicacao]
 relatedServices: [api-gateway, tcp-vs-udp, sg-vs-nacl]
 status: estudando
 updatedAt: 2026-11-28
-flashcards:
-  - id: duplex-polling
-    front: "Um placar ao vivo usa HTTP e o navegador pergunta a cada 2 segundos “tem gol?”. Qual o problema e a alternativa?"
-    back: "Isso é polling: muitas requisições à toa, custo e atraso. A alternativa é WebSocket, em que o servidor avisa o gol assim que acontece."
-  - id: duplex-websocket
-    front: "O servidor precisa enviar dados ao cliente em tempo real, sem o cliente pedir. API REST com polling ou WebSocket?"
-    back: "WebSocket: WebSocket API do API Gateway ou subscriptions do AppSync."
-    why: "REST segue o padrão requisição → resposta: o servidor nunca fala primeiro."
 ---
 
 ## Definição

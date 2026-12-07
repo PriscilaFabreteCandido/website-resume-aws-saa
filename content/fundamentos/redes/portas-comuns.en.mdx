@@ -6,7 +6,24 @@ order: 2
 tags: [networking, ports, security-group, fundamentals]
 relatedServices: [security-groups, network-acl, sg-vs-nacl]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-07
+flashcards:
+  - id: redes-regra-entrada-site
+    front: "Users reach an HTTPS website on EC2. Is the rule that allows it inbound or outbound? Which port and source?"
+    back: "Inbound: TCP 443, source 0.0.0.0/0 (or the ALB's security group, if there is one in front)."
+    why: "Inbound rule = someone outside opens the connection to the EC2 instance."
+  - id: redes-regra-saida-api
+    front: "The application on EC2 must call an external API over HTTPS. Does it need an inbound or an outbound rule?"
+    back: "Outbound: TCP 443 to the destination. The API's response comes back on its own, with no inbound rule, because the security group is stateful."
+    why: "Outbound rule = the EC2 instance itself opens the connection to the outside."
+  - id: redes-regra-banco
+    front: "The application on EC2 connects to an RDS MySQL database. Which security group holds the rule, and is it inbound or outbound?"
+    back: "The database's security group: an inbound rule on 3306, with the application's security group as the source."
+    why: "The database is the one receiving the connection. The application's outbound is already open by default."
+  - id: redes-porta-efemera
+    front: "A client reaches the EC2 instance on port 443. Which port does the response go back to?"
+    back: "To an ephemeral port on the client (1024–65535)."
+    why: "That's why the stateless NACL needs an outbound rule for 1024–65535. The security group doesn't."
 ---
 
 ## Definition
