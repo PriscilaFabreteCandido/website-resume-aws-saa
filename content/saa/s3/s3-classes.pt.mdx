@@ -5,7 +5,7 @@ order: 4
 tags: [s3, glacier, lifecycle, custo]
 relatedServices: [s3-versionamento-replicacao, s3-seguranca, pilares]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-12-06
 references:
   - title: "Classes de armazenamento do S3"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html"
@@ -88,21 +88,7 @@ A escolha depende de duas perguntas: **com que frequência** você acessa o dado
 
 ## Diagrama
 
-```mermaid-pt
-flowchart LR
-  S([Standard]):::azul -->|30 dias| IA[Standard-IA]:::lilas
-  IA -->|90 dias| GF[Glacier Flexible]:::amarelo
-  GF -->|365 dias| DA[Deep Archive]:::cinza
-  DA -->|7 anos| X([Expira e apaga]):::coral
-```
-
-```mermaid-en
-flowchart LR
-  S([Standard]):::azul -->|30 days| IA[Standard-IA]:::lilas
-  IA -->|90 days| GF[Glacier Flexible]:::amarelo
-  GF -->|365 days| DA[Deep Archive]:::cinza
-  DA -->|7 years| X([Expires and deletes]):::coral
-```
+<S3Lifecycle />
 
 Um exemplo de regra de ciclo de vida: o objeto vai ficando mais barato conforme envelhece e é apagado no fim.
 

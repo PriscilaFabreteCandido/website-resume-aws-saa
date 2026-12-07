@@ -6,7 +6,7 @@ order: 5
 tags: [vpc, redes, firewall]
 relatedServices: [vpc-fundamentos, vpc-conectividade, role-vs-policy]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-06
 references:
   - title: "Security groups"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
@@ -63,6 +63,8 @@ Um cliente acessa um site HTTPS na sua EC2. A requisição entra na porta **443*
 
 - **Security group (stateful)**: basta liberar a entrada na 443. A resposta sai sozinha, porque o SG sabe que ela pertence a uma conexão que ele já aceitou. O mesmo vale ao contrário: se a instância inicia a conexão, a resposta entra sem regra de entrada.
 - **NACL (stateless)**: liberar a entrada na 443 não basta. Ela olha a resposta como um pacote qualquer, então precisa de uma regra de **saída** para as portas 1024–65535. Sem isso, a requisição chega e a resposta morre no caminho.
+
+<StatefulStateless />
 
 <Comparacao titulo="Stateful vs stateless">
 

@@ -6,7 +6,7 @@ order: 1
 tags: [vpc, redes, subnet, nat]
 relatedServices: [sg-vs-nacl, vpc-conectividade, s3-seguranca]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-12-06
 references:
   - title: "O que é a Amazon VPC?"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
@@ -127,41 +127,7 @@ A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as 
 
 ## Diagrama
 
-```mermaid-pt
-flowchart LR
-  I((Internet)):::cinza <--> IGW[Internet Gateway]:::azul
-  subgraph VPC["VPC 10.0.0.0/16"]
-    subgraph PUB["Subnet pública"]
-      ALB[ALB]:::lilas
-      NAT[NAT Gateway]:::amarelo
-    end
-    subgraph PRIV["Subnet privada"]
-      APP([EC2 da aplicação]):::menta
-    end
-  end
-  IGW <--> ALB
-  ALB --> APP
-  APP -->|0.0.0.0/0| NAT
-  NAT --> IGW
-```
-
-```mermaid-en
-flowchart LR
-  I((Internet)):::cinza <--> IGW[Internet Gateway]:::azul
-  subgraph VPC["VPC 10.0.0.0/16"]
-    subgraph PUB["Public subnet"]
-      ALB[ALB]:::lilas
-      NAT[NAT Gateway]:::amarelo
-    end
-    subgraph PRIV["Private subnet"]
-      APP([App EC2]):::menta
-    end
-  end
-  IGW <--> ALB
-  ALB --> APP
-  APP -->|0.0.0.0/0| NAT
-  NAT --> IGW
-```
+<VpcArquitetura />
 
 A aplicação recebe tráfego só pelo ALB e sai para a internet pelo NAT Gateway.
 

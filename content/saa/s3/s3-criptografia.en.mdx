@@ -90,6 +90,8 @@ Almost every S3 encryption question is solved with two questions. Read the promp
 
 </Comparacao>
 
+<S3Chaves />
+
 How **SSE-C** works: the application sends the key with every upload and every download (over HTTPS). S3 uses the key to encrypt or decrypt and **discards it**; it keeps only a value to check that the next request's key is the same. So the key remains yours, and **if it's lost, the data is lost**.
 
 <Analogia>

@@ -90,6 +90,8 @@ Quase toda questão de criptografia do S3 se resolve com duas perguntas. Leia o 
 
 </Comparacao>
 
+<S3Chaves />
+
 Como o **SSE-C** funciona: a aplicação manda a chave junto com cada upload e cada download (por HTTPS). O S3 usa a chave para criptografar ou descriptografar e **descarta a chave**; ele guarda só um valor para conferir se a chave do próximo pedido é a mesma. Por isso a chave continua sendo sua, e **se ela se perder, os dados se perdem**.
 
 <Analogia>

@@ -6,7 +6,7 @@ order: 5
 tags: [vpc, networking, firewall]
 relatedServices: [vpc-fundamentos, vpc-conectividade, role-vs-policy]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-06
 references:
   - title: "Security groups"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
@@ -63,6 +63,8 @@ A client opens an HTTPS site on your EC2 instance. The request comes in on port 
 
 - **Security group (stateful)**: allowing inbound 443 is enough. The response goes out on its own, because the SG knows it belongs to a connection it already accepted. The same works the other way: if the instance starts the connection, the response comes in without an inbound rule.
 - **NACL (stateless)**: allowing inbound 443 isn't enough. It sees the response as just another packet, so it needs an **outbound** rule for ports 1024–65535. Without it, the request arrives and the response dies on the way back.
+
+<StatefulStateless />
 
 <Comparacao titulo="Stateful vs stateless">
 

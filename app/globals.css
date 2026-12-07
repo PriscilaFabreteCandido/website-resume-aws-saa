@@ -531,6 +531,200 @@
   }
 }
 
+/* Stateful vs stateless (components/mdx/StatefulStateless.tsx), ciclo de 6s:
+   a requisição vai; a resposta volta (SG) ou bate na NACL e fica vermelha. */
+.sn-req {
+  animation: sn-req 6s ease-in-out infinite;
+}
+.sn-res-ok {
+  animation: sn-res-ok 6s ease-in-out infinite;
+}
+.sn-res-block {
+  animation: sn-res-block 6s ease-in-out infinite;
+}
+.sn-ok-text,
+.sn-block-text {
+  animation: sn-result 6s ease-in-out infinite;
+}
+@keyframes sn-req {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  38% {
+    transform: translateX(204px);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: translateX(204px);
+    opacity: 0;
+  }
+}
+@keyframes sn-res-ok {
+  0%,
+  46% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  84% {
+    transform: translateX(-204px);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(-204px);
+    opacity: 0;
+  }
+}
+@keyframes sn-res-block {
+  0%,
+  46% {
+    transform: translateX(0);
+    opacity: 0;
+    fill: var(--ok);
+  }
+  50% {
+    opacity: 1;
+    fill: var(--ok);
+  }
+  66% {
+    transform: translateX(-87px);
+    fill: var(--ok);
+  }
+  70%,
+  92% {
+    transform: translateX(-87px);
+    opacity: 1;
+    fill: var(--bad);
+  }
+  97%,
+  100% {
+    transform: translateX(-87px);
+    opacity: 0;
+    fill: var(--bad);
+  }
+}
+@keyframes sn-result {
+  0%,
+  68% {
+    opacity: 0;
+  }
+  74%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Ciclo de vida do S3 (components/mdx/S3Lifecycle.tsx), ciclo de 10s: cada linha acende por 2s
+   (o atraso de cada uma vem do style), e o arquivo desce uma linha a cada 2s. */
+.lc-row {
+  animation: lc-active 10s ease-in-out infinite backwards;
+}
+.lc-row-end {
+  animation-name: lc-active-end;
+}
+.lc-file {
+  animation: lc-file 10s ease-in-out infinite;
+}
+@keyframes lc-active {
+  0% {
+    fill: var(--sunken);
+    stroke: var(--line);
+  }
+  3%,
+  18% {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+  21%,
+  100% {
+    fill: var(--sunken);
+    stroke: var(--line);
+  }
+}
+@keyframes lc-active-end {
+  0% {
+    fill: var(--sunken);
+    stroke: var(--line);
+  }
+  3%,
+  18% {
+    fill: var(--bad-soft);
+    stroke: var(--bad);
+  }
+  21%,
+  100% {
+    fill: var(--sunken);
+    stroke: var(--line);
+  }
+}
+@keyframes lc-file {
+  0%,
+  15% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  20%,
+  35% {
+    transform: translateY(58px);
+  }
+  40%,
+  55% {
+    transform: translateY(116px);
+  }
+  60%,
+  75% {
+    transform: translateY(174px);
+  }
+  80%,
+  88% {
+    transform: translateY(232px);
+    opacity: 1;
+  }
+  95% {
+    transform: translateY(232px);
+    opacity: 0;
+  }
+  96% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-req,
+  .sn-res-ok,
+  .sn-res-block,
+  .sn-ok-text,
+  .sn-block-text,
+  .lc-row,
+  .lc-file {
+    animation: none;
+  }
+  /* Sem animação: os resultados ficam visíveis e a resposta barrada para na NACL. */
+  .sn-res-block {
+    transform: translateX(-87px);
+    fill: var(--bad);
+  }
+  .anim-motion {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Sem animação: mostra o estado final (A falhou, a ENI já está na B). */
   .eni-move,

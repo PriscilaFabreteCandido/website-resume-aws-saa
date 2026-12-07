@@ -5,6 +5,10 @@ import { Mermaid } from "@/components/mdx/Mermaid";
 import { EniDuasRedes, EniFailover } from "@/components/mdx/EniDiagrams";
 import { PartitionFalha, PlacementGroups } from "@/components/mdx/PlacementGroups";
 import { ResponsiveTable } from "@/components/mdx/ResponsiveTable";
+import { S3Chaves } from "@/components/mdx/S3Chaves";
+import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
+import { StatefulStateless } from "@/components/mdx/StatefulStateless";
+import { VpcArquitetura } from "@/components/mdx/VpcArquitetura";
 import { SgFlow } from "@/components/mdx/SgFlow";
 import { Term } from "@/components/Term";
 import type { Dictionary } from "@/lib/i18n";
@@ -45,6 +49,12 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     // ENI: animação do failover e desenho com duas ENIs.
     EniFailover: () => <EniFailover lang={lang} />,
     EniDuasRedes: () => <EniDuasRedes lang={lang} />,
+
+    // Desenhos e animações de VPC e S3.
+    StatefulStateless: () => <StatefulStateless lang={lang} />,
+    VpcArquitetura: () => <VpcArquitetura lang={lang} />,
+    S3Chaves: () => <S3Chaves lang={lang} />,
+    S3Lifecycle: () => <S3Lifecycle lang={lang} />,
 
     // Termos do glossário (marcados pelo lib/rehype-glossary): balão com o que é a sigla.
     abbr: ({ children, ...props }: { children?: ReactNode; "data-term"?: string }) =>

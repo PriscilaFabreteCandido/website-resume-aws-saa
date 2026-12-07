@@ -101,7 +101,8 @@ vem do campo `domain` de cada conceito).
 - O usuário prefere desenhos em SVG feitos sob medida e **animações** que explicam o conceito, em vez de Mermaid
   quando o assunto é físico/visual (racks, instâncias, uma ENI mudando de instância).
 - Ficam em `components/mdx/` e entram no MDX sem atributos: `<FluxoSG />`, `<PlacementGroups />`, `<PartitionFalha />`,
-  `<EniFailover />` (animado), `<EniDuasRedes />`. Registre em `components/mdx/index.tsx`.
+  `<EniFailover />` (animado), `<EniDuasRedes />`, `<StatefulStateless />` (animado), `<VpcArquitetura />`
+  (animado), `<S3Chaves />`, `<S3Lifecycle />` (animado). Registre em `components/mdx/index.tsx`.
 - Regras: cores só com variáveis do tema (`var(--lilac)` etc.), textos PT/EN no próprio componente, animação só em CSS
   (globals.css) com `prefers-reduced-motion` mostrando o estado final, e texto legível a 375px (viewBox estreito, ~400).
 
