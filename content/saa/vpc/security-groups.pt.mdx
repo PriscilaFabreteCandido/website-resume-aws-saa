@@ -6,7 +6,7 @@ order: 2
 tags: [vpc, security-group, firewall, ec2]
 relatedServices: [sg-vs-nacl, vpc-fundamentos, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-07
 references:
   - title: "Security groups"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
@@ -46,7 +46,24 @@ flashcards:
     back: "Só se as VPCs estiverem conectadas: na mesma VPC, por VPC peering ou (na entrada) por Transit Gateway."
   - id: sg-camadas
     front: "Como montar os security groups de uma aplicação em 3 camadas (ALB, aplicação, banco)?"
-    back: "ALB: entrada 443 de 0.0.0.0/0. Aplicação: entrada só do SG do ALB. Banco: entrada só do SG da aplicação, na porta do banco."
+    back: "ALB: entrada 443 de 0.0.0.0/0. EC2: entrada 80 tendo como origem o SG do ALB. Banco: entrada na porta do banco (PostgreSQL 5432, MySQL 3306) tendo como origem o SG das EC2."
+    why: "Cada regra fica no SG de quem recebe a conexão, e a origem é quem chama: internet → ALB → EC2 → banco."
+  - id: sg-alb-https-80
+    front: "O ALB faz a terminação HTTPS. O SG do ALB precisa de entrada na 443, na 80 ou nas duas?"
+    back: "Só na 443, de qualquer lugar (0.0.0.0/0). A 80 no ALB é a alternativa errada."
+    why: "O cliente fala HTTPS com o ALB. A 80 no ALB só entraria se a questão pedisse redirecionar HTTP para HTTPS."
+  - id: sg-alb-para-ec2-80
+    front: "Depois da terminação HTTPS no ALB, em qual porta ele fala com as EC2? Que regra isso pede?"
+    back: "Na 80 (HTTP). No SG das EC2: entrada na 80 tendo como origem o SG do ALB."
+    why: "Terminação HTTPS = o ALB descriptografa. Dali para dentro o tráfego segue em HTTP. Origem é o SG do ALB, não 0.0.0.0/0."
+  - id: sg-rds-postgres-origem
+    front: "EC2 de um Auto Scaling acessam um RDS PostgreSQL. Qual regra libera isso?"
+    back: "No SG do RDS: entrada na 5432 tendo como origem o SG das EC2."
+    why: "5432 é a porta do PostgreSQL (80 seria a porta errada). Usar o SG como origem cobre as instâncias novas que o Auto Scaling cria."
+  - id: sg-regra-lado-errado
+    front: "Por que “SG das EC2 com entrada do SG do RDS na 5432” está errado?"
+    back: "Porque quem abre a conexão é a EC2: a regra de entrada fica no SG do RDS (destino), com origem nas EC2."
+    why: "A resposta do banco volta sozinha (SG é stateful). O banco nunca inicia conexão com a EC2, então essa regra não serve para nada."
   - id: sg-self
     front: "Os nós de um cluster precisam conversar entre si em qualquer porta. Que regra criar?"
     back: "Uma regra de entrada cuja origem é o próprio security group (autorreferência)."

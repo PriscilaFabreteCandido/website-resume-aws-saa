@@ -6,7 +6,7 @@ order: 2
 tags: [vpc, security-group, firewall, ec2]
 relatedServices: [sg-vs-nacl, vpc-fundamentos, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-07
 references:
   - title: "Security groups"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
@@ -46,7 +46,24 @@ flashcards:
     back: "Only if the VPCs are connected: in the same VPC, through VPC peering or (inbound) through a Transit Gateway."
   - id: sg-camadas
     front: "How do you set up the security groups of a 3-tier application (ALB, app, database)?"
-    back: "ALB: inbound 443 from 0.0.0.0/0. App: inbound only from the ALB's SG. Database: inbound only from the app's SG, on the database port."
+    back: "ALB: inbound 443 from 0.0.0.0/0. EC2: inbound 80 with the ALB's SG as source. Database: inbound on the database port (PostgreSQL 5432, MySQL 3306) with the EC2 SG as source."
+    why: "Each rule lives on the SG of whoever receives the connection, and the source is the caller: internet → ALB → EC2 → database."
+  - id: sg-alb-https-80
+    front: "The ALB does HTTPS termination. Does the ALB's SG need inbound 443, 80 or both?"
+    back: "Only 443, from anywhere (0.0.0.0/0). Port 80 on the ALB is the wrong option."
+    why: "The client speaks HTTPS to the ALB. Port 80 on the ALB only matters if the question asks to redirect HTTP to HTTPS."
+  - id: sg-alb-para-ec2-80
+    front: "After HTTPS termination at the ALB, which port does it use to reach the EC2 instances? What rule does that need?"
+    back: "Port 80 (HTTP). On the EC2 SG: inbound 80 with the ALB's SG as source."
+    why: "HTTPS termination = the ALB decrypts. From there on, traffic is HTTP. The source is the ALB's SG, not 0.0.0.0/0."
+  - id: sg-rds-postgres-origem
+    front: "EC2 instances in an Auto Scaling group access an RDS PostgreSQL database. Which rule allows it?"
+    back: "On the RDS SG: inbound 5432 with the EC2 SG as source."
+    why: "5432 is the PostgreSQL port (80 would be wrong). Using the SG as source covers new instances that Auto Scaling launches."
+  - id: sg-regra-lado-errado
+    front: "Why is “EC2 SG with inbound from the RDS SG on 5432” wrong?"
+    back: "Because the EC2 opens the connection: the inbound rule goes on the RDS SG (destination), with the EC2 as source."
+    why: "The database's response comes back on its own (SGs are stateful). The database never starts a connection to the EC2, so that rule does nothing."
   - id: sg-self
     front: "Cluster nodes need to talk to each other on any port. What rule do you create?"
     back: "An inbound rule whose source is the security group itself (self-reference)."
