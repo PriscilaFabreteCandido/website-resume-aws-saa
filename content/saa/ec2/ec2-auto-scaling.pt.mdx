@@ -6,10 +6,14 @@ order: 7
 tags: [ec2, auto-scaling, escalabilidade, alta-disponibilidade]
 relatedServices: [elb-load-balancers, ec2-compra, ec2-tipos-instancia]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-14
 references:
   - title: "O que é o EC2 Auto Scaling?"
     url: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+  - title: "Políticas de encerramento (termination policies)"
+    url: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-termination-policies.html"
+  - title: "Proteção contra scale-in"
+    url: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-instance-protection.html"
 flashcards:
   - id: asg-o-que-e
     front: "O que um Auto Scaling group faz?"
@@ -53,7 +57,24 @@ flashcards:
     why: "Vale para o simple scaling; target tracking e step usam o tempo de aquecimento da instância."
   - id: asg-terminacao
     front: "Na hora de reduzir o grupo, qual instância a política de término padrão remove?"
-    back: "Primeiro equilibra as AZs (tira da AZ com mais instâncias); dentro dela, prefere a que usa o launch template ou configuração mais antigo."
+    back: "Na ordem: 1) a AZ com mais instâncias; 2) dentro dela, a de configuração mais velha (launch configuration antes de launch template; depois a versão mais antiga); 3) desempate: a mais perto da próxima hora de cobrança; 4) sorteio."
+    why: "Macete: AZ cheia → configuração velha → hora de cobrança → sorteio. Cada critério só vale se o anterior empatar."
+  - id: asg-terminacao-config-template
+    front: "Na mesma AZ, uma instância usa o launch template mais antigo e outra usa uma launch configuration. Qual sai primeiro na política padrão?"
+    back: "A que usa launch configuration. Ela é considerada mais desatualizada que qualquer launch template."
+    why: "Ordem do “mais velho”: launch configuration → outro launch template que não é o atual → versão mais antiga do template atual."
+  - id: asg-terminacao-cobranca
+    front: "Uma instância está mais perto da próxima hora de cobrança, mas outra tem a configuração mais antiga. Qual a política padrão encerra?"
+    back: "A de configuração mais antiga. A hora de cobrança só desempata quando as configurações empatam."
+    why: "Hoje quase tudo é cobrado por segundo, por isso esse critério vem depois."
+  - id: asg-scale-in-protection
+    front: "Uma instância do grupo guarda um processamento longo e não pode ser removida quando o grupo diminuir. O que usar?"
+    back: "Proteção contra scale-in (instance scale-in protection) nessa instância."
+    why: "Ela só protege da redução do grupo. Se a instância ficar com health check ruim, ainda é substituída; e você ainda pode encerrá-la na mão."
+  - id: asg-politicas-encerramento
+    front: "Você quer que, ao reduzir o grupo, saiam sempre as instâncias mais antigas, para migrar aos poucos para um tipo novo. Qual política de encerramento?"
+    back: "OldestInstance."
+    why: "Outras prontas: NewestInstance (tira a mais nova, bom para testar uma configuração), OldestLaunchTemplate, OldestLaunchConfiguration, ClosestToNextInstanceHour, AllocationStrategy."
   - id: asg-lifecycle-hook
     front: "Antes de uma instância ser encerrada pelo Auto Scaling, você precisa copiar os logs dela. Como?"
     back: "Com um lifecycle hook no término: a instância fica em espera enquanto o script roda."
@@ -64,6 +85,67 @@ flashcards:
   - id: asg-instance-refresh
     front: "Como trocar todas as instâncias do grupo por uma AMI nova, aos poucos e sem derrubar a aplicação?"
     back: "Instance refresh, com uma versão nova do launch template."
+quiz:
+  - id: asgq-ranking
+    question: "O grupo usa a versão 5 do launch template “api”. Na AZ mais cheia há: P, na versão 2 do “api”; Q, lançada pelo template “api-antigo”; R, na versão 5 e mais perto da próxima hora de cobrança; S, na versão 5. Qual a política padrão encerra?"
+    answer: B
+    options:
+      - text: "P"
+        why: "Versão antiga do template atual sai só depois das que usam outro template."
+      - text: "Q"
+        why: "Usa um template que não é o atual do grupo: é a mais desatualizada dessa AZ."
+      - text: "R"
+        why: "Hora de cobrança só desempata, e aqui não houve empate na configuração."
+      - text: "S"
+        why: "Está na versão atual: é das últimas candidatas."
+  - id: asgq-protecao
+    question: "Um grupo processa vídeos longos. Quando o grupo diminui, uma instância no meio de um processamento não pode ser removida. O que fazer?"
+    answer: C
+    options:
+      - text: "Aumentar o cooldown."
+        why: "Só atrasa a próxima ação de scaling; a instância ainda pode ser escolhida."
+      - text: "Mudar a política de encerramento para NewestInstance."
+        why: "Muda qual instância sai, mas não garante que a que está processando fique."
+      - text: "Ativar a proteção contra scale-in na instância enquanto ela processa."
+        why: "Instância protegida não é escolhida quando o grupo diminui."
+      - text: "Desligar o health check do ELB."
+        why: "Não tem relação com a redução do grupo e deixaria instâncias com problema no ar."
+  - id: asgq-azs
+    question: "Um grupo tem 3 instâncias na AZ a, 3 na AZ b e 5 na AZ c. A capacidade desejada cai em 1. De onde sai a instância?"
+    answer: D
+    options:
+      - text: "Da AZ a, a primeira da lista."
+        why: "A ordem das AZs não importa; o que importa é o equilíbrio."
+      - text: "De qualquer AZ, ao acaso."
+        why: "O sorteio é o último critério, só depois de todos os outros empatarem."
+      - text: "Da instância mais antiga do grupo, em qualquer AZ."
+        why: "Esse é o comportamento da política OldestInstance, não da padrão. E a padrão começa pela AZ."
+      - text: "Da AZ c, que tem mais instâncias."
+        why: "Equilibrar as AZs vem antes de tudo na política padrão."
+  - id: asgq-app-travada
+    question: "A aplicação de uma instância parou de responder, mas a EC2 continua rodando, e o Auto Scaling não a substitui. O que ajustar?"
+    answer: B
+    options:
+      - text: "Aumentar o health check grace period."
+        why: "Isso só dá mais tempo para instâncias novas subirem; não detecta a aplicação travada."
+      - text: "Ligar o health check do ELB no Auto Scaling group."
+        why: "O health check padrão é o da EC2, que só vê se a máquina está de pé. O do ELB testa a aplicação."
+      - text: "Ativar a proteção contra scale-in."
+        why: "Protege a instância da redução do grupo; não faz substituir nada."
+      - text: "Trocar para step scaling."
+        why: "Política de scaling muda a quantidade, não a detecção de instâncias com problema."
+  - id: asgq-sqs
+    question: "Workers num Auto Scaling group consomem uma fila SQS, que às vezes acumula milhares de mensagens. Como escalar do jeito recomendado?"
+    answer: A
+    options:
+      - text: "Target tracking numa métrica de mensagens por instância (backlog per instance)."
+        why: "Mantém cada instância com uma quantidade aceitável de mensagens, crescendo junto com a fila."
+      - text: "Target tracking na CPU média em 50%."
+        why: "A CPU pode estar baixa mesmo com a fila enorme; não reflete o atraso."
+      - text: "Scheduled scaling no horário comercial."
+        why: "A fila acumula sem horário fixo; agenda não acompanha a carga real."
+      - text: "Simple scaling no número total de mensagens da fila."
+        why: "Funciona mal: o total não diz quanto cada instância consegue processar, e o simple espera o cooldown."
 ---
 
 ## Definição
@@ -80,7 +162,7 @@ O **Auto Scaling group** mantém a quantidade certa de instâncias EC2 vivas, em
 - O health check padrão é o da **EC2**. Para trocar instâncias com a **aplicação travada**, ligue o **health check do ELB**.
 - **Memória** não é métrica padrão: precisa do **CloudWatch agent**.
 - O **cooldown** padrão é **300 s** (simple scaling).
-- Na redução, primeiro **equilibra as AZs**.
+- Na redução (política padrão): **AZ com mais instâncias** → **configuração mais velha** → **hora de cobrança** → **sorteio**.
 - O Auto Scaling não tem custo: você paga só as instâncias.
 
 ## Explicação
@@ -102,6 +184,43 @@ Ferramentas que caem em questões de “como fazer”:
 <Analogia>
 O Auto Scaling é o gerente da loja: tem um mínimo de caixas abertos, abre mais quando a fila cresce (scale-out), fecha quando esvazia (scale-in) e chama alguém para substituir o caixa que passou mal (health check).
 </Analogia>
+
+## Política de encerramento: o ranking
+
+Quando o grupo precisa **diminuir** (scale-in), o Auto Scaling não escolhe ao acaso. A política **padrão** passa as instâncias por um filtro, nesta ordem, e para assim que sobra uma:
+
+1. **AZ com mais instâncias**: primeiro ele equilibra as AZs. Só olha as instâncias daquela AZ.
+2. **Configuração mais velha**, nesta ordem:
+   - instâncias com **launch configuration** (o modelo antigo) saem antes de qualquer launch template;
+   - depois, as de **outro launch template**, que não é o atual do grupo;
+   - depois, as da **versão mais antiga** do launch template atual.
+3. **Mais perto da próxima hora de cobrança**: só desempata. Hoje quase tudo é cobrado por segundo, então esse critério pesa pouco.
+4. **Sorteio**, se ainda empatar.
+
+==Cada degrau só vale se o anterior empatar.== É aí que a prova tenta te pegar: a instância “mais perto da cobrança” parece a resposta econômica, mas ela só entra no desempate.
+
+<Analogia>
+É como uma loja fechando caixas no fim do dia. Primeiro o gerente olha qual corredor tem caixa sobrando (a AZ mais cheia). Nesse corredor, dispensa quem está com o uniforme mais velho (a configuração mais antiga): quem ainda usa o uniforme antigo de verdade (launch configuration) sai antes de quem só está com a versão anterior do uniforme novo (template antigo). Só se dois estiverem com o mesmo uniforme ele pensa em quem está mais perto de fechar a hora paga. E se ainda empatar, tira no par ou ímpar.
+</Analogia>
+
+<Comparacao titulo="Exemplo: o grupo usa a versão 5 do template “web”">
+
+| Instância | O que tem                                        | Sai?                                                        |
+| --------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| 1         | Versão 5 do “web” (a atual)                      | Não: está em dia                                            |
+| 2         | Versão 3 do “web”                                | Não: é antiga, mas ainda é o template atual                 |
+| 3         | Template “web-legado” (outro template)           | **Sim**: outro template sai antes de versão antiga do atual |
+| 4         | Versão 5, mais perto da próxima hora de cobrança | Não: cobrança só desempata                                  |
+
+</Comparacao>
+
+Se a instância 3 não existisse, sairia a 2 (versão mais antiga do template atual). Se existisse uma instância com **launch configuration**, ela sairia antes de todas.
+
+Outros detalhes que caem:
+
+- Instâncias **com problema** (health check ruim) não passam pela política: são substituídas direto.
+- **Proteção contra scale-in**: a instância protegida não é escolhida quando o grupo diminui. Ela **não** protege contra substituição por health check nem contra você encerrar na mão.
+- Dá para trocar a política padrão por uma pronta: **OldestInstance** (tira a mais antiga, bom para migrar aos poucos para um tipo novo), **NewestInstance** (tira a mais nova, bom para testar), **OldestLaunchTemplate**, **OldestLaunchConfiguration**, **ClosestToNextInstanceHour** e **AllocationStrategy**.
 
 ## Comparação
 
@@ -155,8 +274,12 @@ Auto Scaling numa AZ só não é alta disponibilidade. Procure a alternativa com
 “Instâncias encerradas logo depois de subir” → aumentar o health check grace period, não o cooldown.
 </Atencao>
 
+<Atencao>
+“Qual instância a política padrão encerra?” → siga o ranking: AZ mais cheia → launch configuration → template antigo → versão antiga → hora de cobrança → sorteio. Alternativa “a mais perto da hora de cobrança” quase nunca é a certa.
+</Atencao>
+
 <Dica>
-“Manter CPU em X%” → target tracking. “Pico toda segunda” → scheduled. “Fila SQS crescendo” → mensagens por instância. “Copiar logs antes de encerrar” → lifecycle hook. “Scale-out lento” → warm pool. “Nova AMI em todas” → instance refresh.
+“Manter CPU em X%” → target tracking. “Pico toda segunda” → scheduled. “Fila SQS crescendo” → mensagens por instância. “Copiar logs antes de encerrar” → lifecycle hook. “Scale-out lento” → warm pool. “Nova AMI em todas” → instance refresh. “Não remover esta instância na redução” → scale-in protection. “Tirar sempre a mais antiga” → OldestInstance.
 </Dica>
 
 ## Resumo em 1 linha
