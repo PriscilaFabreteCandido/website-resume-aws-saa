@@ -42,7 +42,7 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `lambda`, `sns`, `service-quotas`, `datasync`, `athena`, `glue`; o domínio da prova
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `sns`, `service-quotas`, `datasync`, `athena`, `glue`; o domínio da prova
 vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)
@@ -104,7 +104,7 @@ vem do campo `domain` de cada conceito).
   quando o assunto é físico/visual (racks, instâncias, uma ENI mudando de instância).
 - Ficam em `components/mdx/` e entram no MDX sem atributos: `<FluxoSG />`, `<PlacementGroups />`, `<PartitionFalha />`,
   `<EniFailover />` (animado), `<EniDuasRedes />`, `<StatefulStateless />` (animado), `<VpcArquitetura />`
-  (animado), `<S3Chaves />`, `<S3Lifecycle />` (animado). Registre em `components/mdx/index.tsx`.
+  (animado), `<S3Chaves />`, `<S3Lifecycle />` (animado), `<RdsRestaurante />` (vídeo em 4 cenas, com pausar/recomeçar). Registre em `components/mdx/index.tsx`.
 - Regras: cores só com variáveis do tema (`var(--lilac)` etc.), textos PT/EN no próprio componente, animação só em CSS
   (globals.css) com `prefers-reduced-motion` mostrando o estado final, e texto legível a 375px (viewBox estreito, ~400).
 
@@ -136,6 +136,15 @@ vem do campo `domain` de cada conceito).
 - Conteúdo tecnicamente correto e atual (números, limites, padrões da AWS). Na dúvida, não invente: deixe de fora.
 - Escreva com suas palavras; não copie perguntas de cursos ou simulados.
 - Strings com aspas ou dois-pontos no YAML vão entre aspas duplas.
+
+### Questões de prova (`quiz:`)
+
+- Pedido do usuário (12/12/2026): **5 questões de múltipla escolha por conceito**, no estilo da SAA-C03, além dos flashcards.
+  Aparecem no fim da página (`components/concept/Quiz.tsx`, seção “Questões de prova”, também no índice lateral).
+- Formato no frontmatter: `id` (prefixo do conceito + `q`, ex.: `vpcq-custo-s3`), `question`, `answer` (letra: `A`–`D`)
+  e `options` (4 itens com `text` e `why`). O `why` de cada alternativa explica por que ela está certa ou errada.
+- Cenário de prova com distratores plausíveis (o que “funciona, mas não é o melhor”). Varie a letra da certa.
+- Mesmas restrições dos flashcards: só o que a prova cobra, nada de CLI/console/números que não caem.
 
 ## Estilo de escrita
 

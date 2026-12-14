@@ -1,0 +1,276 @@
+---
+title: "RDS e Aurora: Multi-AZ, réplicas de leitura e cópias do banco"
+domain: resilience
+order: 1
+tags: [rds, aurora, banco-de-dados, multi-az, read-replica, dms, migracao]
+relatedServices: [vpc-fundamentos, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-12-12
+references:
+  - title: "Multi-AZ com uma instância em espera (standby)"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+  - title: "Multi-AZ DB cluster (dois standbys legíveis)"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html"
+  - title: "Read replicas do RDS para SQL Server"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/SQLServer.ReadReplicas.html"
+  - title: "Réplicas do Aurora"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html"
+  - title: "Backups do Aurora"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html"
+  - title: "Clonagem de um cluster Aurora"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html"
+  - title: "Babelfish for Aurora PostgreSQL"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish.html"
+  - title: "O que é o AWS DMS?"
+    url: "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  - title: "O que é o AWS Schema Conversion Tool?"
+    url: "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
+flashcards:
+  - id: rds-standby-leitura
+    front: "No RDS Multi-AZ (com uma instância em espera), dá para usar o standby para leitura ou como banco de desenvolvimento?"
+    back: "Não. O standby só existe para o failover: você não conecta nele, nem para ler."
+    why: "Multi-AZ = disponibilidade, não desempenho. Para escalar leitura, use read replicas (ou um Multi-AZ DB cluster, que tem standbys legíveis)."
+  - id: rds-replica-dev
+    front: "Por que uma read replica não serve como banco de desenvolvimento?"
+    back: "Porque ela é só leitura: o time de desenvolvimento precisa gravar, alterar tabelas e testar, e a réplica não aceita escrita."
+    why: "Read replica serve para tirar carga de leitura do primário (relatórios, consultas). Não é um banco independente."
+  - id: rds-multiaz-vs-replica
+    front: "Multi-AZ ou read replica: qual resolve disponibilidade e qual resolve leitura?"
+    back: "Multi-AZ resolve disponibilidade (failover automático). Read replica resolve escala de leitura."
+    why: "Palavra-chave “alta disponibilidade/failover” → Multi-AZ. “Muita leitura/relatórios lentos” → read replica. As duas juntas atendem os dois."
+  - id: rds-aurora-replicas
+    front: "Qual a vantagem do Aurora para uma aplicação com muita leitura e que precisa de alta disponibilidade?"
+    back: "Até 15 Aurora Replicas, espalhadas pelas AZs, que servem leitura e também viram o primário no failover."
+    why: "No Aurora, a mesma réplica resolve leitura e disponibilidade. O armazenamento é compartilhado e já guarda várias cópias em várias AZs."
+  - id: rds-copia-dev-sem-impacto
+    front: "Copiar o banco de produção todo dia para o ambiente de dev deixa a aplicação lenta. Como criar o banco de dev sem pesar no primário?"
+    back: "Restaurar um backup automático ou snapshot num banco novo. No Aurora, também dá para criar um clone, que é ainda mais rápido."
+    why: "Backup e restore não leem do primário. Exportar com mysqldump ou cópia completa lê tudo do primário e causa a lentidão."
+  - id: rds-aurora-clone
+    front: "O time precisa de uma cópia de um banco Aurora grande para testes, em minutos e gastando pouco espaço. O que usar?"
+    back: "Clonagem do Aurora (Aurora cloning)."
+    why: "O clone usa copy-on-write: no começo ele compartilha as páginas com o original, e só grava o que muda."
+  - id: rds-mudar-motor
+    front: "A empresa aceita trocar o banco atual e precisa de muita leitura com alta disponibilidade. Para onde a prova costuma apontar?"
+    back: "Aurora com Aurora Replicas: elas atendem leitura e assumem no failover."
+    why: "A troca de motor é feita com SCT/DMS Schema Conversion (esquema) + DMS (dados). Ficar preso ao motor atual não é exigência quando a empresa aceita trocar."
+  - id: rds-dms-sct
+    front: "Migrar um SQL Server local para o Aurora MySQL: o que converte o esquema e o que move os dados?"
+    back: "O esquema (tabelas, procedures) é convertido pelo AWS SCT ou pelo DMS Schema Conversion. Os dados são movidos pelo AWS DMS, que pode continuar replicando as mudanças até a virada."
+    why: "Motor diferente = migração heterogênea: converte o esquema e depois move os dados. Mesmo motor: só o DMS (ou backup/restore nativo)."
+  - id: rds-babelfish
+    front: "Uma empresa quer sair do SQL Server para o Aurora mudando o mínimo possível do código da aplicação (T-SQL). O que usar?"
+    back: "Babelfish for Aurora PostgreSQL: o Aurora PostgreSQL passa a aceitar conexões de clientes SQL Server e T-SQL."
+quiz:
+  - id: rdsq-copia-analise
+    question: "Toda segunda-feira, analistas recebem uma cópia de um RDS for PostgreSQL de produção para fazer simulações, alterando dados e criando tabelas. Hoje a cópia é feita com pg_dump no horário comercial e os clientes reclamam de lentidão. O que fazer?"
+    answer: C
+    options:
+      - text: "Criar uma read replica e entregá-la aos analistas."
+        why: "A réplica é só leitura: os analistas não conseguiriam alterar dados nem criar tabelas."
+      - text: "Ativar o Multi-AZ e deixar os analistas usarem o standby."
+        why: "O standby não aceita conexão. Ele só existe para o failover."
+      - text: "Restaurar o snapshot automático mais recente num banco novo para os analistas."
+        why: "O restore não lê do primário e gera um banco independente, que aceita escrita."
+      - text: "Continuar com o pg_dump, mas numa instância primária maior."
+        why: "Gasta mais e o dump continua lendo tudo do primário no horário de uso."
+  - id: rdsq-relatorios
+    question: "Relatórios pesados estão deixando lento um RDS for PostgreSQL que também atende os usuários. O que fazer para resolver com menos impacto?"
+    answer: A
+    options:
+      - text: "Criar uma read replica e apontar os relatórios para ela."
+        why: "A réplica recebe as consultas de leitura e tira essa carga do primário."
+      - text: "Ativar o Multi-AZ e mandar os relatórios para o standby."
+        why: "O standby não atende leitura. Multi-AZ é só para failover."
+      - text: "Aumentar o período de retenção de backup."
+        why: "Backup não tem relação com a carga de leitura."
+      - text: "Criar um segundo banco e copiar os dados com pg_dump todas as horas."
+        why: "O dump pesa no primário e os dados ficam desatualizados."
+  - id: rdsq-disponibilidade
+    question: "Um RDS for MySQL de produção precisa continuar funcionando se uma AZ cair, com failover automático. O que ativar?"
+    answer: B
+    options:
+      - text: "Uma read replica na mesma AZ."
+        why: "Na mesma AZ não protege contra a queda da AZ, e a réplica não faz failover automático."
+      - text: "Multi-AZ."
+        why: "Mantém um standby em outra AZ e faz o failover automaticamente."
+      - text: "Snapshots a cada hora."
+        why: "Snapshot ajuda a recuperar dados, mas restaurar leva tempo: não é failover automático."
+      - text: "Uma instância maior."
+        why: "Tamanho não protege contra a queda de uma AZ."
+  - id: rdsq-clone
+    question: "O time de QA precisa de uma cópia de um banco Aurora de 5 TB todo dia, criada em minutos, sem afetar a produção e gastando pouco armazenamento. O que usar?"
+    answer: D
+    options:
+      - text: "Uma Aurora Replica para os testes."
+        why: "A réplica é só leitura, e os testes precisam gravar."
+      - text: "Exportar com mysqldump para um banco novo."
+        why: "Lento para 5 TB e lê tudo do primário."
+      - text: "Snapshot manual e restore todo dia."
+        why: "Funciona e não pesa no primário, mas restaurar 5 TB é mais lento e ocupa o armazenamento inteiro."
+      - text: "Clonagem do Aurora."
+        why: "Usa copy-on-write: o clone nasce rápido e só ocupa espaço com o que muda."
+  - id: rdsq-babelfish
+    question: "Uma empresa quer sair do SQL Server para reduzir custo de licença, mas a aplicação tem muito código T-SQL e o time quer alterar o mínimo possível. O que usar?"
+    answer: B
+    options:
+      - text: "RDS for SQL Server com licença incluída."
+        why: "Continua pagando licença do SQL Server, que é o que a empresa quer evitar."
+      - text: "Aurora PostgreSQL com Babelfish."
+        why: "O Babelfish faz o Aurora PostgreSQL aceitar conexões de clientes SQL Server e T-SQL, então o código muda pouco."
+      - text: "Aurora MySQL migrando com AWS DMS."
+        why: "Troca o motor, mas o T-SQL teria que ser reescrito para MySQL."
+      - text: "Amazon DynamoDB."
+        why: "Banco NoSQL: exigiria reescrever a aplicação."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon RDS** é o banco relacional gerenciado da AWS (MySQL, PostgreSQL, MariaDB, SQL Server, Oracle, Db2). O **Amazon Aurora** é o banco da própria AWS, compatível com **MySQL** e **PostgreSQL**, com armazenamento compartilhado entre várias AZs. Na prova, o que mais cai é saber o que cada recurso resolve: **Multi-AZ** = disponibilidade, **read replica** = leitura, **backup/snapshot/clone** = cópia do banco.
+</Definicao>
+
+## Pontos-chave
+
+- **Multi-AZ** (uma instância em espera): o **standby não atende leitura** nem conexão nenhuma. Só serve para **failover**.
+- **Read replica**: só **leitura**. Tira carga de leitura do primário, mas **não aceita escrita**, então **não serve como banco de dev**.
+- **Aurora**: até **15 Aurora Replicas**, que servem **leitura** e também assumem no **failover**.
+- **Cópia para dev sem pesar no primário**: **restore de backup/snapshot**, ou **clone do Aurora**. Exportar (mysqldump, cópia completa) lê tudo do primário e deixa a aplicação lenta.
+- A empresa **aceita trocar de motor** e quer leitura + disponibilidade → normalmente **Aurora**.
+- Trocar de motor: **SCT/DMS Schema Conversion** converte o **esquema**; o **DMS** move os **dados**.
+- Sair do SQL Server mudando o mínimo de código → **Babelfish for Aurora PostgreSQL**.
+
+## Explicação
+
+Pense em três necessidades diferentes, cada uma com a sua ferramenta:
+
+1. **Não cair** (disponibilidade) → **Multi-AZ**. Uma cópia em outra AZ fica esperando. Se o primário cair, ela assume. Enquanto isso, ninguém usa ela.
+2. **Ler muito** (escala de leitura) → **read replica**. Cópias que respondem consultas. Elas recebem as mudanças do primário, mas não aceitam escrita.
+3. **Ter uma cópia para mexer** (dev, testes) → **restore de backup/snapshot** ou **clone do Aurora**. Vira um banco novo, independente, que aceita escrita.
+
+<Analogia>
+O banco de produção é o cozinheiro principal de um restaurante. O **Multi-AZ** é o cozinheiro reserva sentado no fundo: só entra se o principal passar mal, e não ajuda a cozinhar. A **read replica** é um atendente que lê o cardápio para os clientes: tira trabalho do cozinheiro, mas não cozinha. O **banco de dev** é uma cozinha de testes. Montar ela tirando os ingredientes da cozinha principal no meio do almoço (cópia completa, mysqldump) atrapalha todo mundo. Montar a partir da despensa de reserva (backup) não atrapalha ninguém.
+</Analogia>
+
+<RdsRestaurante />
+
+## Trocar o motor do banco
+
+Às vezes a empresa aceita sair do banco que usa hoje (SQL Server, Oracle…) para outro. Quando o enunciado deixa isso claro e pede **muita leitura + alta disponibilidade**, a resposta costuma ser o **Aurora**, com Aurora Replicas.
+
+A troca de motor é chamada de **migração heterogênea**, e a AWS cobre as duas partes:
+
+- **AWS SCT** ou **DMS Schema Conversion**: converte o **esquema** (tabelas, views, procedures) de um motor para o outro.
+- **AWS DMS**: copia os **dados** e pode continuar replicando as mudanças até a virada, com pouca parada.
+
+Mesmo motor (ex.: MySQL local → RDS for MySQL) é **migração homogênea**: basta o DMS ou o backup/restore nativo do banco.
+
+<Comparacao titulo="Qual caminho a prova espera">
+
+| A empresa…                                          | Caminho                                            |
+| --------------------------------------------------- | -------------------------------------------------- |
+| Quer manter o mesmo motor                           | RDS do mesmo motor + DMS (ou backup/restore nativo) |
+| Aceita trocar de motor                              | Aurora (ou outro) + SCT/DMS Schema Conversion + DMS |
+| Quer sair do SQL Server mudando o mínimo de código  | Babelfish for Aurora PostgreSQL                    |
+
+</Comparacao>
+
+Na prova, a migração é tratada como possível. O que decide a resposta é qual arquitetura atende **todos** os requisitos depois dela.
+
+## Multi-AZ vs read replica vs Aurora
+
+<Comparacao titulo="O que cada um resolve">
+
+|                            | RDS Multi-AZ (1 standby)      | RDS read replica              | Aurora Replica                                |
+| -------------------------- | ----------------------------- | ----------------------------- | --------------------------------------------- |
+| Para que serve             | Disponibilidade (failover)    | Escala de leitura             | Leitura **e** failover                        |
+| Aceita leitura?            | Não                           | Sim                           | Sim                                           |
+| Aceita escrita?            | Não                           | Não                           | Não (só o primário grava)                     |
+| Failover automático?       | Sim                           | Não (promoção é manual)       | Sim                                           |
+| Serve como banco de dev?   | Não                           | Não                           | Não: use backup, snapshot ou clone            |
+
+</Comparacao>
+
+Existe também o **Multi-AZ DB cluster** do RDS (MySQL e PostgreSQL), com **dois standbys que aceitam leitura**. Quando a questão diz “standby”, sem falar em cluster, pense no modo clássico, em que o standby não é usado.
+
+## Como criar o banco de dev
+
+<Comparacao titulo="Jeitos de copiar o banco">
+
+| Jeito                                 | Pesa no primário? | Quando usar                                       |
+| ------------------------------------- | ----------------- | ------------------------------------------------- |
+| Restore de backup automático/snapshot | Não               | Cópia de um momento, em qualquer RDS ou Aurora    |
+| Clone do Aurora                       | Não               | Cópia rápida e barata no Aurora (copy-on-write)   |
+| mysqldump / exportação / cópia completa | **Sim**         | Evite na prova quando o problema é lentidão       |
+| Usar a read replica ou o standby      | —                 | Não funciona: réplica é só leitura, standby não conecta |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- Multi-AZ para disponibilidade em produção
+- Read replicas (ou Aurora Replicas) para muita leitura
+- Restore de backup/snapshot ou clone do Aurora para dev e testes
+- Aurora quando a questão aceita trocar de motor e pede leitura + disponibilidade
+
+</Usar>
+<Evitar titulo="Evite">
+
+- Usar o standby do Multi-AZ para leitura ou dev
+- Usar read replica como banco que precisa de escrita
+- Copiar o primário (dump, exportação) no horário de uso
+- Descartar o Aurora só porque o banco atual é outro, quando a empresa aceita trocar
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  APP([Aplicação]):::azul -->|escrita e leitura| P[(Aurora primário)]:::destaque
+  APP -->|leitura| R1[(Aurora Replica · AZ b)]:::menta
+  APP -->|leitura| R2[(Aurora Replica · AZ c)]:::menta
+  P -.->|backup contínuo| B[(Backups automáticos)]:::lilas
+  B -->|restore| DEV[(Banco de dev)]:::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  APP([Application]):::azul -->|writes and reads| P[(Aurora primary)]:::destaque
+  APP -->|reads| R1[(Aurora Replica · AZ b)]:::menta
+  APP -->|reads| R2[(Aurora Replica · AZ c)]:::menta
+  P -.->|continuous backup| B[(Automated backups)]:::lilas
+  B -->|restore| DEV[(Dev database)]:::amarelo
+```
+
+As réplicas atendem a leitura e assumem no failover. O banco de dev nasce do backup, sem tocar no primário.
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa certa “pela metade” é a armadilha clássica: resolve leitura e disponibilidade, mas usa uma réplica ou o standby onde é preciso gravar. Basta falhar em um requisito para estar errada.
+</Atencao>
+
+<Atencao>
+“Usar a instância em espera (standby) do Multi-AZ para…” qualquer coisa → errada. O standby não atende conexões.
+</Atencao>
+
+<Atencao>
+“Usar a read replica como banco de desenvolvimento/testes” → errada. Réplica é só leitura.
+</Atencao>
+
+<Atencao>
+“Restaurar via mysqldump” ou “cópia completa do banco de produção” quando o problema é lentidão → errada. Lê tudo do primário.
+</Atencao>
+
+<Dica>
+“Pode trocar de banco” → pense em Aurora. “Muita leitura + disponibilidade” → Aurora Replicas. “Cópia para dev sem impacto” → restore de backup/snapshot ou clone do Aurora. “Mínimo de mudança no código T-SQL” → Babelfish. “Motor diferente” → SCT/DMS Schema Conversion + DMS.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Multi-AZ = não cair (standby não é usado); read replica = ler mais (não grava); banco de dev = restore ou clone; “pode trocar o motor” = pense em Aurora.</Resumo>

@@ -15,22 +15,13 @@ references:
   - title: "Segurança de infraestrutura na VPC (SG e NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: sgnacl-stateful-o-que-e
-    front: "O que significa um firewall ser stateful?"
-    back: "Ele lembra das conexões: se a requisição foi liberada, a resposta dessa conexão passa automaticamente, sem precisar de regra no outro sentido."
-  - id: sgnacl-stateless-o-que-e
-    front: "O que significa um firewall ser stateless?"
-    back: "Ele não lembra de nada: avalia cada pacote sozinho. É preciso regra para a ida e outra para a volta."
   - id: sgnacl-estado
     front: "Security group e NACL: qual é stateful e qual é stateless?"
-    back: "Security group é stateful. NACL é stateless."
-    why: "O SG lembra da conexão e libera a resposta sozinho; a NACL exige regra de ida e de volta."
+    back: "Security group é stateful: lembra da conexão e deixa a resposta passar sozinha. NACL é stateless: avalia cada pacote sozinho, então precisa de regra para a ida e outra para a volta."
+    why: "Macete: Security group = Stateful (os dois com S de “sabe quem entrou”). NACL = Não lembra."
   - id: sgnacl-sg-resposta
     front: "O security group libera entrada na porta 443 e não tem nenhuma regra de saída. A resposta HTTPS chega ao cliente?"
     back: "Sim. O security group é stateful: a resposta de uma conexão liberada sai sozinha."
-  - id: sgnacl-sg-saida
-    front: "A instância inicia uma conexão para fora (a saída está liberada no security group). Precisa de regra de entrada para a resposta voltar?"
-    back: "Não. Stateful vale nos dois sentidos: a resposta de uma conexão que a instância iniciou entra sozinha."
   - id: sgnacl-nacl-resposta
     front: "A NACL libera entrada na porta 443, mas na saída só tem o Deny padrão. A resposta HTTPS chega ao cliente?"
     back: "Não. A NACL é stateless: é preciso uma regra de saída liberando as portas efêmeras (1024–65535)."
@@ -39,6 +30,67 @@ flashcards:
     front: "Você precisa bloquear um IP malicioso específico. Security group ou NACL?"
     back: "NACL."
     why: "Security group só tem regras de Allow; só a NACL tem Deny."
+quiz:
+  - id: sgnaclq-qual-stateless
+    question: "Um firewall exige uma regra para a requisição e outra para a resposta, e aceita regras de Deny. Qual é?"
+    answer: A
+    options:
+      - text: "Network ACL."
+        why: "Stateless e com Allow e Deny: os dois sinais da NACL."
+      - text: "Security group."
+        why: "O SG é stateful (resposta passa sozinha) e só tem Allow."
+      - text: "Internet Gateway."
+        why: "O IGW não filtra tráfego: só conecta a VPC à internet."
+      - text: "Route table."
+        why: "A route table diz para onde o tráfego vai, não o que é permitido."
+  - id: sgnaclq-referencia
+    question: "A regra precisa liberar o tráfego vindo de “qualquer instância que usa o grupo sg-app”, mesmo com IPs mudando. Onde criar?"
+    answer: C
+    options:
+      - text: "Na NACL, com origem sg-app."
+        why: "A NACL só aceita faixas de IP (CIDR), não security groups."
+      - text: "Na route table, com destino sg-app."
+        why: "Route table não filtra tráfego."
+      - text: "No security group de destino, com origem sg-app."
+        why: "Só o security group aceita outro security group como origem."
+      - text: "Na NACL, com a faixa de IPs da subnet inteira."
+        why: "Funciona, mas libera tudo da subnet, não só quem usa o sg-app."
+  - id: sgnaclq-camadas
+    question: "O security group libera a porta 443, mas a NACL da subnet nega a 443 na entrada. O tráfego chega na instância?"
+    answer: B
+    options:
+      - text: "Sim, o security group tem prioridade por estar mais perto da instância."
+        why: "Não há prioridade: os dois são avaliados e os dois precisam liberar."
+      - text: "Não. Na entrada, a NACL é avaliada primeiro e bloqueia."
+        why: "O tráfego passa pela NACL (subnet) e depois pelo SG (instância). Um bloqueio basta."
+      - text: "Sim, porque o security group é stateful."
+        why: "Ser stateful só afeta as respostas. Não anula a NACL."
+      - text: "Depende da ordem de criação das regras."
+        why: "Ordem de criação não importa. Os dois filtros sempre se aplicam."
+  - id: sgnaclq-auditoria
+    question: "A auditoria exige bloquear uma faixa de IPs suspeita para todas as instâncias de uma subnet, sem depender de cada equipe configurar seus security groups. O que usar?"
+    answer: D
+    options:
+      - text: "Uma regra no security group padrão da VPC."
+        why: "Nem toda instância usa o grupo padrão, e SG não tem Deny."
+      - text: "Uma regra de Deny em cada security group."
+        why: "Security group não tem Deny."
+      - text: "Remover o Internet Gateway da VPC."
+        why: "Corta a internet de tudo, não só da faixa suspeita."
+      - text: "Uma regra de Deny na NACL da subnet."
+        why: "A NACL vale para a subnet inteira e tem Deny."
+  - id: sgnaclq-primeira-regra
+    question: "A NACL tem a regra 100 Allow TCP 22 de 0.0.0.0/0 e a regra 110 Deny TCP 22 de 203.0.113.0/24. O IP 203.0.113.5 consegue SSH?"
+    answer: A
+    options:
+      - text: "Sim. A regra 100 bate primeiro e libera; a 110 nem é avaliada."
+        why: "NACL para na primeira regra que bate, do menor número para o maior."
+      - text: "Não. Regras de Deny sempre vencem."
+        why: "Isso vale para policies do IAM, não para NACL. Na NACL, vale a ordem."
+      - text: "Não. A regra mais específica vence."
+        why: "A NACL não olha qual é mais específica, só a ordem dos números."
+      - text: "Depende do security group."
+        why: "O SG também precisa liberar, mas a pergunta é sobre a NACL: ela libera."
 ---
 
 ## Definição

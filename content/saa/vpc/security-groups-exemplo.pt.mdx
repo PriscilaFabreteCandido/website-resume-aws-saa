@@ -18,10 +18,67 @@ flashcards:
   - id: sg-cidr
     front: "Numa regra, o que significam 203.0.113.10/32, 0.0.0.0/0 e ::/0?"
     back: "/32 é um único IP. 0.0.0.0/0 é qualquer endereço IPv4. ::/0 é qualquer endereço IPv6."
-  - id: sgex-meu-ip
-    front: "No console, como liberar o SSH só para o seu computador?"
-    back: "Regra de entrada tipo SSH (TCP 22) com origem “My IP”: o console preenche o seu IP público com /32."
-    why: "Se o IP da sua internet mudar, o SSH passa a dar timeout e a regra precisa ser atualizada."
+quiz:
+  - id: sgexq-mudar-vpc
+    question: "Você criou o sg-web na VPC errada. Como passar a usá-lo na VPC certa?"
+    answer: A
+    options:
+      - text: "Criar um novo security group na VPC certa, com as mesmas regras."
+        why: "Nome, descrição e VPC são definidos na criação e não mudam depois."
+      - text: "Editar o security group e trocar a VPC."
+        why: "A VPC de um security group não pode ser alterada."
+      - text: "Copiar o ID do security group para a outra VPC."
+        why: "O security group pertence a uma VPC. Não existe como reaproveitar o ID em outra."
+      - text: "Fazer VPC peering para o grupo valer nas duas VPCs."
+        why: "Peering permite referenciar o SG em regras da outra VPC, mas não deixa associar o grupo a instâncias de lá."
+  - id: sgexq-ssh-escritorio
+    question: "O SSH só pode ser aceito do IP fixo do escritório, 203.0.113.10. Qual origem usar na regra de entrada da porta 22?"
+    answer: C
+    options:
+      - text: "0.0.0.0/0"
+        why: "Libera o SSH para a internet inteira."
+      - text: "203.0.113.0/24"
+        why: "Libera 256 endereços, não só o do escritório."
+      - text: "203.0.113.10/32"
+        why: "/32 representa exatamente um endereço IP."
+      - text: "::/0"
+        why: "É qualquer endereço IPv6: libera o mundo todo no IPv6."
+  - id: sgexq-nova-instancia
+    question: "O sg-db aceita a porta 5432 com origem no sg-web. Uma nova EC2 web foi criada com o sg-web. O que é preciso para ela acessar o banco?"
+    answer: D
+    options:
+      - text: "Adicionar o IP privado da nova instância no sg-db."
+        why: "Desnecessário: a origem é o grupo, não os IPs."
+      - text: "Reiniciar o banco para recarregar as regras."
+        why: "Regras de security group valem na hora, sem reiniciar nada."
+      - text: "Criar uma regra de saída na 5432 no sg-db."
+        why: "Quem inicia a conexão é a EC2. A resposta do banco volta sozinha (stateful)."
+      - text: "Nada: a nova instância já usa o sg-web, que é a origem da regra."
+        why: "É a vantagem de usar outro security group como origem: novas instâncias entram automaticamente."
+  - id: sgexq-regra-na-hora
+    question: "Você adicionou uma regra de entrada num security group usado por 20 instâncias em produção. Quando ela passa a valer?"
+    answer: A
+    options:
+      - text: "Na hora, para todas as instâncias que usam o grupo."
+        why: "Mudanças nas regras de security group são aplicadas imediatamente, sem reiniciar."
+      - text: "Só depois de reiniciar cada instância."
+        why: "Não é preciso reiniciar."
+      - text: "Só nas instâncias novas criadas depois da mudança."
+        why: "Vale para todas as instâncias associadas ao grupo, antigas e novas."
+      - text: "Depois de desassociar e associar o grupo de novo."
+        why: "Não é preciso reassociar."
+  - id: sgexq-dois-grupos
+    question: "Uma EC2 tem dois security groups: um libera SSH (22) do escritório e outro libera HTTPS (443) de qualquer lugar. O que ela aceita na entrada?"
+    answer: C
+    options:
+      - text: "Só SSH do escritório, porque vale o primeiro grupo."
+        why: "Security groups não têm ordem de avaliação."
+      - text: "Nada, porque as regras dos dois grupos entram em conflito."
+        why: "Como só existe Allow, não há conflito possível."
+      - text: "SSH do escritório e HTTPS de qualquer lugar: as regras dos grupos se somam."
+        why: "A instância aceita tudo que qualquer um dos grupos libera."
+      - text: "Só HTTPS, porque é a regra mais aberta."
+        why: "As duas regras valem ao mesmo tempo."
 ---
 
 ## Definição

@@ -771,3 +771,154 @@
   }
 }
 
+
+/* "Vídeo" da analogia do restaurante (components/mdx/RdsRestaurante.tsx), 4 cenas de 7s (28s):
+   1. tudo vai ao principal · 2. leitura vai ao atendente (read replica)
+   3. o principal passa mal e o reserva (standby) assume · 4. dev nasce do backup. */
+.rv {
+  --rv-dur: 28s;
+}
+.rv-paused * {
+  animation-play-state: paused !important;
+}
+.rv-caps > .rv-cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: rv-cap var(--rv-dur) linear infinite both;
+}
+.rv-cap-2 {
+  animation-delay: 7s !important;
+}
+.rv-cap-3 {
+  animation-delay: 14s !important;
+}
+.rv-cap-4 {
+  animation-delay: 21s !important;
+}
+.rv-bar {
+  width: 0;
+  animation: rv-bar var(--rv-dur) linear infinite;
+}
+.rv-primary {
+  animation: rv-primary var(--rv-dur) ease-in-out infinite;
+}
+.rv-sick {
+  animation: rv-sick var(--rv-dur) ease-in-out infinite;
+}
+.rv-replica {
+  animation: rv-replica var(--rv-dur) ease-in-out infinite;
+}
+.rv-standby {
+  animation: rv-standby var(--rv-dur) ease-in-out infinite;
+}
+.rv-wait {
+  animation: rv-wait var(--rv-dur) ease-in-out infinite;
+}
+.rv-took {
+  animation: rv-took var(--rv-dur) ease-in-out infinite;
+}
+.rv-dev {
+  animation: rv-dev var(--rv-dur) ease-in-out infinite;
+}
+.rv-flow-all {
+  animation: rv-flow-all var(--rv-dur) linear infinite;
+}
+.rv-flow-split {
+  animation: rv-flow-split var(--rv-dur) linear infinite;
+}
+.rv-dot {
+  animation: rv-drop 1.4s ease-in infinite;
+}
+.rv-dot-late {
+  animation-delay: 0.7s;
+}
+@keyframes rv-cap {
+  0% { opacity: 0; }
+  1.5%, 23.5% { opacity: 1; }
+  25%, 100% { opacity: 0; }
+}
+@keyframes rv-bar {
+  from { width: 0; }
+  to { width: 100%; }
+}
+@keyframes rv-primary {
+  0%, 57% { opacity: 1; }
+  61%, 74% { opacity: 0; }
+  78%, 100% { opacity: 1; }
+}
+@keyframes rv-sick {
+  0%, 52% { opacity: 0; }
+  54%, 74% { opacity: 1; }
+  76%, 100% { opacity: 0; }
+}
+@keyframes rv-replica {
+  0%, 25% { opacity: 0; }
+  28%, 98% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes rv-standby {
+  0%, 58% { transform: translateY(0); opacity: 1; }
+  63%, 74% { transform: translateY(-118px); opacity: 1; }
+  75% { transform: translateY(-118px); opacity: 0; }
+  76% { transform: translateY(0); opacity: 0; }
+  78%, 100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes rv-wait {
+  0%, 61% { opacity: 1; }
+  62%, 75% { opacity: 0; }
+  76%, 100% { opacity: 1; }
+}
+@keyframes rv-took {
+  0%, 62% { opacity: 0; }
+  63%, 74% { opacity: 1; }
+  75%, 100% { opacity: 0; }
+}
+@keyframes rv-dev {
+  0%, 76% { opacity: 0; }
+  79%, 98% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes rv-flow-all {
+  0%, 23% { opacity: 1; }
+  24%, 64% { opacity: 0; }
+  65%, 73% { opacity: 1; }
+  74%, 100% { opacity: 0; }
+}
+@keyframes rv-flow-split {
+  0%, 27% { opacity: 0; }
+  28%, 48% { opacity: 1; }
+  49%, 100% { opacity: 0; }
+}
+@keyframes rv-drop {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(30px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: tudo parado, com as 4 peças visíveis e as 4 legendas em lista. */
+  .rv * {
+    animation: none !important;
+  }
+  .rv-static {
+    opacity: 1;
+  }
+  .rv-flow-all,
+  .rv-flow-split,
+  .rv-sick,
+  .rv-took {
+    opacity: 0;
+  }
+  .rv-caps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .rv-caps > .rv-cap {
+    opacity: 1;
+  }
+  .rv-controls {
+    display: none;
+  }
+}

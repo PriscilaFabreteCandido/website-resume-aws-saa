@@ -74,6 +74,67 @@ flashcards:
   - id: sg-timeout
     front: "Acessar a instância dá “connection timeout”. E se desse “connection refused”? O que cada um indica?"
     back: "Timeout: o tráfego nem chegou, normalmente security group (ou NACL/rota) bloqueando. Refused: chegou na instância, mas nada está escutando na porta."
+quiz:
+  - id: sgq-banco-asg
+    question: "As EC2 da aplicação ficam num Auto Scaling group e acessam um RDS MySQL. O banco só pode aceitar conexões dessas instâncias. Qual regra criar?"
+    answer: B
+    options:
+      - text: "No SG do RDS: entrada na 3306 com origem 0.0.0.0/0."
+        why: "Libera o banco para qualquer endereço. É o oposto do pedido."
+      - text: "No SG do RDS: entrada na 3306 com origem no security group das EC2."
+        why: "Qualquer instância nova que o Auto Scaling criar já usa esse SG e passa a ter acesso, sem mexer na regra."
+      - text: "No SG do RDS: entrada na 3306 com os IPs privados atuais das EC2."
+        why: "Os IPs mudam quando o Auto Scaling troca instâncias. A regra fica desatualizada."
+      - text: "No SG das EC2: entrada na 3306 com origem no SG do RDS."
+        why: "Lado errado: quem abre a conexão é a EC2, então a regra de entrada fica no SG do banco."
+  - id: sgq-bloquear-ip
+    question: "Um IP específico está atacando um site atrás de um ALB. Qual ação bloqueia esse IP?"
+    answer: D
+    options:
+      - text: "Uma regra de Deny para o IP no security group do ALB."
+        why: "Security group não tem Deny: só regras de Allow."
+      - text: "Remover a regra 0.0.0.0/0 do security group do ALB."
+        why: "Bloquearia todos os usuários, não só o atacante."
+      - text: "Uma regra de saída no security group das EC2."
+        why: "Não impede o IP de chegar no ALB, e SG continua sem Deny."
+      - text: "Uma regra de Deny para o IP na NACL das subnets do ALB."
+        why: "A NACL tem Deny, então bloqueia um IP específico. (O AWS WAF no ALB também seria uma resposta válida.)"
+  - id: sgq-cloudfront
+    question: "Um ALB serve de origem para uma distribuição do CloudFront. Os usuários não podem acessar o ALB direto, só pelo CloudFront. O que configurar no security group do ALB?"
+    answer: A
+    options:
+      - text: "Entrada na 443 com origem na prefix list gerenciada do CloudFront (origin-facing)."
+        why: "A AWS mantém a lista de IPs do CloudFront atualizada. Só eles chegam no ALB."
+      - text: "Entrada na 443 com origem 0.0.0.0/0."
+        why: "Qualquer um acessaria o ALB direto, pulando o CloudFront."
+      - text: "Uma regra de Deny para todos os IPs que não são do CloudFront."
+        why: "Security group não tem Deny."
+      - text: "Entrada na 443 com origem no security group do CloudFront."
+        why: "O CloudFront não fica na sua VPC e não tem security group para referenciar."
+  - id: sgq-saida-bloqueada
+    question: "Um administrador removeu todas as regras de saída do security group de uma EC2. O SSH e o site continuam funcionando, mas dnf update dá timeout. Por quê?"
+    answer: C
+    options:
+      - text: "O security group é stateless e precisa de regra de saída para as respostas do SSH."
+        why: "O SG é stateful. Tanto que o SSH e o site continuam funcionando."
+      - text: "Falta uma regra de entrada liberando as portas efêmeras."
+        why: "Isso seria necessário numa NACL, não num security group."
+      - text: "O dnf update é uma conexão que a própria EC2 inicia, e não há regra de saída liberando HTTPS."
+        why: "Regras de saída controlam as conexões que a instância abre. As respostas de quem chegou pela entrada não dependem delas."
+      - text: "A instância precisa ser reiniciada para a mudança valer."
+        why: "Mudanças em security group valem na hora, sem reiniciar."
+  - id: sgq-stateful
+    question: "O security group de um servidor web libera entrada na 443 e não tem nenhuma regra de saída. A resposta HTTPS chega ao cliente?"
+    answer: B
+    options:
+      - text: "Não, falta uma regra de saída na 443."
+        why: "A resposta não precisa de regra de saída: o SG lembra da conexão."
+      - text: "Sim, porque o security group é stateful e libera a resposta de uma conexão aceita."
+        why: "É exatamente o significado de stateful. Regra de saída só importa para conexões que a EC2 inicia."
+      - text: "Não, falta uma regra de saída nas portas 1024–65535."
+        why: "Isso é exigido pela NACL, que é stateless. O SG não precisa."
+      - text: "Só se a NACL também não tiver regras."
+        why: "A NACL é avaliada separadamente; ela não muda o comportamento stateful do SG."
 ---
 
 ## Definição

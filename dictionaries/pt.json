@@ -119,7 +119,19 @@
     "study": "Estudar agora",
     "navLabel": "Navegação entre conceitos",
     "references": "Referências da AWS",
-    "referencesHint": "Documentação oficial da AWS, para conferir os números e se aprofundar."
+    "referencesHint": "Documentação oficial da AWS, para conferir os números e se aprofundar.",
+    "quiz": {
+      "title": "Questões de prova",
+      "hint": "No estilo da SAA-C03. Escolha uma alternativa para ver a resposta e o porquê de cada uma.",
+      "number": "Questão {n} de {total}",
+      "right": "Acertou",
+      "wrong": "Errou",
+      "whyRight": "Certa:",
+      "whyWrong": "Por que não:",
+      "progress": "{n} de {total} respondidas",
+      "score": "Você acertou {n} de {total}",
+      "retry": "Refazer"
+    }
   },
   "mdx": {
     "definition": "Definição",

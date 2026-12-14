@@ -44,6 +44,22 @@ export interface FlashcardInput {
   code?: string;
 }
 
+/** Uma alternativa de uma questão de prova. */
+export interface QuizOption {
+  text: string;
+  /** Por que esta alternativa está certa ou errada (mostrado depois de responder). */
+  why?: string;
+}
+
+/** Questão de múltipla escolha no estilo da prova, mostrada no fim da página do conceito. */
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: QuizOption[];
+  /** Índice (a partir de 0) da alternativa correta. No YAML: `answer: B`. */
+  answer: number;
+}
+
 /** Frontmatter de um arquivo `content/<trilha>/<grupo>/<slug>.<lang>.mdx`. */
 export interface ConceptFrontmatter {
   title: string;
@@ -56,6 +72,8 @@ export interface ConceptFrontmatter {
   status: ConceptStatus;
   updatedAt: string;
   flashcards?: FlashcardInput[];
+  /** Questões de múltipla escolha (`quiz:` no frontmatter). */
+  quiz?: QuizQuestion[];
   /** Marca o conceito como exemplo, com o aviso "EXEMPLO – apagar". */
   example?: boolean;
   /**

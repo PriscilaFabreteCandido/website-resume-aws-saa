@@ -26,16 +26,78 @@ flashcards:
   - id: nacl-nova
     front: "Você criou uma NACL nova e associou à subnet. O que acontece com o tráfego?"
     back: "Para tudo. Uma NACL nova só tem a regra * de Deny, na entrada e na saída, até você criar regras de Allow."
-  - id: nacl-ordem
-    front: "Em que ordem as regras de uma NACL são avaliadas?"
-    back: "Do menor número para o maior; a primeira regra que bater decide. Se nenhuma bater, vale a regra * (Deny)."
   - id: nacl-deny-antes
     front: "A NACL libera tudo na regra 100, e você precisa bloquear um IP malicioso. Que número dar à regra de Deny?"
     back: "Um número menor que 100 (ex.: 90), para ela ser avaliada antes do Allow."
-    why: "Com número maior (ex.: 200), o Allow da regra 100 bateria primeiro e o IP passaria."
+    why: "A NACL lê as regras do menor número para o maior e para na primeira que bate. Com número maior (ex.: 200), o Allow da regra 100 bateria primeiro e o IP passaria."
   - id: nacl-com-sg
     front: "Uma subnet tem NACL e a instância tem security group. O tráfego precisa passar pelos dois?"
     back: "Sim. Na entrada, passa primeiro pela NACL (subnet) e depois pelo security group (instância); os dois precisam liberar."
+  - id: nacl-entrada-efemera
+    front: "Uma EC2 numa subnet com NACL personalizada não consegue baixar atualizações. A saída 443 está liberada na NACL. O que falta?"
+    back: "Uma regra de entrada na NACL liberando as portas efêmeras (1024–65535), por onde a resposta do servidor de fora volta."
+    why: "A NACL é stateless: não sabe que aquilo é a resposta de uma conexão que a EC2 abriu. No security group isso não seria preciso (stateful)."
+quiz:
+  - id: naclq-deny-ordem
+    question: "A NACL de uma subnet tem a regra 100 liberando todo o tráfego de entrada. Você precisa bloquear o IP 198.51.100.7. Qual regra cria?"
+    answer: B
+    options:
+      - text: "Regra 200: Deny 198.51.100.7/32."
+        why: "A regra 100 é avaliada antes e libera o IP. O Deny nunca seria alcançado."
+      - text: "Regra 90: Deny 198.51.100.7/32."
+        why: "A NACL avalia do menor número para o maior e para na primeira que bate. O Deny 90 vem antes do Allow 100."
+      - text: "Regra de Deny no security group da instância."
+        why: "Security group não tem Deny."
+      - text: "Apagar a regra 100."
+        why: "Bloquearia todo o tráfego, não só o IP malicioso."
+  - id: naclq-nova-nacl
+    question: "Você criou uma NACL nova, associou à subnet de produção e todo o tráfego parou. O que aconteceu?"
+    answer: A
+    options:
+      - text: "Uma NACL nova nega tudo até você criar regras de Allow."
+        why: "Ela só tem a regra * de Deny, na entrada e na saída. A NACL padrão é que libera tudo."
+      - text: "A subnet ficou com duas NACLs e elas entraram em conflito."
+        why: "Cada subnet tem exatamente uma NACL. A nova substituiu a anterior."
+      - text: "É preciso reiniciar as instâncias para a NACL valer."
+        why: "NACL não depende das instâncias. O tráfego parou por causa das regras."
+      - text: "Os security groups foram removidos junto."
+        why: "Associar NACL não mexe nos security groups."
+  - id: naclq-resposta-site
+    question: "A NACL de um servidor web libera entrada TCP 443 de 0.0.0.0/0. Na saída, só existe a regra * de Deny. Os usuários não conseguem carregar o site. O que fazer?"
+    answer: D
+    options:
+      - text: "Liberar saída na porta 443."
+        why: "A resposta não volta para a 443 do cliente, e sim para uma porta efêmera que ele escolheu."
+      - text: "Liberar entrada nas portas 1024–65535."
+        why: "Isso serviria para respostas de conexões que a instância inicia, não para este caso."
+      - text: "Adicionar uma regra de saída no security group."
+        why: "O SG é stateful e já deixaria a resposta sair. Quem bloqueia é a NACL."
+      - text: "Liberar saída TCP nas portas 1024–65535 para 0.0.0.0/0."
+        why: "A NACL é stateless: a resposta precisa de regra própria, para as portas efêmeras do cliente."
+  - id: naclq-updates
+    question: "Uma EC2 numa subnet com NACL personalizada não consegue baixar atualizações. A NACL libera a saída na 443. O que falta?"
+    answer: C
+    options:
+      - text: "Uma regra de entrada na 443."
+        why: "Ninguém de fora está abrindo conexão na 443 da EC2. Ela é a cliente aqui."
+      - text: "Uma regra de saída nas portas efêmeras."
+        why: "Seria o caso se a EC2 fosse o servidor respondendo. Aqui ela é quem inicia."
+      - text: "Uma regra de entrada nas portas 1024–65535."
+        why: "A resposta do servidor de atualizações volta para uma porta efêmera da EC2. Sem essa regra, a NACL a descarta."
+      - text: "Uma regra de saída no security group."
+        why: "A saída do SG já vem liberada por padrão, e ele é stateful."
+  - id: naclq-varias-subnets
+    question: "Três subnets precisam das mesmas regras de rede. Como fazer com menos trabalho?"
+    answer: B
+    options:
+      - text: "Criar três NACLs iguais, uma por subnet."
+        why: "Funciona, mas triplica a manutenção."
+      - text: "Criar uma NACL e associá-la às três subnets."
+        why: "Uma NACL pode atender várias subnets. Cada subnet tem uma só NACL por vez."
+      - text: "Associar duas NACLs a cada subnet."
+        why: "Cada subnet tem exatamente uma NACL."
+      - text: "Colocar as regras no security group padrão da VPC."
+        why: "Security group é por interface de rede, não por subnet, e não tem Deny."
 ---
 
 ## Definição

@@ -3,50 +3,73 @@ title: "VPC: subnets, rotas e gateways"
 topic: Fundamentos
 domain: security
 order: 1
-tags: [vpc, redes, subnet, nat]
-relatedServices: [sg-vs-nacl, vpc-conectividade, s3-seguranca]
+tags: [vpc, redes, subnet, nat, route-table, internet-gateway, endpoint]
+relatedServices: [security-groups, sg-vs-nacl, vpc-conectividade, s3-seguranca, eni]
 status: estudando
-updatedAt: 2026-12-06
+updatedAt: 2026-12-12
 references:
   - title: "O que é a Amazon VPC?"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+  - title: "Tamanho de subnets (IPs reservados)"
+    url: "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-sizing.html"
   - title: "NAT gateways"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html"
+  - title: "NAT gateway vs NAT instance"
+    url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-comparison.html"
+  - title: "Egress-only internet gateway"
+    url: "https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html"
+  - title: "Gateway endpoints"
+    url: "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html"
   - title: "Segurança de infraestrutura na VPC (SG e NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: vpc-o-que-e
-    front: "O que é uma VPC?"
-    back: "Uma rede virtual isolada dentro de uma região da AWS, com a faixa de IPs (CIDR) que você define."
-    why: "A VPC ocupa a região inteira; quem fica presa a uma AZ é a subnet."
   - id: vpc-subnet-az
-    front: "Uma subnet pode ficar em mais de uma AZ?"
-    back: "Não. Cada subnet fica em uma única AZ. Para alta disponibilidade, crie subnets em várias AZs."
+    front: "A VPC fica numa região ou numa AZ? E a subnet?"
+    back: "A VPC ocupa a região inteira. Cada subnet fica presa a uma única AZ."
+    why: "Por isso alta disponibilidade = subnets em pelo menos duas AZs, com recursos espalhados por elas."
   - id: vpc-subnet-publica
     front: "O que torna uma subnet pública?"
-    back: "A route table dela ter uma rota 0.0.0.0/0 para um Internet Gateway."
-    why: "A instância ainda precisa de um IP público (ou Elastic IP) para ser alcançada pela internet."
+    back: "A route table dela ter uma rota 0.0.0.0/0 apontando para um Internet Gateway."
+    why: "O nome “pública” vem só da rota. Sem essa rota, a subnet é privada, mesmo que a instância tenha IP público."
+  - id: vpc-sem-acesso-internet
+    front: "Uma EC2 numa subnet pública roda um site e o security group libera a 443, mas ninguém de fora acessa (timeout). O que conferir?"
+    back: "Se a instância tem IP público ou Elastic IP, se o Internet Gateway está anexado à VPC e se a route table da subnet tem 0.0.0.0/0 → Internet Gateway. Depois, a NACL."
+    why: "Para chegar da internet, todas as peças precisam estar certas: IGW, rota, IP público, NACL e security group. Falta uma, dá timeout."
   - id: vpc-nat-gateway
     front: "Instâncias em subnet privada precisam baixar atualizações da internet, sem receber conexões de fora. O que usar?"
     back: "Um NAT Gateway numa subnet pública, com a rota 0.0.0.0/0 da subnet privada apontando para ele."
+    why: "Internet Gateway não serve: ele deixaria a internet chegar nas instâncias (e elas nem têm IP público)."
+  - id: vpc-nat-onde
+    front: "Você criou um NAT Gateway, mas as instâncias privadas continuam sem internet. Quais os dois erros mais comuns?"
+    back: "O NAT Gateway foi criado na subnet privada (precisa estar na pública), ou a route table da subnet privada não tem 0.0.0.0/0 → NAT Gateway."
+    why: "O caminho é: instância privada → NAT Gateway (subnet pública) → Internet Gateway → internet."
   - id: vpc-nat-ha
     front: "Como deixar o acesso à internet das subnets privadas resistente à queda de uma AZ?"
     back: "Um NAT Gateway em cada AZ, e cada subnet privada roteando para o NAT da própria AZ."
-    why: "O NAT Gateway é redundante só dentro da AZ onde foi criado."
+    why: "O NAT Gateway (modo zonal, o que a prova cobra) é redundante só dentro da AZ onde foi criado. Um NAT só = ponto único de falha."
+  - id: vpc-nat-instance
+    front: "NAT Gateway ou NAT instance: qual a prova prefere e quando a NAT instance aparece?"
+    back: "NAT Gateway: gerenciado pela AWS, alta disponibilidade na AZ e escala sozinho. NAT instance é uma EC2 que você mantém: só aparece quando a questão pede algo que o NAT Gateway não faz (usar como bastion, security group nela, port forwarding) ou o menor custo possível com pouco tráfego."
+    why: "Na NAT instance você cuida de patch, failover e tamanho, e precisa desligar o source/destination check."
   - id: vpc-egress-only
     front: "Instâncias com IPv6 precisam sair para a internet sem aceitar conexões de entrada. O que usar?"
     back: "Um Egress-only Internet Gateway."
-    why: "NAT Gateway é para IPv4; no IPv6 os endereços são públicos, então o egress-only faz o papel de “só saída”."
+    why: "NAT Gateway é para IPv4. No IPv6 os endereços já são públicos, então o egress-only faz o papel de “só saída”."
   - id: vpc-ips-reservados
-    front: "Quantos IPs a AWS reserva em cada subnet?"
-    back: "5: os 4 primeiros e o último. Uma subnet /24 tem 251 IPs utilizáveis."
-  - id: vpc-cidr-tamanho
-    front: "Qual o tamanho permitido para o CIDR de uma VPC (IPv4)?"
-    back: "De /16 (65.536 IPs) até /28 (16 IPs)."
-    why: "Dá para adicionar CIDRs secundários depois, mas eles não podem se sobrepor."
+    front: "Uma subnet /28 tem 16 IPs. Quantos você consegue usar?"
+    back: "11. A AWS reserva 5 IPs em toda subnet: os 4 primeiros e o último."
+    why: "Questão de “precisa de X IPs, qual o menor tamanho de subnet?” → some 5 ao que a questão pede. Uma /24 tem 251 utilizáveis."
   - id: vpc-endpoint-tipos
     front: "Qual a diferença entre VPC endpoint gateway e interface?"
-    back: "Gateway: só S3 e DynamoDB, gratuito, entra na route table. Interface (PrivateLink): quase todos os serviços, cria uma ENI com IP privado e é cobrado por hora."
+    back: "Gateway: só S3 e DynamoDB, gratuito, entra como rota na route table. Interface (PrivateLink): quase todos os serviços, cria uma ENI com IP privado na subnet e é cobrado por hora e por GB."
+  - id: vpc-endpoint-custo-nat
+    front: "EC2 em subnets privadas mandam terabytes para o S3 pelo NAT Gateway e a conta de NAT está alta. Como reduzir o custo?"
+    back: "Criar um gateway endpoint do S3 e associar às route tables das subnets privadas."
+    why: "O NAT Gateway cobra por GB processado; o gateway endpoint é gratuito e o tráfego nem sai para a internet."
+  - id: vpc-endpoint-onprem
+    front: "Servidores no data center (via Direct Connect ou VPN) precisam acessar o S3 de forma privada, pela VPC. Gateway ou interface endpoint?"
+    back: "Interface endpoint do S3: ele tem IP privado, que a rede local alcança pelo Direct Connect ou VPN."
+    why: "O gateway endpoint é só uma rota dentro da VPC: não funciona para quem vem de fora dela (rede local, peering, Transit Gateway)."
   - id: vpc-flow-logs
     front: "Como registrar o tráfego IP aceito e rejeitado na VPC para investigar um problema de conexão?"
     back: "VPC Flow Logs, na VPC, na subnet ou na interface de rede, enviando para CloudWatch Logs, S3 ou Firehose."
@@ -54,29 +77,133 @@ flashcards:
   - id: vpc-acesso-privado
     front: "Como acessar por terminal uma EC2 em subnet privada sem abrir a porta 22?"
     back: "Com o Systems Manager Session Manager."
-    why: "A alternativa clássica é um bastion host numa subnet pública, mas ele exige SSH aberto e manutenção."
+    why: "A alternativa clássica é um bastion host numa subnet pública, mas ele exige SSH aberto e manutenção. “Sem abrir porta” ou “sem bastion” → Session Manager."
+quiz:
+  - id: vpcq-tres-camadas
+    question: "Uma aplicação tem ALB, EC2 e banco RDS. O banco não pode ser alcançado pela internet, e as EC2 precisam baixar patches. Qual arquitetura atende com segurança?"
+    answer: C
+    options:
+      - text: "Tudo em subnets públicas, com security groups restritivos."
+        why: "Funciona, mas expõe EC2 e banco à internet sem necessidade. Não é a melhor prática."
+      - text: "ALB, EC2 e RDS em subnets privadas, com rota 0.0.0.0/0 para o Internet Gateway."
+        why: "Rota para o Internet Gateway transforma a subnet em pública. E o ALB não receberia tráfego da internet."
+      - text: "ALB em subnets públicas; EC2 e RDS em subnets privadas; NAT Gateway em subnet pública para as EC2 saírem."
+        why: "Só o ALB fica exposto. As EC2 saem pelo NAT, e ninguém de fora inicia conexão com elas ou com o banco."
+      - text: "ALB em subnets públicas; EC2 e RDS em subnets privadas; NAT Gateway numa subnet privada."
+        why: "O NAT Gateway precisa ficar na subnet pública, que tem a rota para o Internet Gateway."
+  - id: vpcq-custo-s3
+    question: "EC2 em subnets privadas enviam terabytes por dia para o S3 pelo NAT Gateway, e a conta de NAT está alta. Qual a solução mais barata e com menos esforço?"
+    answer: A
+    options:
+      - text: "Criar um gateway endpoint do S3 e associá-lo às route tables das subnets privadas."
+        why: "É gratuito, só entra uma rota, e o tráfego para o S3 deixa de passar pelo NAT."
+      - text: "Criar um interface endpoint do S3 nas subnets privadas."
+        why: "Funciona, mas é cobrado por hora e por GB. Para quem está dentro da VPC, o gateway endpoint é mais barato."
+      - text: "Mover as EC2 para subnets públicas."
+        why: "Tira o custo do NAT, mas expõe as instâncias à internet. Piora a segurança."
+      - text: "Trocar o NAT Gateway por uma NAT instance."
+        why: "Aumenta o trabalho operacional (patch, failover) e o tráfego continua saindo pela internet."
+  - id: vpcq-nat-az
+    question: "Há um único NAT Gateway, na AZ-a. Quando a AZ-a caiu, as subnets privadas da AZ-b também perderam o acesso à internet. Como evitar?"
+    answer: B
+    options:
+      - text: "Aumentar o tamanho do NAT Gateway."
+        why: "Não existe tamanho para escolher, e o problema não é banda: é ponto único de falha."
+      - text: "Criar um NAT Gateway em cada AZ e apontar a route table de cada subnet privada para o NAT da própria AZ."
+        why: "O NAT Gateway (zonal) é redundante só dentro da AZ dele. Um por AZ elimina a dependência entre AZs."
+      - text: "Adicionar um segundo Internet Gateway na VPC."
+        why: "A VPC só tem um Internet Gateway, e ele já é altamente disponível. O ponto fraco era o NAT."
+      - text: "Colocar um Elastic IP em cada instância privada."
+        why: "Instância privada com IP público continua sem rota para a internet, e isso iria contra o desenho privado."
+  - id: vpcq-onprem-s3
+    question: "Servidores no data center, ligados à VPC por Direct Connect, precisam acessar o S3 de forma privada, sem internet, passando pela VPC. O que usar?"
+    answer: D
+    options:
+      - text: "Um gateway endpoint do S3."
+        why: "O gateway endpoint é só uma rota dentro da VPC. Tráfego vindo da rede local não consegue usá-lo."
+      - text: "Um NAT Gateway na VPC."
+        why: "O NAT leva o tráfego para a internet, que é justamente o que a questão quer evitar."
+      - text: "VPC peering com o S3."
+        why: "Peering liga duas VPCs. O S3 não é uma VPC."
+      - text: "Um interface endpoint do S3."
+        why: "Ele tem IP privado na subnet, que a rede local alcança pelo Direct Connect ou pela VPN."
+  - id: vpcq-sem-ip-publico
+    question: "Uma EC2 nova numa subnet pública roda um site. O security group libera a porta 80, a NACL é a padrão e a route table tem 0.0.0.0/0 → Internet Gateway. Ninguém consegue acessar. O que falta?"
+    answer: B
+    options:
+      - text: "Uma rota 0.0.0.0/0 para um NAT Gateway."
+        why: "O NAT serve para subnets privadas saírem. Ele não deixa ninguém de fora entrar."
+      - text: "Um IP público ou um Elastic IP na instância."
+        why: "Sem endereço público, a internet não tem como chegar até a instância, mesmo com a rota e o security group certos."
+      - text: "Uma regra de saída na porta 80 no security group."
+        why: "O security group é stateful: a resposta sai sozinha. E a saída já vem liberada por padrão."
+      - text: "Uma regra de Allow na NACL padrão."
+        why: "A NACL padrão já libera todo o tráfego de entrada e de saída."
 ---
 
 ## Definição
 
 <Definicao>
-A **VPC** (Virtual Private Cloud) é a sua rede privada dentro de uma região da AWS. Você escolhe a faixa de IPs, divide em **subnets** (uma por AZ) e decide por **route tables** e **gateways** o que fala com a internet e o que fica escondido.
+A **VPC** (Virtual Private Cloud) é a sua rede privada dentro de uma região da AWS. Você escolhe a faixa de IPs, divide em **subnets** (cada uma numa AZ) e decide, pelas **route tables** e pelos **gateways**, o que fala com a internet e o que fica escondido.
 </Definicao>
+
+## Pontos-chave
+
+- A **VPC é regional**; a **subnet fica numa AZ só**. Alta disponibilidade = subnets em **duas ou mais AZs**.
+- O que faz uma subnet ser **pública** é a **rota 0.0.0.0/0 → Internet Gateway** na route table dela. Só isso.
+- Para uma EC2 ser acessada da internet, ela também precisa de **IP público ou Elastic IP**.
+- Subnet privada sai para a internet pelo **NAT Gateway**, que fica na **subnet pública**. Ninguém de fora entra por ele.
+- Um **NAT Gateway por AZ**: ele só é redundante dentro da própria AZ.
+- **IPv6, só saída** → **Egress-only Internet Gateway** (o “NAT” do IPv6).
+- A AWS reserva **5 IPs** em toda subnet (os 4 primeiros e o último).
+- **S3 e DynamoDB** sem internet → **gateway endpoint** (grátis). Outros serviços → **interface endpoint** (pago).
+- Toda route table tem a rota **local**: todas as subnets da mesma VPC se falam por padrão. Quem filtra é o **security group** e a **NACL**.
 
 ## Explicação
 
 As peças principais:
 
 - **Subnet**: um pedaço da VPC, preso a uma AZ. Pública ou privada, dependendo da rota.
-- **Route table**: diz para onde vai o tráfego de cada subnet.
-- **Internet Gateway (IGW)**: a porta da VPC para a internet, nos dois sentidos.
-- **NAT Gateway**: deixa as subnets privadas **saírem** para a internet, sem aceitar conexões de fora. Fica numa subnet pública.
+- **Route table**: a lista de “para onde vai cada destino”. Cada subnet usa uma.
+- **Internet Gateway (IGW)**: a porta da VPC para a internet, nos dois sentidos. Um por VPC.
+- **NAT Gateway**: deixa as subnets privadas **saírem** para a internet, sem aceitar conexões de fora.
 - **VPC endpoint**: acesso privado a serviços da AWS (S3, DynamoDB, SQS...) sem passar pela internet.
 
-O desenho comum: balanceador em subnets públicas, aplicação e banco em subnets privadas, tudo repetido em pelo menos duas AZs.
+O desenho que mais aparece na prova: balanceador (ALB) em subnets públicas, aplicação e banco em subnets privadas, tudo repetido em pelo menos duas AZs.
 
 <Analogia>
-A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as placas nas ruas internas. O Internet Gateway é a portaria principal. O NAT Gateway é o serviço de entregas: os moradores pedem coisas de fora, mas ninguém de fora entra no bloco.
+A VPC é um condomínio fechado. As subnets são os blocos; as route tables são as placas nas ruas internas, dizendo para onde cada caminho leva. O Internet Gateway é a portaria principal. O NAT Gateway é o serviço de entregas: os moradores dos blocos fechados pedem coisas de fora, mas ninguém de fora entra no bloco.
+</Analogia>
+
+## A route table decide: pública ou privada
+
+Assim como no security group o que importa é **quem abre a conexão**, na subnet o que importa é **para onde a rota manda o tráfego da internet** (o destino `0.0.0.0/0`, que quer dizer “qualquer lugar”).
+
+<Comparacao titulo="Route table de cada subnet">
+
+| Subnet  | Destino        | Alvo                 | O que significa                                       |
+| ------- | -------------- | -------------------- | ----------------------------------------------------- |
+| Pública | `10.0.0.0/16`  | `local`              | Fala com o resto da VPC (toda route table tem)        |
+| Pública | `0.0.0.0/0`    | Internet Gateway     | Internet entra e sai: por isso ela é **pública**      |
+| Privada | `10.0.0.0/16`  | `local`              | Fala com o resto da VPC                               |
+| Privada | `0.0.0.0/0`    | NAT Gateway          | Só **sai** para a internet; ninguém de fora entra     |
+
+</Comparacao>
+
+Uma subnet privada pode nem ter a rota `0.0.0.0/0`: aí ela não fala com a internet de jeito nenhum (só com a VPC e com os endpoints).
+
+### Checklist: por que a internet não chega na minha EC2?
+
+Para uma EC2 receber acesso da internet, **todas** estas peças precisam estar certas. Faltou uma, dá **timeout**:
+
+1. A VPC tem um **Internet Gateway anexado**.
+2. A route table da subnet tem **0.0.0.0/0 → Internet Gateway** (subnet pública).
+3. A instância tem **IP público ou Elastic IP**.
+4. A **NACL** da subnet libera a porta na entrada e as portas efêmeras na saída.
+5. O **security group** libera a porta na entrada.
+
+<Analogia>
+É como receber uma visita em casa: o condomínio precisa ter portaria (IGW), a rua precisa levar até o seu bloco (rota), a sua casa precisa ter número na rua (IP público), a guarita do bloco precisa deixar passar (NACL) e o porteiro do prédio também (security group).
 </Analogia>
 
 ## Subnet pública vs privada
@@ -87,9 +214,64 @@ A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as 
 | ----------------------- | ------------------------------------- | -------------------------------------------- |
 | Rota 0.0.0.0/0          | Para o Internet Gateway               | Para um NAT Gateway (ou nenhuma)             |
 | Recebe conexão de fora? | Sim, se a instância tiver IP público  | Não                                          |
+| Sai para a internet?    | Sim, direto pelo IGW                  | Só pelo NAT Gateway                          |
 | O que costuma ficar     | ALB, NAT Gateway, bastion             | Aplicação, banco de dados, cache             |
 
 </Comparacao>
+
+## NAT Gateway: sair sem deixar entrar
+
+O caminho de uma instância privada baixando uma atualização:
+
+**EC2 privada → NAT Gateway (subnet pública) → Internet Gateway → internet**
+
+A resposta volta pelo mesmo caminho. Mas uma conexão que **começa lá fora** não tem como chegar na EC2: o NAT Gateway só deixa passar o que foi iniciado de dentro.
+
+- O NAT Gateway público fica na **subnet pública** e usa um **Elastic IP**.
+- Ele é redundante **só dentro da AZ** onde foi criado. Por isso: **um NAT Gateway por AZ**, cada subnet privada apontando para o da própria AZ.
+- Não dá para colocar security group no NAT Gateway (quem filtra é o SG das instâncias e a NACL).
+- Começa com 5 Gbps e escala sozinho até 100 Gbps.
+
+<Atencao>
+Existe também um modo **regional** do NAT Gateway, mais novo, que se espalha pelas AZs sozinho e nem precisa de subnet pública. A maioria das questões e dos materiais ainda cobra o modo **zonal** (o padrão): NAT na subnet pública e um por AZ.
+</Atencao>
+
+<Comparacao titulo="NAT Gateway vs NAT instance">
+
+|                       | NAT Gateway                          | NAT instance (uma EC2)                         |
+| --------------------- | ------------------------------------ | ---------------------------------------------- |
+| Quem mantém           | A AWS                                | Você (patch, tamanho, failover)                |
+| Disponibilidade       | Alta, dentro da AZ                   | Você monta o failover com scripts              |
+| Banda                 | Escala até 100 Gbps                  | Depende do tipo da instância                   |
+| Security group        | Não aceita                           | Aceita                                         |
+| Usar como bastion     | Não                                  | Sim                                            |
+| Detalhe de configuração | Nenhum                             | Desligar o source/destination check            |
+
+</Comparacao>
+
+Na prova, **NAT Gateway** é quase sempre a resposta (“gerenciado”, “alta disponibilidade”, “menos esforço operacional”). A NAT instance só ganha quando a questão pede algo que o NAT Gateway não faz.
+
+## VPC endpoints: falar com a AWS sem sair para a internet
+
+Sem endpoint, uma EC2 privada que acessa o S3 vai pelo NAT Gateway e pela internet, e o NAT cobra **por GB**. O endpoint cria um caminho privado, dentro da rede da AWS.
+
+<Comparacao titulo="Gateway endpoint vs interface endpoint">
+
+|                             | Gateway endpoint                    | Interface endpoint (PrivateLink)             |
+| --------------------------- | ----------------------------------- | -------------------------------------------- |
+| Serviços                    | **Só S3 e DynamoDB**                | Quase todos (SQS, SNS, KMS, S3, API Gateway…) |
+| Como funciona               | Uma rota na route table             | Uma ENI com IP privado na subnet             |
+| Custo                       | Grátis                              | Por hora + por GB                            |
+| Acesso da rede local (VPN/DX) ou de outra VPC | Não                | Sim                                          |
+| Security group              | Não tem                             | Tem (é uma ENI)                              |
+
+</Comparacao>
+
+<Analogia>
+O gateway endpoint é uma placa nova na rua interna do condomínio: “S3, por aqui”. Só quem já está dentro do condomínio vê a placa. O interface endpoint é uma lojinha do S3 aberta dentro de um dos blocos, com endereço próprio: quem vem de fora pelo túnel (VPN ou Direct Connect) também consegue chegar nela.
+</Analogia>
+
+Para o bucket aceitar acesso **só** pelo endpoint, use a bucket policy com a condição `aws:SourceVpce` (veja [Segurança no S3](/pt/saa/s3/s3-seguranca/)).
 
 ## Quando usar / Quando NÃO usar
 
@@ -97,9 +279,10 @@ A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as 
 <Usar titulo="Faça">
 
 - Subnets em pelo menos duas AZs
-- Banco e aplicação em subnets privadas
+- Banco e aplicação em subnets privadas, só o ALB na pública
 - Um NAT Gateway por AZ quando a saída para a internet for crítica
 - Gateway endpoint para S3 e DynamoDB (é gratuito)
+- Session Manager em vez de bastion com a porta 22 aberta
 
 </Usar>
 <Evitar titulo="Evite">
@@ -107,6 +290,7 @@ A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as 
 - Colocar o banco de dados numa subnet pública
 - Um único NAT Gateway para todas as AZs em produção
 - Mandar tráfego para o S3 pelo NAT Gateway quando um endpoint resolve
+- Usar gateway endpoint para quem vem da rede local: não funciona
 
 </Evitar>
 </QuandoUsar>
@@ -115,13 +299,13 @@ A VPC é um condomínio fechado. As subnets são os blocos; as route tables, as 
 
 <Comparacao titulo="Gateways e endpoints da VPC">
 
-| Peça                        | Para que serve                                         | Custo                    |
-| --------------------------- | ------------------------------------------------------ | ------------------------ |
-| Internet Gateway            | Entrada e saída da internet (subnet pública)           | Grátis                   |
-| NAT Gateway                 | Só saída para a internet, IPv4 (subnet privada)        | Por hora + por GB        |
-| Egress-only Internet Gateway | Só saída para a internet, IPv6                        | Grátis                   |
-| Gateway endpoint            | S3 e DynamoDB sem internet, pela route table           | Grátis                   |
-| Interface endpoint          | Outros serviços sem internet, por ENI (PrivateLink)    | Por hora + por GB        |
+| Peça                         | Para que serve                                         | Custo                    |
+| ---------------------------- | ------------------------------------------------------ | ------------------------ |
+| Internet Gateway             | Entrada e saída da internet (subnet pública)           | Grátis                   |
+| NAT Gateway                  | Só saída para a internet, IPv4 (subnet privada)        | Por hora + por GB        |
+| Egress-only Internet Gateway | Só saída para a internet, IPv6                         | Grátis                   |
+| Gateway endpoint             | S3 e DynamoDB sem internet, pela route table           | Grátis                   |
+| Interface endpoint           | Outros serviços sem internet, por ENI (PrivateLink)    | Por hora + por GB        |
 
 </Comparacao>
 
@@ -138,13 +322,25 @@ NAT Gateway fica na subnet **pública**. Alternativa que coloca o NAT na subnet 
 </Atencao>
 
 <Atencao>
-“Acessar o S3 sem passar pela internet” → gateway endpoint, não NAT Gateway. O NAT funciona, mas sai pela internet e custa por GB.
+“Subnet privada precisa sair para a internet” → NAT Gateway. Alternativa com **Internet Gateway** na rota da subnet privada está errada: isso a transformaria em pública.
+</Atencao>
+
+<Atencao>
+“Acessar o S3 sem passar pela internet” ou “reduzir o custo do NAT com o S3” → **gateway endpoint**. O NAT funciona, mas sai pela internet e cobra por GB.
+</Atencao>
+
+<Atencao>
+“Rede local acessando o S3 de forma privada pela VPC” → **interface endpoint**. O gateway endpoint só vale para quem está dentro da VPC.
+</Atencao>
+
+<Atencao>
+“Alta disponibilidade do NAT” → um NAT Gateway **em cada AZ**. Um só é ponto único de falha.
 </Atencao>
 
 <Dica>
-“Subnet privada precisa baixar atualizações” → NAT Gateway. “IPv6, só saída” → Egress-only Internet Gateway. “Investigar tráfego rejeitado” → VPC Flow Logs.
+“Subnet privada precisa baixar atualizações” → NAT Gateway. “IPv6, só saída” → Egress-only Internet Gateway. “Investigar tráfego rejeitado” → VPC Flow Logs. “Acesso ao terminal sem porta 22 e sem bastion” → Session Manager. “Gerenciado, menos esforço” → NAT Gateway, não NAT instance.
 </Dica>
 
 ## Resumo em 1 linha
 
-<Resumo>Subnet presa a uma AZ; pública se a rota vai ao Internet Gateway; privada sai pelo NAT; serviços da AWS por endpoint.</Resumo>
+<Resumo>VPC na região, subnet numa AZ; pública se a rota vai ao Internet Gateway; privada sai pelo NAT (na pública, um por AZ); S3 e DynamoDB pelo gateway endpoint, o resto pelo interface endpoint.</Resumo>

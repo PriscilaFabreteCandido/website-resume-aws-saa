@@ -28,23 +28,9 @@ flashcards:
     front: "Dá para mover uma ENI para uma instância em outra AZ?"
     back: "Não. A ENI pertence a uma subnet, e a subnet a uma AZ. Só move entre instâncias da mesma AZ."
     why: "Failover entre AZs: Elastic IP reassociado, Route 53 com health check ou um load balancer."
-  - id: eni-primaria
-    front: "Dá para desanexar a ENI primária (eth0) de uma instância?"
-    back: "Não. A primária fica com a instância até o fim; só as ENIs secundárias podem ser desanexadas e movidas."
-    why: "Por isso o IP que precisa “migrar” no failover fica numa ENI secundária."
-  - id: eni-sg
-    front: "Security groups são associados à instância ou à ENI?"
-    back: "À ENI. Duas ENIs da mesma instância podem ter security groups diferentes (até 5 por ENI, por padrão)."
-  - id: eni-dual-homed
-    front: "Uma instância precisa de uma rede só para gerência, separada do tráfego da aplicação, com regras diferentes. Como fazer?"
-    back: "Anexar uma segunda ENI numa outra subnet (da mesma AZ), com o seu próprio security group."
   - id: eni-licenca-mac
     front: "Um software tem a licença presa ao endereço MAC. Como trocar a instância sem perder a licença?"
     back: "Usar uma ENI secundária e movê-la para a instância nova: o MAC pertence à ENI, não à instância."
-  - id: eni-banda
-    front: "Anexar mais ENIs aumenta a largura de banda de rede da instância?"
-    back: "Não. A banda depende do tipo e tamanho da instância e do enhanced networking (ENA)."
-    why: "Para mais banda: instância maior ou com mais rede (ex.: letra “n”, como c7gn)."
   - id: eni-ena-efa
     front: "Qual a diferença entre ENI, ENA e EFA?"
     back: "ENI: a placa de rede virtual. ENA: o enhanced networking, mais banda e menos latência, sem custo extra. EFA: ENA + comunicação direta entre nós que pula o sistema operacional, para HPC e ML."
@@ -56,10 +42,67 @@ flashcards:
     front: "Uma EC2 que funciona como NAT instance ou firewall não consegue encaminhar tráfego de outras máquinas. O que desligar?"
     back: "O source/destination check da ENI dela."
     why: "Por padrão a ENI só aceita tráfego em que ela mesma é a origem ou o destino."
-  - id: eni-gerenciadas
-    front: "Lambda numa VPC, interface endpoints e NAT Gateway criam o que na sua subnet?"
-    back: "ENIs gerenciadas pela AWS (requester-managed). Cada uma ocupa um IP da subnet."
-    why: "Por isso subnet pequena pode ficar sem IP livre quando muitas funções Lambda escalam."
+quiz:
+  - id: eniq-failover-ip
+    question: "Uma aplicação legada é acessada por um IP privado fixo. Se a instância falhar, outra na mesma AZ precisa assumir esse IP em segundos, sem mudar DNS. O que fazer?"
+    answer: B
+    options:
+      - text: "Mudar o IP privado da ENI primária da instância reserva."
+        why: "O IP principal da ENI primária não pode ser trocado depois de criado."
+      - text: "Colocar o IP numa ENI secundária e movê-la para a instância reserva na falha."
+        why: "A ENI é separada da instância: IP, MAC e security groups vão junto com ela."
+      - text: "Criar uma AMI e subir uma nova instância com o mesmo IP."
+        why: "Demora minutos, não segundos."
+      - text: "Usar um Network Load Balancer com IP fixo."
+        why: "Mudaria o endereço que os clientes usam; a questão quer manter o mesmo IP privado."
+  - id: eniq-outra-az
+    question: "A instância reserva está em outra AZ. Mover a ENI secundária para ela resolve o failover?"
+    answer: D
+    options:
+      - text: "Sim, a ENI pode ser anexada em qualquer AZ da região."
+        why: "A ENI pertence a uma subnet, e a subnet a uma AZ."
+      - text: "Sim, desde que as duas AZs estejam na mesma VPC."
+        why: "Mesmo na mesma VPC, a ENI não sai da AZ dela."
+      - text: "Sim, se a ENI tiver um Elastic IP."
+        why: "O Elastic IP pode mudar de instância, mas a ENI continua presa à AZ."
+      - text: "Não. Para failover entre AZs, use Elastic IP reassociado, Route 53 com health check ou um load balancer."
+        why: "A ENI só se move entre instâncias da mesma AZ."
+  - id: eniq-hpc
+    question: "Uma simulação HPC com MPI precisa da menor latência possível entre os nós. Qual combinação?"
+    answer: A
+    options:
+      - text: "Elastic Fabric Adapter (EFA) nas instâncias + cluster placement group."
+        why: "O EFA pula o sistema operacional na comunicação entre nós, e o cluster coloca as instâncias próximas."
+      - text: "Várias ENIs por instância + spread placement group."
+        why: "Mais ENIs não aumentam banda nem reduzem latência, e o spread espalha as instâncias."
+      - text: "ENA + partition placement group."
+        why: "O ENA ajuda, mas não tem o desvio do sistema operacional do EFA; a partition não é a de menor latência."
+      - text: "Instâncias em várias AZs para paralelizar."
+        why: "Várias AZs aumentam a latência entre os nós."
+  - id: eniq-nat-instance
+    question: "Uma EC2 configurada como NAT instance não encaminha o tráfego das instâncias privadas. As rotas estão certas. O que falta?"
+    answer: C
+    options:
+      - text: "Anexar uma segunda ENI."
+        why: "Não resolve: o bloqueio é uma verificação da ENI."
+      - text: "Associar um security group que libere tudo."
+        why: "Pode ser necessário liberar portas, mas o motivo clássico é outro."
+      - text: "Desligar o source/destination check da ENI."
+        why: "Por padrão, a ENI só aceita tráfego em que ela é a origem ou o destino. Quem encaminha tráfego precisa disso desligado."
+      - text: "Trocar a instância por uma maior."
+        why: "Tamanho não muda o bloqueio de encaminhamento."
+  - id: eniq-licenca-mac
+    question: "Um software tem a licença presa ao endereço MAC. A instância precisa ser trocada por uma nova sem perder a licença. O que fazer?"
+    answer: B
+    options:
+      - text: "Copiar o MAC para a nova instância nas configurações de rede."
+        why: "Não dá para definir o MAC na mão: ele pertence à ENI."
+      - text: "Usar uma ENI secundária e movê-la para a nova instância."
+        why: "O MAC é da ENI, não da instância, então vai junto com ela."
+      - text: "Usar um Elastic IP."
+        why: "O Elastic IP preserva o IP, não o endereço MAC."
+      - text: "Criar uma AMI da instância antiga."
+        why: "A nova instância nasce com uma ENI nova e um MAC novo."
 ---
 
 ## Definição

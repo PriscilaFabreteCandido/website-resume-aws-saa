@@ -5,6 +5,7 @@ import { Mermaid } from "@/components/mdx/Mermaid";
 import { EniDuasRedes, EniFailover } from "@/components/mdx/EniDiagrams";
 import { PartitionFalha, PlacementGroups } from "@/components/mdx/PlacementGroups";
 import { ResponsiveTable } from "@/components/mdx/ResponsiveTable";
+import { RdsRestaurante } from "@/components/mdx/RdsRestaurante";
 import { S3Chaves } from "@/components/mdx/S3Chaves";
 import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
 import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
@@ -58,6 +59,9 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     S3Lifecycle: () => <S3Lifecycle lang={lang} />,
     EfsMultiAz: () => <EfsMultiAz lang={lang} />,
     EfsClasses: () => <EfsClasses lang={lang} />,
+
+    // RDS e Aurora: "vídeo" da analogia do restaurante (Multi-AZ, read replica, banco de dev).
+    RdsRestaurante: () => <RdsRestaurante lang={lang} />,
 
     // Termos do glossário (marcados pelo lib/rehype-glossary): balão com o que é a sigla.
     abbr: ({ children, ...props }: { children?: ReactNode; "data-term"?: string }) =>

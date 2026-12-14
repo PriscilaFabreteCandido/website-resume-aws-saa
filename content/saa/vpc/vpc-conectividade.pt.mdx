@@ -43,6 +43,67 @@ flashcards:
     front: "Funcionários em home office precisam acessar recursos privados da VPC pelo notebook. O que usar?"
     back: "AWS Client VPN (baseado em OpenVPN)."
     why: "Site-to-Site VPN liga redes inteiras; Client VPN liga pessoas, uma a uma."
+quiz:
+  - id: vpcconnq-transitivo
+    question: "A VPC A tem peering com a B, e a B tem peering com a C. A aplicação da VPC A precisa falar com a VPC C. O que fazer?"
+    answer: B
+    options:
+      - text: "Nada: o tráfego passa pela VPC B."
+        why: "Peering não é transitivo. A não alcança C através de B."
+      - text: "Criar um peering direto entre A e C (ou usar um Transit Gateway)."
+        why: "Peering só liga as duas VPCs da conexão. Para A falar com C, é preciso uma ligação direta ou um hub transitivo."
+      - text: "Adicionar na route table de A uma rota para C via o peering A–B."
+        why: "A AWS não encaminha esse tráfego: peering não é transitivo, mesmo com a rota."
+      - text: "Criar um NAT Gateway na VPC B."
+        why: "NAT serve para saída à internet, não para rotear entre VPCs."
+  - id: vpcconnq-muitas-vpcs
+    question: "Uma empresa tem 60 VPCs em várias contas e um data center. Todas precisam se falar, com gerenciamento centralizado. O que usar?"
+    answer: C
+    options:
+      - text: "VPC peering entre todas as VPCs."
+        why: "Seria uma malha de centenas de conexões, difícil de manter, e sem caminho transitivo para o data center."
+      - text: "Uma Site-to-Site VPN por VPC."
+        why: "Liga o data center a cada VPC, mas não liga as VPCs entre si e dá muito trabalho."
+      - text: "AWS Transit Gateway."
+        why: "Um hub regional: VPCs e VPNs se ligam nele, e o roteamento é transitivo."
+      - text: "AWS PrivateLink."
+        why: "Expõe um serviço específico, não conecta redes inteiras."
+  - id: vpcconnq-rapido
+    question: "A empresa precisa ligar o data center à VPC com tráfego criptografado ainda esta semana. O que usar?"
+    answer: A
+    options:
+      - text: "AWS Site-to-Site VPN."
+        why: "Túneis IPsec pela internet: criptografados e sobem em minutos."
+      - text: "AWS Direct Connect."
+        why: "Leva semanas para ser instalado e não é criptografado por padrão."
+      - text: "VPC peering com o data center."
+        why: "Peering liga VPCs da AWS, não redes locais."
+      - text: "AWS Client VPN."
+        why: "Liga pessoas (notebooks), uma a uma, não a rede do data center."
+  - id: vpcconnq-saas
+    question: "Uma empresa SaaS quer oferecer sua API, que roda atrás de um NLB, para centenas de clientes em suas próprias VPCs. Vários clientes usam o mesmo CIDR. O que usar?"
+    answer: D
+    options:
+      - text: "VPC peering com cada cliente."
+        why: "Não funciona com CIDRs sobrepostos e expõe a VPC inteira."
+      - text: "Transit Gateway compartilhado com todos os clientes."
+        why: "Também não aceita CIDRs sobrepostos e conecta redes inteiras."
+      - text: "Expor a API na internet com um Internet Gateway."
+        why: "A questão quer acesso privado."
+      - text: "AWS PrivateLink (endpoint service na frente do NLB)."
+        why: "Os clientes criam interface endpoints. Funciona com CIDR sobreposto e expõe só o serviço."
+  - id: vpcconnq-home-office
+    question: "Funcionários em home office precisam acessar aplicações internas que estão em subnets privadas da VPC. O que usar?"
+    answer: B
+    options:
+      - text: "AWS Site-to-Site VPN."
+        why: "Liga uma rede inteira (o escritório) à VPC, não cada pessoa."
+      - text: "AWS Client VPN."
+        why: "Acesso de usuários, um a um, do notebook para a VPC."
+      - text: "AWS Direct Connect."
+        why: "Link físico entre data center e AWS, não serve para pessoas em casa."
+      - text: "Colocar as aplicações em subnets públicas."
+        why: "Exporia as aplicações internas para a internet."
 ---
 
 ## Definição

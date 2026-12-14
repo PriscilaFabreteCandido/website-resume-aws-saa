@@ -119,6 +119,18 @@
     "study": "Study now",
     "navLabel": "Concept navigation",
     "references": "AWS references",
+    "quiz": {
+      "title": "Exam questions",
+      "hint": "SAA-C03 style. Pick an option to see the answer and why each option is right or wrong.",
+      "number": "Question {n} of {total}",
+      "right": "Correct",
+      "wrong": "Wrong",
+      "whyRight": "Correct:",
+      "whyWrong": "Why not:",
+      "progress": "{n} of {total} answered",
+      "score": "You got {n} of {total} right",
+      "retry": "Try again"
+    },
     "referencesHint": "Official AWS documentation, to check the numbers and go deeper."
   },
   "mdx": {

@@ -51,7 +51,8 @@
       { "slug": "service-quotas", "order": 9, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
       { "slug": "datasync", "order": 10, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
       { "slug": "athena", "order": 11, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
-      { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } }
+      { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } },
+      { "slug": "rds", "order": 13, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } }
     ],
     "domains": [
       {

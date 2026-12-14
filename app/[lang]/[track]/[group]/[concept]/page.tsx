@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ReviewButton, Toc } from "@/components/concept/ConceptClient";
+import { Quiz } from "@/components/concept/Quiz";
 import { ClockIcon, GlobeIcon } from "@/components/icons";
 import { DomainBadge } from "@/components/DomainBadge";
 import { conceptParams, getConcept, getDomain, getGroup, getTrack } from "@/lib/content";
@@ -39,6 +40,9 @@ export default async function ConceptPage({ params }: { params: Params }) {
   const { summary, frontmatter, headings, prev, next, related } = data;
   const content = await renderMdx(data.body, dict, lang);
   const cards = frontmatter.flashcards?.length ?? 0;
+  const quiz = frontmatter.quiz ?? [];
+  // As questões entram no índice lateral, depois das seções do texto.
+  const toc = quiz.length > 0 ? [...headings, { id: "questoes", text: dict.concept.quiz.title }] : headings;
   const groupName = group.name[lang];
   const domain = getDomain(track.slug, summary.domain);
 
@@ -99,11 +103,11 @@ export default async function ConceptPage({ params }: { params: Params }) {
               {dict.concept.fallback}
             </p>
           )}
-          {headings.length > 0 && (
+          {toc.length > 0 && (
             <details className="rounded-2xl border-[1.5px] border-line xl:hidden">
               <summary className="cursor-pointer px-4 py-3 font-bold">{dict.concept.toc}</summary>
               <ul className="flex flex-col px-2 pb-3">
-                {headings.map((h) => (
+                {toc.map((h) => (
                   <li key={h.id}>
                     <a href={`#${h.id}`} className="block rounded-xl px-3 py-2 text-muted no-underline hover:bg-sunken hover:text-ink">
                       {h.text}
@@ -116,6 +120,8 @@ export default async function ConceptPage({ params }: { params: Params }) {
         </header>
 
         <div className="mdx">{content}</div>
+
+        {quiz.length > 0 && <Quiz questions={quiz} />}
 
         {frontmatter.references && frontmatter.references.length > 0 && (
           <section aria-labelledby="h-refs" className="flex flex-col gap-3 rounded-[26px] border-[1.5px] border-line px-6 py-5">
@@ -205,7 +211,7 @@ export default async function ConceptPage({ params }: { params: Params }) {
       </article>
 
       <aside className="sticky top-6 hidden w-[220px] flex-col gap-5 pt-12 xl:flex">
-        <Toc headings={headings} conceptKey={summary.key} path={summary.path} title={summary.title} />
+        <Toc headings={toc} conceptKey={summary.key} path={summary.path} title={summary.title} />
         <ReviewButton conceptKey={summary.key} variant="small" />
       </aside>
     </div>

@@ -36,10 +36,6 @@ flashcards:
     front: "Um único Direct Connect precisa alcançar VPCs em várias regiões (e até em outras contas). O que usar?"
     back: "Direct Connect Gateway: um recurso global que liga uma private VIF a Virtual Private Gateways de qualquer região e conta."
     why: "Sem ele, uma private VIF liga a um só Virtual Private Gateway, na mesma região do link."
-  - id: dx-gateway-transitivo
-    front: "Duas VPCs estão associadas ao mesmo Direct Connect Gateway. Uma consegue falar com a outra através dele?"
-    back: "Não. O Direct Connect Gateway liga a rede local às VPCs, não as VPCs entre si."
-    why: "VPC com VPC → peering ou Transit Gateway."
   - id: dx-gateway-tgw
     front: "A rede local precisa alcançar dezenas de VPCs em várias regiões por um Direct Connect, e as VPCs também conversam entre si. Qual arquitetura?"
     back: "Transit VIF → Direct Connect Gateway → Transit Gateways (um por região), com as VPCs ligadas aos Transit Gateways."
@@ -59,9 +55,67 @@ flashcards:
     front: "Carga crítica de produção: qual o modelo de Direct Connect com a maior resiliência?"
     back: "Máxima resiliência: conexões em dispositivos separados em pelo menos dois locais do Direct Connect."
     why: "Duas conexões no mesmo local não protegem contra a queda do local inteiro."
-  - id: dx-lag
-    front: "Você quer somar a banda de várias conexões Direct Connect dedicadas e gerenciá-las como uma só. O que usar?"
-    back: "Um LAG (link aggregation group): conexões dedicadas de mesma velocidade, no mesmo local, ativas ao mesmo tempo."
+quiz:
+  - id: dxq-criptografia
+    question: "O tráfego entre o data center e a AWS passa por um Direct Connect e agora precisa ser criptografado. O que fazer?"
+    answer: C
+    options:
+      - text: "Nada: o Direct Connect já é criptografado."
+        why: "O Direct Connect não é criptografado por padrão."
+      - text: "Trocar a private VIF por uma public VIF."
+        why: "O tipo de VIF muda o destino, não a criptografia."
+      - text: "Criar uma VPN IPsec por cima do Direct Connect (ou usar MACsec numa conexão dedicada compatível)."
+        why: "A VPN sobre o DX criptografa e mantém o link privado e estável."
+      - text: "Ativar criptografia no Direct Connect Gateway."
+        why: "O Direct Connect Gateway não tem essa opção."
+  - id: dxq-backup
+    question: "Qual o backup mais econômico para uma conexão Direct Connect?"
+    answer: A
+    options:
+      - text: "Uma Site-to-Site VPN."
+        why: "Usa a internet que você já tem e sobe rápido. Para máxima resiliência, seria um segundo DX em outro local."
+      - text: "Um segundo Direct Connect no mesmo local."
+        why: "É mais caro e não protege contra a queda do local inteiro."
+      - text: "VPC peering."
+        why: "Peering liga VPCs, não o data center à AWS."
+      - text: "Um NAT Gateway."
+        why: "NAT dá saída para a internet, não liga o data center à VPC."
+  - id: dxq-varias-regioes
+    question: "Uma única conexão Direct Connect precisa alcançar VPCs em três regiões diferentes. O que usar?"
+    answer: D
+    options:
+      - text: "Uma private VIF direto para cada VPC."
+        why: "Uma private VIF liga a um só Virtual Private Gateway, na mesma região."
+      - text: "VPC peering entre as regiões."
+        why: "Peering não é transitivo: o tráfego do DX não atravessa o peering."
+      - text: "Uma public VIF."
+        why: "A public VIF alcança serviços públicos (como o S3), não IPs privados das VPCs."
+      - text: "Um Direct Connect Gateway."
+        why: "É global: uma VIF alcança VPCs de várias regiões e contas."
+  - id: dxq-public-vif
+    question: "O data center já tem Direct Connect e precisa enviar backups ao S3 sem passar pela internet. Qual VIF?"
+    answer: B
+    options:
+      - text: "Private VIF."
+        why: "A private VIF alcança IPs privados de VPC, não os endpoints públicos do S3 (a não ser com um interface endpoint na VPC)."
+      - text: "Public VIF."
+        why: "Ela alcança os endpoints públicos da AWS, como o S3, pelo link privado do DX."
+      - text: "Transit VIF."
+        why: "Serve para chegar a Transit Gateways, não ao S3."
+      - text: "Nenhuma: o S3 só é acessível pela internet."
+        why: "Com public VIF (ou interface endpoint), dá para chegar ao S3 sem internet."
+  - id: dxq-resiliencia
+    question: "Uma carga crítica de produção depende do Direct Connect. A empresa quer a maior resiliência possível. Qual desenho?"
+    answer: A
+    options:
+      - text: "Conexões em dispositivos separados em pelo menos dois locais do Direct Connect."
+        why: "Protege contra a falha de um dispositivo e de um local inteiro."
+      - text: "Duas conexões no mesmo local do Direct Connect."
+        why: "Protege contra a falha de um cabo, mas não contra a queda do local."
+      - text: "Uma conexão com uma VPN de backup."
+        why: "Boa opção econômica, mas não é a de maior resiliência."
+      - text: "Uma conexão hospedada (hosted) de maior banda."
+        why: "Mais banda não é mais resiliência: continua sendo um caminho só."
 ---
 
 ## Definição

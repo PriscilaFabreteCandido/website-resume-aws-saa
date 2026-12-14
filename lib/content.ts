@@ -7,6 +7,7 @@ import type {
   ConceptFrontmatter,
   ConceptSummary,
   Flashcard,
+  QuizQuestion,
   Group,
   Heading,
   Locale,
@@ -130,6 +131,22 @@ function toIsoDate(value: unknown): string {
   return "";
 }
 
+/** Lê `quiz:` do frontmatter. `answer` vem como letra (A, B, C…) e vira índice. */
+function parseQuiz(raw: unknown): QuizQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  const out: QuizQuestion[] = [];
+  for (const q of raw as Record<string, unknown>[]) {
+    if (!q || !q.id || !q.question || !Array.isArray(q.options)) continue;
+    const options = (q.options as unknown[]).map((o) =>
+      typeof o === "string" ? { text: o } : { text: String((o as Record<string, unknown>).text ?? ""), why: (o as Record<string, unknown>).why ? String((o as Record<string, unknown>).why) : undefined },
+    );
+    const answer = String(q.answer ?? "").trim().toUpperCase().charCodeAt(0) - 65;
+    if (answer < 0 || answer >= options.length) throw new Error(`Questão ${String(q.id)}: answer inválido`);
+    out.push({ id: String(q.id), question: String(q.question), options, answer });
+  }
+  return out;
+}
+
 function parseFile(file: string): ParsedFile {
   const cached = parsedCache.get(file);
   if (cached) return cached;
@@ -162,6 +179,7 @@ function parseFile(file: string): ParsedFile {
           }))
       : [],
   };
+  fm.quiz = parseQuiz(data.quiz);
   const parsed = { frontmatter: fm, body: content };
   parsedCache.set(file, parsed);
   return parsed;
