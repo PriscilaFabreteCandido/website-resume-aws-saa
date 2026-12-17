@@ -1,0 +1,223 @@
+---
+title: "Route 53 Resolver: DNS entre a rede local e a VPC"
+topic: Conectividade
+domain: performance
+order: 10
+tags: [vpc, dns, route53, resolver, hibrido, direct-connect, vpn]
+relatedServices: [vpc-conectividade, direct-connect, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-12-17
+references:
+  - title: "O que é o Route 53 Resolver (VPC Resolver)"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+  - title: "Encaminhando consultas da rede local para a VPC (inbound)"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-inbound-queries.html"
+  - title: "Encaminhando consultas da VPC para a rede local (outbound)"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-forwarding-outbound-queries.html"
+  - title: "Route 53 Resolver DNS Firewall"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html"
+flashcards:
+  - id: r53r-o-que-e
+    front: "Quem responde as consultas de DNS das instâncias dentro de uma VPC?"
+    back: "O Route 53 Resolver (hoje chamado VPC Resolver), que vem em toda VPC. Ele resolve nomes públicos, nomes da AWS e as private hosted zones ligadas à VPC."
+    why: "Ele não enxerga sozinho os nomes da rede local (ex.: servidor.empresa.local). Para isso existem os endpoints."
+  - id: r53r-inbound
+    front: "Servidores no data center precisam resolver nomes de uma private hosted zone da VPC (ex.: db.app.internal). O que criar?"
+    back: "Um inbound endpoint do Resolver. O DNS do data center encaminha essas consultas para os IPs do endpoint, pela VPN ou Direct Connect."
+    why: "Inbound = a consulta ENTRA na VPC, vinda de fora."
+  - id: r53r-outbound
+    front: "EC2 na VPC precisam resolver nomes do domínio interno da empresa (ex.: erp.empresa.local), que só o DNS do data center conhece. O que criar?"
+    back: "Um outbound endpoint do Resolver + uma regra de encaminhamento (forwarding rule) para empresa.local apontando para o DNS do data center."
+    why: "Outbound = a consulta SAI da VPC, indo para fora."
+  - id: r53r-direcao
+    front: "Macete: como lembrar qual endpoint do Resolver usar?"
+    back: "Olhe de onde vem a pergunta. Vem de fora para a VPC → inbound. Sai da VPC para fora → outbound. Os dois sentidos → os dois endpoints."
+  - id: r53r-rede
+    front: "Os endpoints do Resolver precisam de que tipo de ligação com o data center?"
+    back: "Uma conexão privada: Site-to-Site VPN ou Direct Connect. Os endpoints usam IPs privados (ENIs) nas subnets da VPC."
+  - id: r53r-regras-contas
+    front: "Várias contas da empresa precisam das mesmas regras de encaminhamento de DNS para o domínio interno. Como evitar criar tudo de novo em cada conta?"
+    back: "Compartilhar as regras do Resolver com as outras contas pelo AWS RAM e associá-las às VPCs delas."
+  - id: r53r-dns-firewall
+    front: "A segurança quer impedir que instâncias da VPC consultem domínios maliciosos conhecidos. O que usar?"
+    back: "Route 53 Resolver DNS Firewall, com listas de domínios bloqueados."
+    why: "Ele filtra as consultas de DNS que saem da VPC. Não é o WAF (que filtra HTTP) nem o security group (que não olha nomes)."
+  - id: r53r-atributos
+    front: "Private hosted zone associada à VPC, mas as instâncias não resolvem os nomes. Quais atributos da VPC conferir?"
+    back: "enableDnsSupport e enableDnsHostnames, que precisam estar ligados."
+quiz:
+  - id: r53rq-onprem-para-vpc
+    question: "Aplicações no data center, ligadas à AWS por Direct Connect, precisam acessar um banco cujo nome está numa private hosted zone associada à VPC. Hoje elas não conseguem resolver o nome. O que fazer?"
+    answer: C
+    options:
+      - text: "Criar um outbound endpoint do Resolver."
+        why: "Outbound é para a VPC consultar nomes de fora. Aqui a consulta vem de fora."
+      - text: "Tornar a hosted zone pública."
+        why: "Exporia nomes internos na internet sem necessidade."
+      - text: "Criar um inbound endpoint do Resolver e encaminhar as consultas do DNS local para ele."
+        why: "O inbound recebe consultas vindas da rede local e responde com a private hosted zone."
+      - text: "Copiar os registros para o arquivo hosts de cada servidor."
+        why: "Funciona na marra, mas não escala e fica desatualizado."
+  - id: r53rq-vpc-para-onprem
+    question: "EC2 na VPC precisam acessar sistemas do domínio corp.exemplo, cujos nomes só existem no DNS do data center. A VPN já está funcionando. O que configurar?"
+    answer: A
+    options:
+      - text: "Outbound endpoint do Resolver + regra de encaminhamento para corp.exemplo apontando para o DNS do data center."
+        why: "As consultas saem da VPC pelo endpoint e chegam ao DNS local pela VPN."
+      - text: "Inbound endpoint do Resolver."
+        why: "Inbound é para quem está fora consultar a VPC."
+      - text: "Criar uma private hosted zone corp.exemplo e copiar os registros manualmente."
+        why: "Duplica o DNS e fica desatualizado a cada mudança no data center."
+      - text: "Trocar o DHCP option set para usar só o DNS do data center."
+        why: "Funciona, mas toda resolução da VPC passaria a depender do DNS local, inclusive os nomes da AWS. Não é a solução recomendada."
+  - id: r53rq-bidirecional
+    question: "Numa arquitetura híbrida, a rede local resolve nomes da VPC e a VPC resolve nomes da rede local. Qual combinação?"
+    answer: D
+    options:
+      - text: "Só um inbound endpoint."
+        why: "Cobre só o sentido rede local → VPC."
+      - text: "Só um outbound endpoint."
+        why: "Cobre só o sentido VPC → rede local."
+      - text: "Uma public hosted zone com todos os nomes."
+        why: "Exporia nomes internos e não resolve o domínio do data center."
+      - text: "Inbound e outbound endpoints, com regras de encaminhamento."
+        why: "Cada endpoint cobre um sentido. Os dois juntos fecham o DNS híbrido."
+  - id: r53rq-dominio-malicioso
+    question: "Uma instância comprometida tenta se comunicar com domínios de comando e controle conhecidos. A equipe quer bloquear essas consultas de DNS na VPC. O que usar?"
+    answer: B
+    options:
+      - text: "AWS WAF."
+        why: "O WAF filtra requisições HTTP no ALB, CloudFront e API Gateway, não consultas de DNS."
+      - text: "Route 53 Resolver DNS Firewall."
+        why: "Filtra as consultas de DNS que saem da VPC, com listas de domínios bloqueados."
+      - text: "Uma regra de Deny no security group."
+        why: "Security group não tem Deny e não filtra por nome de domínio."
+      - text: "Uma NACL bloqueando a porta 53."
+        why: "Bloquearia todo o DNS da subnet, não só os domínios maliciosos."
+  - id: r53rq-multicontas
+    question: "Trinta contas da organização precisam resolver o domínio interno da empresa, usando o mesmo outbound endpoint da conta de rede. Qual o jeito com menos esforço?"
+    answer: C
+    options:
+      - text: "Criar um outbound endpoint e regras em cada conta."
+        why: "Funciona, mas multiplica custo e trabalho por 30."
+      - text: "Fazer VPC peering de todas as VPCs com a VPC de rede."
+        why: "Peering não leva as regras de DNS junto."
+      - text: "Compartilhar as regras do Resolver pelo AWS RAM e associá-las às VPCs das outras contas."
+        why: "As regras compartilhadas usam o endpoint central, sem duplicar nada."
+      - text: "Criar uma public hosted zone com o domínio interno."
+        why: "Exporia nomes internos na internet."
+---
+
+## Definição
+
+<Definicao>
+Toda VPC já vem com um DNS: o **Route 53 Resolver** (hoje chamado **VPC Resolver**). Ele resolve nomes públicos, nomes da AWS e as **private hosted zones** da VPC. O que ele **não** faz sozinho é conversar com o DNS do **data center**. Para isso existem os **endpoints do Resolver**: **inbound** (a rede local pergunta para a VPC) e **outbound** (a VPC pergunta para a rede local).
+</Definicao>
+
+## Pontos-chave
+
+- **Inbound endpoint**: a consulta **entra** na VPC. A **rede local** resolve nomes da **VPC** (private hosted zone).
+- **Outbound endpoint + forwarding rule**: a consulta **sai** da VPC. A **VPC** resolve nomes da **rede local** (ex.: `empresa.local`).
+- DNS híbrido completo = **os dois endpoints**.
+- Os endpoints usam **IPs privados** (ENIs) nas subnets e precisam de **VPN ou Direct Connect** até o data center.
+- Regras de encaminhamento podem ser **compartilhadas entre contas** com o **AWS RAM**.
+- **DNS Firewall**: bloqueia consultas a **domínios maliciosos** saindo da VPC.
+- Private hosted zone não resolve? Confira **enableDnsSupport** e **enableDnsHostnames** da VPC.
+
+## Explicação
+
+A rede da empresa e a VPC são duas “cidades” com **listas telefônicas** diferentes. A VPN ou o Direct Connect ligam as estradas, mas cada cidade ainda só conhece os próprios nomes.
+
+- O **inbound endpoint** é um **balcão de informações da VPC** aberto para a rede local: o DNS do data center encaminha para ele as perguntas sobre nomes da AWS (ex.: `db.app.internal`).
+- O **outbound endpoint** é um **telefone da VPC para o DNS da empresa**: uma regra diz “perguntas sobre `empresa.local`, mande para o DNS do data center”.
+
+A pergunta-chave da prova: **de onde vem a consulta?**
+
+<Analogia>
+Pense em duas recepções, uma na empresa e outra na AWS. O inbound endpoint é a recepção da AWS atendendo o telefone quando a empresa liga perguntando “qual o ramal do banco de dados?”. O outbound endpoint é a recepção da AWS ligando para a empresa quando alguém daqui pergunta “qual o ramal do ERP?”. Cada recepção só sabe os próprios ramais; os endpoints são os telefones entre elas.
+</Analogia>
+
+## Inbound vs outbound
+
+<Comparacao titulo="Qual endpoint usar">
+
+|                         | Inbound endpoint                              | Outbound endpoint                                   |
+| ----------------------- | --------------------------------------------- | --------------------------------------------------- |
+| Quem pergunta           | A rede local (data center)                    | Os recursos da VPC                                  |
+| Nome que quer resolver  | Nomes da VPC (private hosted zone, endpoints)  | Nomes da rede local (ex.: `empresa.local`)          |
+| O que configurar        | O DNS local encaminha para os IPs do endpoint | Regra de encaminhamento apontando para o DNS local  |
+| Sentido da consulta     | De fora para dentro da VPC                    | De dentro da VPC para fora                          |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  subgraph DC["Data center"]
+    DNSL[DNS local · empresa.local]:::cinza
+  end
+  subgraph VPC["VPC"]
+    IN[Inbound endpoint]:::azul
+    OUT[Outbound endpoint]:::lilas
+    R([Route 53 Resolver]):::destaque
+    PHZ[(Private hosted zone)]:::menta
+  end
+  DNSL -->|pergunta nome da VPC| IN --> R --> PHZ
+  R -->|regra: empresa.local| OUT -->|VPN ou Direct Connect| DNSL
+```
+
+```mermaid-en
+flowchart LR
+  subgraph DC["Data center"]
+    DNSL[On-prem DNS · corp.local]:::cinza
+  end
+  subgraph VPC["VPC"]
+    IN[Inbound endpoint]:::azul
+    OUT[Outbound endpoint]:::lilas
+    R([Route 53 Resolver]):::destaque
+    PHZ[(Private hosted zone)]:::menta
+  end
+  DNSL -->|asks for a VPC name| IN --> R --> PHZ
+  R -->|rule: corp.local| OUT -->|VPN or Direct Connect| DNSL
+```
+
+O inbound recebe as perguntas da rede local. O outbound leva as perguntas da VPC até o DNS local.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- Inbound para a rede local resolver nomes da AWS
+- Outbound + regras para a VPC resolver nomes da rede local
+- AWS RAM para compartilhar regras entre contas
+- DNS Firewall para bloquear domínios maliciosos
+
+</Usar>
+<Evitar titulo="Evite">
+
+- Tornar públicos nomes internos para “resolver” o problema
+- Copiar registros à mão entre os dois DNS
+- Usar WAF ou security group para filtrar domínios
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+Inbound e outbound se confundem fácil. Não pense em “entrada de dados”; pense em **quem faz a pergunta de DNS**. A rede local pergunta → inbound. A VPC pergunta → outbound.
+</Atencao>
+
+<Atencao>
+Sem VPN ou Direct Connect, os endpoints não alcançam o data center: eles usam IPs privados.
+</Atencao>
+
+<Dica>
+“Data center resolver nomes da VPC/private hosted zone” → inbound endpoint. “VPC resolver domínio interno da empresa” → outbound endpoint + forwarding rule. “Os dois sentidos” → os dois. “Bloquear domínios maliciosos” → DNS Firewall. “Mesmas regras em várias contas” → AWS RAM.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Rede local perguntando para a VPC → inbound; VPC perguntando para a rede local → outbound + regra; os dois sentidos → os dois endpoints, por VPN ou Direct Connect.</Resumo>

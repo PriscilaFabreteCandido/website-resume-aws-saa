@@ -1,0 +1,239 @@
+---
+title: "Inspeção de tráfego: Network Firewall, Gateway Load Balancer e qual proteção usar"
+topic: Inspeção de tráfego
+domain: security
+order: 7
+tags: [vpc, network-firewall, gwlb, firewall, ips, waf, shield, firewall-manager]
+relatedServices: [sg-vs-nacl, elb-load-balancers, route53-resolver, vpc-conectividade]
+status: estudando
+updatedAt: 2026-12-17
+references:
+  - title: "O que é o AWS Network Firewall?"
+    url: "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+  - title: "O que é o Gateway Load Balancer?"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+  - title: "AWS Firewall Manager"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
+  - title: "Route 53 Resolver DNS Firewall"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html"
+flashcards:
+  - id: insp-network-firewall
+    front: "A empresa precisa inspecionar todo o tráfego que entra e sai da VPC, com regras de IPS (detecção e bloqueio de intrusão) e filtro por domínio, num serviço gerenciado. O que usar?"
+    back: "AWS Network Firewall."
+    why: "É o firewall gerenciado da AWS para a VPC: inspeciona o pacote por dentro, aceita regras compatíveis com o Suricata (IPS) e filtra por nome de domínio."
+  - id: insp-nfw-como
+    front: "Como o tráfego passa pelo AWS Network Firewall?"
+    back: "Ele cria firewall endpoints numa subnet só dele, e você ajusta as route tables para o tráfego passar por esses endpoints."
+    why: "Se a rota não manda o tráfego para o endpoint, nada é inspecionado. A peça-chave é a route table."
+  - id: insp-gwlb-vs-nfw
+    front: "Network Firewall ou Gateway Load Balancer: quando usar cada um?"
+    back: "Network Firewall: firewall gerenciado da própria AWS. Gateway Load Balancer: quando a empresa quer usar appliances de terceiros (Palo Alto, Fortinet…) e precisa escalá-los."
+    why: "Palavra-chave “de terceiros”, “virtual appliance” ou “que a empresa já usa” → GWLB."
+  - id: insp-gwlb-endpoint
+    front: "Como o tráfego de uma VPC chega aos appliances que estão atrás de um Gateway Load Balancer em outra VPC?"
+    back: "Por um Gateway Load Balancer endpoint na VPC de origem, com as route tables apontando para ele."
+    why: "O endpoint usa o PrivateLink. Os appliances ficam numa VPC central de segurança."
+  - id: insp-centralizada
+    front: "Dezenas de VPCs precisam passar por uma inspeção central antes de sair para a internet. Qual desenho?"
+    back: "Transit Gateway ligando as VPCs a uma VPC de inspeção, com o Network Firewall (ou GWLB + appliances), e as rotas do Transit Gateway mandando o tráfego por ela."
+  - id: insp-firewall-manager
+    front: "A empresa quer aplicar as mesmas regras de firewall (Network Firewall, WAF, security groups) em todas as contas da AWS Organizations. O que usar?"
+    back: "AWS Firewall Manager."
+    why: "Ele não inspeciona tráfego: ele distribui e mantém as regras dos outros serviços em todas as contas."
+  - id: insp-qual-ferramenta
+    front: "SQL injection no site, DDoS, domínio malicioso no DNS, IPS na VPC: qual ferramenta para cada um?"
+    back: "SQL injection/XSS → WAF. DDoS → Shield (Advanced para proteção maior). Domínio malicioso no DNS → Route 53 Resolver DNS Firewall. IPS na VPC → Network Firewall."
+  - id: insp-sg-nacl-limite
+    front: "Por que security group e NACL não bastam quando a questão pede “inspecionar o conteúdo dos pacotes”?"
+    back: "Eles só olham IP, porta e protocolo. Inspecionar o conteúdo (assinaturas de ataque, domínios) é papel do Network Firewall ou de appliances atrás do GWLB."
+quiz:
+  - id: inspq-ips-gerenciado
+    question: "Uma empresa regulada precisa inspecionar todo o tráfego de saída da VPC para a internet, bloqueando assinaturas de ataques conhecidas e permitindo só alguns domínios. Ela quer um serviço gerenciado. O que usar?"
+    answer: B
+    options:
+      - text: "Security groups com regras de saída restritas."
+        why: "Só filtram IP, porta e protocolo. Não inspecionam o conteúdo nem filtram por domínio."
+      - text: "AWS Network Firewall, com as route tables mandando o tráfego pelos firewall endpoints."
+        why: "Firewall gerenciado com regras de IPS e filtro por domínio para a VPC."
+      - text: "AWS WAF no NAT Gateway."
+        why: "O WAF não se associa ao NAT Gateway. Ele protege ALB, CloudFront, API Gateway e afins."
+      - text: "Uma NACL com regras de Deny."
+        why: "Filtra só por IP e porta, sem olhar o conteúdo."
+  - id: inspq-terceiros
+    question: "A equipe de segurança exige continuar usando os firewalls virtuais de um fabricante que ela já usa no data center, com alta disponibilidade e escala automática na AWS. O que usar?"
+    answer: D
+    options:
+      - text: "AWS Network Firewall."
+        why: "É o firewall da AWS, não o do fabricante que a empresa exige."
+      - text: "Network Load Balancer na frente dos appliances."
+        why: "O NLB não é feito para inserir appliances de forma transparente no caminho do tráfego."
+      - text: "Uma EC2 com o appliance em cada AZ, sem balanceador."
+        why: "Sem balanceamento e sem failover automático entre os appliances."
+      - text: "Gateway Load Balancer com os appliances do fabricante, e Gateway Load Balancer endpoints nas VPCs."
+        why: "O GWLB distribui o tráfego entre appliances de terceiros e os escala, de forma transparente."
+  - id: inspq-sql-injection
+    question: "Um site atrás de um ALB está sofrendo tentativas de SQL injection. Qual a solução mais direta?"
+    answer: A
+    options:
+      - text: "AWS WAF associado ao ALB, com regras contra SQL injection."
+        why: "O WAF inspeciona requisições HTTP e tem regras prontas contra SQL injection e XSS."
+      - text: "AWS Shield Standard."
+        why: "O Shield protege contra DDoS, não contra SQL injection."
+      - text: "Security group do ALB só com a porta 443."
+        why: "A injeção vem pela própria 443, que precisa ficar aberta."
+      - text: "Route 53 Resolver DNS Firewall."
+        why: "Filtra consultas de DNS, não requisições HTTP."
+  - id: inspq-varias-contas
+    question: "Uma organização com 80 contas quer garantir que toda VPC nova tenha as mesmas regras de Network Firewall e que todo ALB tenha as mesmas regras de WAF. O que usar?"
+    answer: C
+    options:
+      - text: "Configurar cada conta manualmente."
+        why: "Não escala e não garante as contas novas."
+      - text: "AWS Shield Advanced."
+        why: "Proteção contra DDoS, não distribuição de regras de firewall."
+      - text: "AWS Firewall Manager com políticas para a organização."
+        why: "Aplica e mantém as regras de Network Firewall, WAF e security groups em todas as contas, inclusive as novas."
+      - text: "Um security group compartilhado entre as contas."
+        why: "Não cobre Network Firewall nem WAF."
+  - id: inspq-centralizada
+    question: "Uma empresa tem 40 VPCs e quer que todo o tráfego entre elas e para a internet passe por um único ponto de inspeção. Qual arquitetura?"
+    answer: B
+    options:
+      - text: "VPC peering entre todas as VPCs e um Network Firewall em cada uma."
+        why: "Não centraliza: são 40 firewalls e uma malha enorme de peering."
+      - text: "Transit Gateway ligando as VPCs a uma VPC de inspeção com o Network Firewall, e as rotas do Transit Gateway passando por ela."
+        why: "O Transit Gateway concentra o tráfego e manda tudo pela VPC de inspeção."
+      - text: "Uma NACL igual em todas as subnets."
+        why: "NACL não inspeciona conteúdo e não centraliza nada."
+      - text: "AWS WAF em cada NAT Gateway."
+        why: "O WAF não se associa ao NAT Gateway."
+---
+
+## Definição
+
+<Definicao>
+**Security group** e **NACL** filtram por **IP, porta e protocolo**. Quando a questão pede para **inspecionar o conteúdo** do tráfego (assinaturas de ataque, domínios, IPS), entram o **AWS Network Firewall** (firewall gerenciado da AWS para a VPC) e o **Gateway Load Balancer** (para usar **appliances de terceiros**). Cada tipo de ameaça tem a sua ferramenta, e a prova cobra saber qual é qual.
+</Definicao>
+
+## Pontos-chave
+
+- **Network Firewall**: firewall **gerenciado** da AWS para a VPC. Regras de **IPS** (compatíveis com o Suricata) e **filtro por domínio**.
+- Ele funciona por **firewall endpoints** numa subnet própria. Quem manda o tráfego para lá são as **route tables**.
+- **Gateway Load Balancer (GWLB)**: escala **appliances de terceiros** (firewalls, IDS/IPS). Camada 3, **GENEVE porta 6081**.
+- As VPCs chegam ao GWLB por **Gateway Load Balancer endpoints** (PrivateLink), também via route table.
+- **Inspeção centralizada** de muitas VPCs: **Transit Gateway** + uma **VPC de inspeção**.
+- **Firewall Manager**: aplica as mesmas regras em **todas as contas** da organização. Ele não inspeciona nada sozinho.
+- **WAF** = HTTP (SQL injection, XSS). **Shield** = DDoS. **DNS Firewall** = domínios maliciosos no DNS.
+
+## Explicação
+
+Imagine as camadas de proteção de um prédio:
+
+- **NACL**: o portão do condomínio, que olha só a placa do carro (IP e porta).
+- **Security group**: o porteiro de cada prédio, também só com a lista de placas.
+- **Network Firewall / GWLB**: o **raio-x**. Abre a bagagem e olha o que tem dentro.
+- **WAF**: o atendente da recepção, que lê o **pedido** (requisição HTTP) e barra pedidos maliciosos.
+
+Para o raio-x funcionar, o tráfego **precisa passar por ele**. Por isso o Network Firewall e o GWLB dependem das **route tables**: a rota manda o tráfego para o endpoint do firewall antes de seguir para a internet ou para outra VPC.
+
+<Analogia>
+Security group e NACL são seguranças que conferem a lista de nomes na porta. Eles não abrem a mochila de ninguém. O Network Firewall é a máquina de raio-x do aeroporto, da própria AWS. O Gateway Load Balancer é a esteira que leva as malas para máquinas de raio-x de outra marca, que a empresa já usa e confia. E o Firewall Manager é o chefe de segurança que garante que todos os aeroportos da rede usem as mesmas regras.
+</Analogia>
+
+## Qual ferramenta para cada ameaça
+
+<Comparacao titulo="A palavra-chave da questão aponta a ferramenta">
+
+| A questão fala em…                                         | Ferramenta                              |
+| ---------------------------------------------------------- | --------------------------------------- |
+| Liberar porta/IP para uma instância                        | Security group                          |
+| Bloquear um IP ou faixa na subnet                          | NACL                                    |
+| Inspecionar pacotes, IPS, filtrar domínios na VPC          | AWS Network Firewall                    |
+| Usar firewalls/appliances de terceiros, com escala         | Gateway Load Balancer                   |
+| SQL injection, XSS, limitar requisições HTTP               | AWS WAF (ALB, CloudFront, API Gateway)  |
+| DDoS                                                       | AWS Shield (Advanced para mais proteção) |
+| Bloquear consultas de DNS a domínios maliciosos            | Route 53 Resolver DNS Firewall          |
+| Mesmas regras em todas as contas da organização            | AWS Firewall Manager                    |
+
+</Comparacao>
+
+<Comparacao titulo="Network Firewall vs Gateway Load Balancer">
+
+|                     | AWS Network Firewall                      | Gateway Load Balancer                            |
+| ------------------- | ----------------------------------------- | ------------------------------------------------ |
+| Quem faz a inspeção | O próprio serviço da AWS                  | Appliances de terceiros (EC2 com o software)     |
+| Gerenciamento       | Totalmente gerenciado                     | Você mantém os appliances; o GWLB distribui e escala |
+| Como o tráfego chega | Firewall endpoints + route tables        | GWLB endpoints + route tables                    |
+| Palavra-chave       | “Gerenciado”, “IPS”, “filtro de domínio”  | “Terceiros”, “virtual appliance”, “o que já usa” |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  subgraph APP["VPCs das aplicações"]
+    A([VPC A]):::azul
+    B([VPC B]):::azul
+  end
+  A --> TGW([Transit Gateway]):::lilas
+  B --> TGW
+  TGW -->|rota| INS[VPC de inspeção · Network Firewall]:::destaque
+  INS --> NAT[NAT Gateway]:::cinza --> NET((Internet)):::cinza
+```
+
+```mermaid-en
+flowchart LR
+  subgraph APP["Application VPCs"]
+    A([VPC A]):::azul
+    B([VPC B]):::azul
+  end
+  A --> TGW([Transit Gateway]):::lilas
+  B --> TGW
+  TGW -->|route| INS[Inspection VPC · Network Firewall]:::destaque
+  INS --> NAT[NAT Gateway]:::cinza --> NET((Internet)):::cinza
+```
+
+Todas as VPCs saem pela VPC de inspeção: um ponto só para aplicar e auditar as regras.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- Network Firewall para IPS e filtro de domínio gerenciados
+- GWLB quando a empresa exige appliances de terceiros
+- Transit Gateway + VPC de inspeção para muitas VPCs
+- Firewall Manager para padronizar regras em várias contas
+
+</Usar>
+<Evitar titulo="Evite">
+
+- Esperar que security group ou NACL inspecionem conteúdo
+- WAF para tráfego que não é HTTP
+- Esquecer a route table: sem rota, nada passa pelo firewall
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Inspecionar o tráfego” com resposta de security group ou NACL está errada: eles não abrem o pacote.
+</Atencao>
+
+<Atencao>
+WAF não protege tudo: ele é para requisições HTTP/HTTPS (ALB, CloudFront, API Gateway, AppSync…). Não se associa ao NAT Gateway nem ao NLB.
+</Atencao>
+
+<Atencao>
+Firewall Manager não é um firewall: ele distribui regras de outros serviços entre as contas.
+</Atencao>
+
+<Dica>
+“IPS gerenciado / filtro de domínio na VPC” → Network Firewall. “Appliance de terceiros” → GWLB. “SQL injection” → WAF. “DDoS” → Shield. “Domínio malicioso no DNS” → DNS Firewall. “Todas as contas” → Firewall Manager. “Muitas VPCs, um ponto de inspeção” → Transit Gateway + VPC de inspeção.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>SG e NACL olham IP e porta; para abrir o pacote use Network Firewall (da AWS) ou GWLB (de terceiros), sempre com a route table mandando o tráfego para eles.</Resumo>

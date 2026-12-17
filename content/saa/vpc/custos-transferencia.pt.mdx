@@ -1,0 +1,231 @@
+---
+title: "Custos de transferência de dados na VPC"
+topic: Fundamentos
+domain: cost
+order: 2
+tags: [vpc, custo, transferencia-de-dados, nat, endpoint, cloudfront]
+relatedServices: [vpc-fundamentos, vpc-conectividade, s3-classes, elb-load-balancers]
+status: estudando
+updatedAt: 2026-12-17
+references:
+  - title: "Preços da Amazon VPC (NAT Gateway, endpoints, peering, IPs públicos)"
+    url: "https://aws.amazon.com/vpc/pricing/"
+  - title: "Preços do EC2 sob demanda (seção Data Transfer)"
+    url: "https://aws.amazon.com/ec2/pricing/on-demand/"
+  - title: "Visão geral dos custos de transferência em arquiteturas comuns"
+    url: "https://aws.amazon.com/blogs/architecture/overview-of-data-transfer-costs-for-common-architectures/"
+  - title: "Preços do Transit Gateway"
+    url: "https://aws.amazon.com/transit-gateway/pricing/"
+flashcards:
+  - id: custo-entrada-internet
+    front: "Dados que chegam da internet para uma EC2 são cobrados?"
+    back: "Não. Entrar na AWS vindo da internet é grátis. O que custa é sair (da AWS para a internet)."
+    why: "Por isso enviar backups para a AWS é barato; trazer de volta é que custa."
+  - id: custo-mesma-az
+    front: "Duas EC2 na mesma AZ trocam muitos dados. Como não pagar pela transferência?"
+    back: "Usar os IPs privados delas. Na mesma AZ, por IP privado, a transferência é grátis."
+  - id: custo-entre-azs
+    front: "Tráfego entre EC2 em AZs diferentes da mesma região é cobrado?"
+    back: "Sim, por GB, nos dois sentidos. É barato, mas não é zero."
+    why: "Alta disponibilidade (Multi-AZ) tem esse custo de replicação entre AZs. Na prova, ainda vale pagar por ele quando a questão pede resiliência."
+  - id: custo-ordem
+    front: "Coloque em ordem, do mais barato ao mais caro: entre regiões, mesma AZ por IP privado, para a internet, entre AZs."
+    back: "Mesma AZ por IP privado (grátis) → entre AZs → entre regiões → para a internet (o mais caro)."
+  - id: custo-nat-s3
+    front: "EC2 em subnet privada mandam muitos dados para o S3 e a conta do NAT Gateway disparou. Por quê, e como resolver?"
+    back: "O NAT cobra por hora e por GB processado. Um gateway endpoint do S3 (grátis) tira esse tráfego do NAT."
+  - id: custo-cloudfront
+    front: "Muitos usuários baixam arquivos do S3 pela internet e a conta de transferência está alta. O que reduz o custo?"
+    back: "Colocar o CloudFront na frente do S3."
+    why: "A transferência da origem na AWS para o CloudFront não é cobrada, e a saída pelo CloudFront é mais barata e fica em cache perto do usuário."
+  - id: custo-dx-saida
+    front: "Uma empresa manda muitos dados da AWS para o data center todo mês. Além de banda estável, o que o Direct Connect ajuda?"
+    back: "No custo: a saída de dados pelo Direct Connect é mais barata que a saída pela internet."
+  - id: custo-replica-mesma-regiao
+    front: "Por que a prova prefere uma read replica na mesma região a uma em outra região, quando só a leitura importa?"
+    back: "Replicar entre regiões custa mais que entre AZs. Outra região só vale se a questão pedir recuperação de desastre ou usuários em outra região."
+quiz:
+  - id: custoq-nat-s3
+    question: "Uma aplicação em subnets privadas processa arquivos no S3 da mesma região. A maior linha da conta é “NAT Gateway, por GB processado”. Qual a forma mais barata de reduzir isso?"
+    answer: B
+    options:
+      - text: "Trocar o NAT Gateway por uma NAT instance maior."
+        why: "Tira a cobrança por GB do NAT, mas aumenta o trabalho de manutenção, e o tráfego continua saindo para a internet."
+      - text: "Criar um gateway endpoint do S3 nas route tables das subnets privadas."
+        why: "É gratuito e o tráfego para o S3 deixa de passar pelo NAT."
+      - text: "Criar um interface endpoint do S3."
+        why: "Também tira do NAT, mas é cobrado por hora e por GB. O gateway é grátis."
+      - text: "Mover o bucket para outra região mais barata."
+        why: "Tráfego entre regiões é cobrado: piora a conta."
+  - id: custoq-cache-az
+    question: "Um cluster de cache troca terabytes por dia com servidores de aplicação. Os nós estão espalhados por 3 AZs só por organização, sem requisito de alta disponibilidade. Como reduzir o custo de rede?"
+    answer: D
+    options:
+      - text: "Usar os IPs públicos das instâncias."
+        why: "Não reduz nada: IP público, além de cobrado por hora, faz o tráfego sair da rede privada."
+      - text: "Usar VPC peering entre as AZs."
+        why: "As AZs já estão na mesma VPC. Peering é entre VPCs."
+      - text: "Usar um NAT Gateway em cada AZ."
+        why: "NAT serve para sair para a internet e ainda cobra por GB."
+      - text: "Colocar aplicação e cache na mesma AZ, conversando por IP privado."
+        why: "Tráfego na mesma AZ por IP privado é grátis. Sem requisito de alta disponibilidade, não vale pagar o tráfego entre AZs."
+  - id: custoq-download
+    question: "Um site de vídeos serve arquivos estáticos direto de um bucket S3 para usuários no mundo todo. A conta de saída para a internet é a maior do mês. O que fazer?"
+    answer: A
+    options:
+      - text: "Usar o CloudFront na frente do bucket."
+        why: "A origem no S3 não paga para mandar dados ao CloudFront, e o cache perto do usuário reduz custo e latência."
+      - text: "Ativar o S3 Transfer Acceleration."
+        why: "Acelera uploads de longe, e é cobrado à parte. Não reduz o custo de download."
+      - text: "Replicar o bucket para todas as regiões."
+        why: "Paga replicação entre regiões e armazenamento em dobro, e os downloads continuam saindo para a internet."
+      - text: "Mudar o bucket para S3 Glacier."
+        why: "Não muda a transferência e deixa os arquivos lentos para acessar."
+  - id: custoq-entrada
+    question: "Uma empresa vai enviar 50 TB de dados do escritório para o S3 pela internet, uma única vez. Quanto custa a transferência de entrada?"
+    answer: C
+    options:
+      - text: "O mesmo que a saída para a internet, por GB."
+        why: "Entrada e saída têm preços diferentes."
+      - text: "Uma taxa fixa por TB enviado."
+        why: "Não existe essa taxa para a entrada de dados."
+      - text: "Nada: a transferência de entrada da internet para a AWS é grátis."
+        why: "Paga-se o armazenamento e as requisições do S3, não a entrada dos dados."
+      - text: "Depende do número de AZs da região."
+        why: "AZs não mudam o custo de entrada."
+  - id: custoq-ha-vs-custo
+    question: "Um banco de produção precisa continuar funcionando se uma AZ cair. Um analista sugere colocar tudo numa AZ só para economizar com tráfego entre AZs. Qual a melhor decisão?"
+    answer: B
+    options:
+      - text: "Aceitar a sugestão: custo vem antes."
+        why: "Uma AZ só é ponto único de falha, e o requisito é de disponibilidade."
+      - text: "Manter o Multi-AZ: o tráfego entre AZs é o preço da alta disponibilidade pedida."
+        why: "Quando o requisito é resiliência, a resposta otimiza o custo sem quebrar o requisito."
+      - text: "Mover a réplica para outra região, que é mais barata."
+        why: "Tráfego entre regiões custa mais que entre AZs."
+      - text: "Desligar o banco fora do horário comercial."
+        why: "Quebra a disponibilidade de produção."
+---
+
+## Definição
+
+<Definicao>
+Na AWS você paga para **mover dados**, não só para guardar e processar. O preço depende de **para onde o dado vai**: dentro da mesma AZ, entre AZs, entre regiões ou para a internet. Questões de “reduzir custo” muitas vezes são, na verdade, questões de **mudar o caminho** do tráfego.
+</Definicao>
+
+## Pontos-chave
+
+- **Entrar** na AWS vindo da internet: **grátis**. **Sair** para a internet: o mais caro.
+- **Mesma AZ, por IP privado**: **grátis**. Use sempre o IP privado entre instâncias.
+- **Entre AZs** da mesma região: cobrado por GB, **nos dois sentidos**. É o preço da alta disponibilidade.
+- **Entre regiões**: mais caro que entre AZs.
+- **NAT Gateway**: cobra **por hora e por GB processado**. Tráfego para S3/DynamoDB → **gateway endpoint** (grátis).
+- **Interface endpoint**: por hora e por GB, mas sem passar pelo NAT.
+- **CloudFront**: a origem na AWS **não paga** para entregar ao CloudFront, e a saída por ele é mais barata.
+- **Direct Connect**: a saída de dados por ele é mais barata que pela internet.
+- **Transit Gateway**: por anexo por hora **e** por GB. **VPC peering** não tem custo por hora.
+
+## Explicação
+
+Pense no preço como uma **escada**. Quanto mais longe o dado vai, mais caro:
+
+1. **Mesma AZ, IP privado** → grátis
+2. **Outra AZ** → barato, por GB, ida e volta
+3. **Outra região** → mais caro
+4. **Internet** → o mais caro (os primeiros 100 GB do mês são grátis, somando a conta toda)
+
+E há os “pedágios” no caminho: **NAT Gateway** e **Transit Gateway** cobram por GB que passa por eles. Muitas respostas de prova são só **tirar o tráfego do pedágio**: gateway endpoint no lugar do NAT, peering no lugar do Transit Gateway quando são poucas VPCs.
+
+<Analogia>
+Mandar dados é como mandar encomendas. Para o vizinho do mesmo prédio (mesma AZ) é só atravessar o corredor: grátis. Para outro bairro (outra AZ) tem um frete pequeno. Para outra cidade (outra região), frete maior. Para o exterior (internet), o mais caro de todos. O NAT Gateway é uma transportadora intermediária que cobra por quilo, e o gateway endpoint é uma passagem direta e gratuita até o depósito do S3.
+</Analogia>
+
+## Os caminhos e quanto custam
+
+<Comparacao titulo="Do mais barato ao mais caro">
+
+| Caminho do dado                                 | Custo                                  | Dica de prova                                     |
+| ----------------------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| Internet → AWS (entrada)                        | Grátis                                 | Upload grande para a AWS não paga transferência   |
+| Mesma AZ, por IP privado                        | Grátis                                 | Use IP privado entre instâncias                   |
+| EC2 → S3 na mesma região                        | Grátis                                 | Mas, saindo pelo NAT, paga o NAT                  |
+| Origem na AWS → CloudFront                      | Grátis                                 | CloudFront na frente reduz a saída                |
+| Entre AZs (inclui peering entre AZs)            | Por GB, nos dois sentidos              | Preço da alta disponibilidade                     |
+| Entre regiões                                   | Por GB, mais caro                      | Só quando a questão pede outra região             |
+| AWS → internet (saída)                          | O mais caro, por GB                    | CloudFront ou Direct Connect barateiam            |
+
+</Comparacao>
+
+<Comparacao titulo="Os “pedágios” da rede">
+
+| Peça                | Como cobra                          | Como fugir quando dá                                  |
+| ------------------- | ----------------------------------- | ----------------------------------------------------- |
+| NAT Gateway         | Por hora + por GB processado        | Gateway endpoint para S3 e DynamoDB                   |
+| Interface endpoint  | Por hora (por AZ) + por GB          | Gateway endpoint, se o serviço for S3 ou DynamoDB     |
+| Transit Gateway     | Por anexo por hora + por GB         | VPC peering, se forem poucas VPCs                     |
+| Gateway endpoint    | Grátis                              | É a saída mais barata para S3 e DynamoDB              |
+| VPC peering         | Sem custo por hora; paga o tráfego entre AZs/regiões | Bom para poucas VPCs                     |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- Use IP privado entre instâncias
+- Gateway endpoint para S3 e DynamoDB em subnets privadas
+- CloudFront na frente de conteúdo baixado por muita gente
+- Direct Connect para muito dado saindo para o data center
+
+</Usar>
+<Evitar titulo="Evite">
+
+- Mandar tráfego para o S3 pelo NAT Gateway
+- Replicar entre regiões sem a questão pedir
+- Abrir mão do Multi-AZ para economizar quando a questão pede disponibilidade
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  subgraph R1["Região A"]
+    A1([EC2 · AZ a]):::azul -->|grátis · IP privado| A2([EC2 · AZ a]):::azul
+    A1 -->|por GB, ida e volta| B1([EC2 · AZ b]):::amarelo
+    A1 -->|grátis · gateway endpoint| S3[(S3)]:::menta
+  end
+  A1 -->|mais caro| R2([Outra região]):::coral
+  A1 -->|o mais caro| NET((Internet)):::coral
+```
+
+```mermaid-en
+flowchart LR
+  subgraph R1["Region A"]
+    A1([EC2 · AZ a]):::azul -->|free · private IP| A2([EC2 · AZ a]):::azul
+    A1 -->|per GB, both ways| B1([EC2 · AZ b]):::amarelo
+    A1 -->|free · gateway endpoint| S3[(S3)]:::menta
+  end
+  A1 -->|more expensive| R2([Other Region]):::coral
+  A1 -->|most expensive| NET((Internet)):::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Reduzir custo” não autoriza quebrar o requisito. Se a questão pede alta disponibilidade, a resposta mantém as várias AZs e corta custo em outro lugar (endpoint, CloudFront, IP privado).
+</Atencao>
+
+<Atencao>
+Upload para a AWS não paga transferência de entrada. Alternativa que cobra pela entrada da internet está errada.
+</Atencao>
+
+<Dica>
+“Conta alta de NAT” → gateway endpoint. “Muito download pela internet” → CloudFront. “Muito dado indo ao data center” → Direct Connect. “Instâncias conversando muito” → mesma AZ e IP privado (se não houver requisito de HA).
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Entrar é grátis, sair é caro; mesma AZ por IP privado é grátis, entre AZs e regiões paga; fuja dos pedágios (NAT, Transit Gateway) com endpoints, peering e CloudFront.</Resumo>

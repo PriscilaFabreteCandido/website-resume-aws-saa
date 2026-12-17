@@ -2,11 +2,11 @@
 title: "VPC: conectando redes (peering, Transit Gateway, VPN e Direct Connect)"
 topic: Conectividade
 domain: performance
-order: 6
+order: 8
 tags: [vpc, redes, peering, transit-gateway, vpn, direct-connect]
 relatedServices: [direct-connect, vpc-fundamentos, sg-vs-nacl, duplex]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-12-17
 references:
   - title: "O que é VPC peering?"
     url: "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html"
@@ -16,6 +16,12 @@ references:
     url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html"
   - title: "O que é a Site-to-Site VPN?"
     url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
+  - title: "Cotas da Site-to-Site VPN (banda por túnel, ECMP)"
+    url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html"
+  - title: "Accelerated Site-to-Site VPN"
+    url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/accelerated-vpn.html"
+  - title: "VPN CloudHub"
+    url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPN_CloudHub.html"
 flashcards:
   - id: vpcconn-peering
     front: "O que é VPC Peering?"
@@ -43,6 +49,32 @@ flashcards:
     front: "Funcionários em home office precisam acessar recursos privados da VPC pelo notebook. O que usar?"
     back: "AWS Client VPN (baseado em OpenVPN)."
     why: "Site-to-Site VPN liga redes inteiras; Client VPN liga pessoas, uma a uma."
+  - id: vpcconn-vpn-tuneis
+    front: "Quantos túneis tem uma conexão Site-to-Site VPN, e por quê?"
+    back: "Dois, em equipamentos diferentes do lado da AWS. Se um cair (ou entrar em manutenção), o outro mantém a conexão."
+    why: "Para resiliência do lado da empresa, use também dois customer gateways (dois roteadores), cada um com a sua conexão."
+  - id: vpcconn-vpn-banda
+    front: "Uma VPN precisa de mais banda que um túnel aguenta (1,25 Gbps no padrão). Como somar a banda de vários túneis?"
+    back: "Ligar as VPNs a um Transit Gateway e usar ECMP (vários caminhos de mesmo custo), com roteamento dinâmico (BGP)."
+    why: "O Virtual Private Gateway não soma a banda dos túneis. Com Transit Gateway também existem túneis de banda maior, até 5 Gbps."
+  - id: vpcconn-accelerated-vpn
+    front: "Filiais longe da região da AWS têm VPN instável e lenta pela internet. Como melhorar sem Direct Connect?"
+    back: "Accelerated Site-to-Site VPN: o tráfego entra na rede da AWS pelo ponto mais próximo (Global Accelerator)."
+    why: "Só funciona com a VPN ligada a um Transit Gateway; o Virtual Private Gateway não aceita."
+  - id: vpcconn-cloudhub
+    front: "Vários escritórios já têm VPN com a mesma VPC e precisam conversar entre si, com o menor custo. O que usar?"
+    back: "VPN CloudHub: um Virtual Private Gateway com vários customer gateways, e os escritórios trocam tráfego entre si por ele."
+  - id: vpcconn-tgw-regioes
+    front: "Transit Gateways em duas regiões precisam ligar as VPCs de cada uma. O que usar?"
+    back: "Peering entre os Transit Gateways (inter-region peering)."
+  - id: vpcconn-tgw-isolamento
+    front: "Todas as VPCs estão no mesmo Transit Gateway, mas as de desenvolvimento não podem falar com as de produção. Como isolar?"
+    back: "Usar route tables diferentes no Transit Gateway: dev e produção associadas a tabelas que não têm rota uma para a outra."
+    why: "Por padrão todas usam a mesma tabela e se falam. Separar as tabelas cria segmentos isolados, e ambas podem ter rota para uma VPC compartilhada."
+  - id: vpcconn-tgw-ram
+    front: "A conta de rede criou o Transit Gateway. Como as VPCs de outras contas se ligam a ele?"
+    back: "A conta de rede compartilha o Transit Gateway pelo AWS RAM, e as outras contas criam os anexos (attachments) das suas VPCs."
+
 quiz:
   - id: vpcconnq-transitivo
     question: "A VPC A tem peering com a B, e a B tem peering com a C. A aplicação da VPC A precisa falar com a VPC C. O que fazer?"
@@ -130,6 +162,34 @@ Com a rede local:
 Peering é uma ponte entre dois bairros vizinhos: quem atravessa não pode usar o bairro do meio como atalho. O Transit Gateway é uma rodoviária central, ligada a todos os bairros. A VPN é um carro-forte usando a estrada pública; o Direct Connect é uma estrada particular só sua.
 </Analogia>
 
+## VPN e Transit Gateway: detalhes que caem
+
+**Site-to-Site VPN**
+
+- Cada conexão tem **dois túneis**, em equipamentos diferentes do lado da AWS. Um cai, o outro segura.
+- Do lado da empresa fica o **customer gateway** (o roteador). Do lado da AWS, um **Virtual Private Gateway** (uma VPC) ou um **Transit Gateway** (muitas VPCs).
+- Cada túnel padrão aguenta **até 1,25 Gbps**. Para somar a banda de vários túneis: **Transit Gateway + ECMP** com BGP. Com Transit Gateway também existem túneis de banda maior, até 5 Gbps.
+- **Accelerated VPN**: o tráfego entra na rede da AWS pelo ponto mais próximo (Global Accelerator). **Só com Transit Gateway.**
+- **VPN CloudHub**: vários escritórios ligados ao **mesmo Virtual Private Gateway** conversam **entre si** pela AWS. Barato e simples.
+
+**Transit Gateway**
+
+- É **regional**. Para ligar regiões: **peering entre Transit Gateways**.
+- Tem **route tables próprias**: com tabelas separadas, dá para **isolar** dev de produção no mesmo Transit Gateway.
+- Pode ser **compartilhado entre contas** com o **AWS RAM**.
+- Cobra **por anexo por hora e por GB**. Para poucas VPCs, o peering sai mais barato.
+
+<Comparacao titulo="Virtual Private Gateway vs Transit Gateway na VPN">
+
+|                               | Virtual Private Gateway         | Transit Gateway                         |
+| ----------------------------- | ------------------------------- | --------------------------------------- |
+| Alcança                       | Uma VPC                         | Muitas VPCs e VPNs                      |
+| Somar banda dos túneis (ECMP) | Não                             | Sim                                     |
+| Accelerated VPN               | Não                             | Sim                                     |
+| VPN CloudHub                  | Sim (o caso clássico)           | Também conecta os escritórios entre si  |
+
+</Comparacao>
+
 ## Quando usar / Quando NÃO usar
 
 <QuandoUsar>
@@ -209,7 +269,7 @@ Peering não é transitivo. Alternativa que “passa pela VPC do meio” está e
 </Atencao>
 
 <Dica>
-“Muitas VPCs” → Transit Gateway. “Expor um serviço sem conectar as redes” ou “CIDRs sobrepostos” → PrivateLink. “Criptografar o Direct Connect” → VPN sobre o DX.
+“Muitas VPCs” → Transit Gateway. “Expor um serviço sem conectar as redes” ou “CIDRs sobrepostos” → PrivateLink. “Criptografar o Direct Connect” → VPN sobre o DX. “Mais banda na VPN” → Transit Gateway + ECMP. “VPN instável de longe” → Accelerated VPN. “Escritórios falando entre si pela VPN” → CloudHub. “Isolar dev de produção no Transit Gateway” → route tables separadas.
 </Dica>
 
 ## Resumo em 1 linha
