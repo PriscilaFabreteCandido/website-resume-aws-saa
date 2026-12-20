@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Progress } from "@/types/content";
+import type { CardState, ConceptLevel, Progress } from "@/types/content";
+import { isDue } from "@/lib/srs";
 
 /**
  * Progresso salvo no localStorage deste navegador.
@@ -202,4 +203,41 @@ export function clearProgress(): void {
     // sem armazenamento: basta zerar a memória
   }
   writeProgress(emptyProgress());
+}
+
+/* ---------- Nível do conceito (Preciso revisar · Meio termo · Já domino) ---------- */
+
+export const CONCEPT_LEVELS = ["revisar", "normal", "domino"] as const;
+export type LevelChoice = (typeof CONCEPT_LEVELS)[number];
+
+/** Chave do conceito a partir da chave do card (`saa/iam/iam-roles#id` → `saa/iam/iam-roles`). */
+export const conceptOfCard = (cardKey: string) => cardKey.split("#")[0];
+
+export function conceptLevel(p: Progress, conceptKey: string): LevelChoice {
+  return p.concepts[conceptKey]?.level ?? "normal";
+}
+
+/** Troca o nível sem mexer no "revisado". "normal" apaga o campo. */
+export function setConceptLevel(conceptKey: string, level: LevelChoice): void {
+  updateProgress((p) => {
+    const concepts = { ...p.concepts };
+    const entry = { ...concepts[conceptKey] };
+    if (level === "normal") delete entry.level;
+    else entry.level = level as ConceptLevel;
+    if (Object.keys(entry).length) concepts[conceptKey] = entry;
+    else delete concepts[conceptKey];
+    return { ...p, concepts };
+  });
+}
+
+/**
+ * O card entra na "Revisão do dia"?
+ * Já domino (conceito ou card) → nunca. Preciso revisar → vencido ou ainda não respondido hoje. Meio termo → só vencido.
+ */
+export function isDueToday(p: Progress, cardKey: string, day: string): boolean {
+  const level = conceptLevel(p, conceptOfCard(cardKey));
+  const st: CardState | undefined = p.cards[cardKey];
+  if (level === "domino" || st?.mastered) return false;
+  if (level === "revisar") return isDue(st, day) || st!.lastReviewed !== day;
+  return isDue(st, day);
 }

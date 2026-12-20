@@ -155,11 +155,19 @@ export interface CardState {
   lapses: number;
   reviews: number;
   lastReviewed: string;
+  /** Respondido "Já domino": fica fora dos flashcards até outra resposta. */
+  mastered?: boolean;
 }
+
+/**
+ * Quanto a pessoa quer ver um conceito nos flashcards. Sem nível = "meio termo" (repetição espaçada normal).
+ * revisar = os cards voltam todo dia e vêm primeiro · domino = os cards somem dos flashcards.
+ */
+export type ConceptLevel = "revisar" | "domino";
 
 export interface Progress {
   version: 1;
-  concepts: Record<string, { reviewedAt?: string }>;
+  concepts: Record<string, { reviewedAt?: string; level?: ConceptLevel }>;
   cards: Record<string, CardState>;
   lastVisited?: {
     key: string;

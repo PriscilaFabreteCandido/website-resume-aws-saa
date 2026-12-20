@@ -3,7 +3,7 @@ title: "IAM Role vs IAM Policy"
 domain: security
 order: 4
 tags: [iam, identidade, permissoes]
-relatedServices: [iam-roles, menor-privilegio, aws organizations]
+relatedServices: [iam-roles, menor-privilegio, organizations-scp]
 status: estudando
 updatedAt: 2026-11-28
 references:
@@ -21,9 +21,6 @@ flashcards:
     front: "Uma policy dá Allow e outra dá Deny explícito para a mesma ação. Quem vence?"
     back: "O Deny explícito."
     why: "Na avaliação do IAM, um Deny explícito sempre prevalece sobre qualquer Allow."
-  - id: rp-scp
-    front: "Uma SCP concede permissões às contas da organização?"
-    back: "Não. SCP (e permissions boundary) só limitam o máximo; ainda é preciso um Allow."
 ---
 
 ## Definição

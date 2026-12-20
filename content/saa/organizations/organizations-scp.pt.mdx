@@ -1,0 +1,275 @@
+---
+title: "AWS Organizations e SCP"
+domain: security
+order: 1
+tags: [organizations, scp, multi-conta, ou, cloudtrail, governanca, iam]
+relatedServices: [role-vs-policy, iam-policy, menor-privilegio, athena-fundamentos]
+status: estudando
+updatedAt: 2026-12-20
+references:
+  - title: "O que é o AWS Organizations?"
+    url: "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html"
+  - title: "Service control policies (SCPs)"
+    url: "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+  - title: "Como as SCPs são avaliadas"
+    url: "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"
+  - title: "Resource control policies (RCPs)"
+    url: "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html"
+  - title: "Criar uma trilha para a organização (CloudTrail)"
+    url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html"
+flashcards:
+  - id: orgscp-root-cloudtrail
+    front: "Os desenvolvedores têm acesso root às próprias contas da organização. Como impedir que alterem ou desliguem o CloudTrail obrigatório?"
+    back: "Uma SCP com Deny nas ações de alterar o CloudTrail (StopLogging, DeleteTrail, UpdateTrail…), anexada à OU ou às contas dos desenvolvedores."
+    why: "SCP é o único controle que segura o root de uma conta-membro. IAM policy não se anexa ao root."
+    code: |
+      {
+        "Effect": "Deny",
+        "Action": [
+          "cloudtrail:StopLogging",
+          "cloudtrail:DeleteTrail",
+          "cloudtrail:UpdateTrail"
+        ],
+        "Resource": "*"
+      }
+  - id: orgscp-management
+    front: "Uma SCP de bloqueio foi anexada à raiz da organização, mas alguém ainda faz a ação proibida. Em qual conta isso pode estar acontecendo?"
+    back: "Na conta de gerenciamento (management account): SCP não vale para ela."
+    why: "Por isso a boa prática é não rodar workloads na conta de gerenciamento. SCP também não limita service-linked roles."
+  - id: orgscp-efetiva
+    front: "Um usuário tem AdministratorAccess, mas a SCP da conta nega o serviço X. Ele consegue usar o X?"
+    back: "Não. A permissão efetiva é o que a SCP permite E o que a policy do IAM permite (a interseção). Um Deny vence sempre."
+    why: "Macete: SCP é o teto da conta; a policy do IAM é o que a pessoa recebe abaixo desse teto. SCP nunca concede nada."
+  - id: orgscp-regioes
+    front: "A empresa quer que nenhuma conta da organização crie recursos fora das regiões aprovadas. O que usar?"
+    back: "Uma SCP com Deny quando a região pedida não está na lista (condição aws:RequestedRegion), anexada à raiz ou às OUs."
+    why: "Serviços globais (IAM, CloudFront, Route 53…) costumam ficar de fora do Deny, senão param de funcionar."
+    code: |
+      {
+        "Effect": "Deny",
+        "NotAction": ["iam:*", "sts:*"],
+        "Resource": "*",
+        "Condition": {
+          "StringNotEquals": {
+            "aws:RequestedRegion": [
+              "us-east-1", "sa-east-1"
+            ]
+          }
+        }
+      }
+  - id: orgscp-ou
+    front: "As contas de desenvolvimento podem testar quase tudo; as de produção precisam de regras mais rígidas. Como organizar?"
+    back: "Separar as contas em OUs (Dev, Prod) e anexar SCPs diferentes a cada OU. As contas herdam as SCPs da OU e da raiz."
+  - id: orgscp-org-trail
+    front: "A empresa quer registrar as chamadas de API de todas as contas num bucket central, sem que as contas-membro consigam desligar o registro. O que fazer?"
+    back: "Criar uma trilha de organização no CloudTrail, a partir da conta de gerenciamento (ou de um administrador delegado)."
+    why: "As contas-membro veem a trilha, mas não podem apagar, parar ou alterar. Ela não pode ser criada a partir de uma conta-membro comum."
+  - id: orgscp-all-features
+    front: "A organização foi criada só com faturamento consolidado e as SCPs não aparecem. O que falta?"
+    back: "Habilitar todos os recursos (all features) na organização. SCP só existe nesse modo."
+  - id: orgscp-faturamento
+    front: "Uma empresa com várias contas quer uma fatura só, desconto por volume somado e compartilhar Reserved Instances e Savings Plans. O que usar?"
+    back: "AWS Organizations, com o faturamento consolidado (consolidated billing)."
+    why: "O uso de todas as contas é somado para atingir faixas de preço menores."
+  - id: orgscp-sair-org
+    front: "Como impedir que uma conta-membro saia da organização (e escape das SCPs)?"
+    back: "Uma SCP com Deny em organizations:LeaveOrganization."
+quiz:
+  - id: orgscpq-cloudtrail-root
+    question: "Uma empresa dá a cada desenvolvedor uma conta própria no AWS Organizations, com acesso root. A trilha obrigatória do CloudTrail nessas contas não pode ser alterada. O que fazer?"
+    answer: B
+    options:
+      - text: "Uma IAM policy que nega alterações no CloudTrail, anexada ao usuário root."
+        why: "Não dá para anexar IAM policy ao root. O root ignora as policies do IAM da própria conta."
+      - text: "Uma SCP que nega alterações no CloudTrail, anexada às contas (ou à OU) dos desenvolvedores."
+        why: "A SCP limita todo mundo nas contas-membro, inclusive o root. É o guardrail que a conta não consegue remover."
+      - text: "Uma service-linked role do CloudTrail com condição que só aceita mudanças vindas da conta principal."
+        why: "Service-linked role é usada pelo próprio serviço; você não edita as policies dela para bloquear usuários."
+      - text: "Criar uma nova trilha a partir das contas dos desenvolvedores, marcando a opção de trilha da organização."
+        why: "Trilha de organização só é criada pela conta de gerenciamento (ou admin delegado). E sozinha não impede o root de mexer na trilha antiga da conta."
+  - id: orgscpq-regioes
+    question: "Por exigência legal, nenhuma conta da organização pode criar recursos fora de duas regiões. A regra precisa valer também para administradores das contas. Qual a solução?"
+    answer: A
+    options:
+      - text: "Uma SCP com Deny condicionado a aws:RequestedRegion, anexada à raiz da organização."
+        why: "Vale para todas as contas-membro de uma vez, inclusive admins e root, e as contas não conseguem remover."
+      - text: "Uma IAM policy de Deny em cada usuário de cada conta."
+        why: "Trabalhoso, fácil de esquecer em usuários novos, e um admin da conta pode remover a policy."
+      - text: "Desativar as outras regiões no console de cada conta."
+        why: "Só regiões opt-in podem ser desligadas; as regiões padrão ficam sempre ativas."
+      - text: "Um alarme do CloudWatch que avisa quando surge recurso em outra região."
+        why: "Só detecta depois. O pedido é impedir."
+  - id: orgscpq-efetiva
+    question: "Um usuário com a policy AdministratorAccess tenta criar uma tabela no DynamoDB e recebe acesso negado. A conta está numa OU com uma SCP que permite só EC2 e S3. Por que ele foi bloqueado?"
+    answer: C
+    options:
+      - text: "AdministratorAccess não inclui DynamoDB."
+        why: "Inclui: ela permite todas as ações."
+      - text: "Falta uma resource-based policy na tabela."
+        why: "DynamoDB não exige isso para quem já tem Allow na identity-based policy da mesma conta."
+      - text: "A SCP é o teto: o que ela não permite fica negado, mesmo com Allow no IAM."
+        why: "A permissão efetiva é a interseção entre SCP e IAM. SCP em modo allow list nega tudo que não estiver listado."
+      - text: "SCP só vale para o root, então o problema é outro."
+        why: "SCP vale para todos os usuários e roles das contas-membro, não só para o root."
+  - id: orgscpq-log-central
+    question: "A equipe de segurança quer os logs de API de todas as 40 contas da organização num só bucket, sem configurar conta por conta e sem que as contas-membro possam desligar o registro. O que fazer?"
+    answer: D
+    options:
+      - text: "Criar uma trilha em cada conta apontando para o mesmo bucket."
+        why: "Funciona, mas é trabalho manual, contas novas ficam de fora e o admin de cada conta pode desligar a trilha."
+      - text: "Ativar VPC Flow Logs em todas as VPCs."
+        why: "Flow Logs registram tráfego de rede, não chamadas de API."
+      - text: "Usar o AWS Config com um agregador."
+        why: "O Config registra configuração dos recursos, não quem chamou qual API."
+      - text: "Criar uma trilha de organização no CloudTrail pela conta de gerenciamento."
+        why: "Uma trilha cobre todas as contas, inclusive as novas, e as contas-membro não conseguem alterá-la."
+  - id: orgscpq-management
+    question: "A empresa anexou à raiz da organização uma SCP que nega excluir backups. Mesmo assim, um usuário conseguiu excluir um backup. Qual a explicação mais provável?"
+    answer: A
+    options:
+      - text: "O usuário estava na conta de gerenciamento, onde SCP não tem efeito."
+        why: "SCPs não afetam usuários e roles da conta de gerenciamento. Por isso ela não deve rodar workloads."
+      - text: "O usuário tinha uma IAM policy com Allow explícito, que vence a SCP."
+        why: "Nada vence um Deny explícito. Um Allow no IAM não passa por cima da SCP."
+      - text: "A SCP leva 24 horas para valer."
+        why: "Não há esse atraso para a prova; a SCP vale assim que é anexada."
+      - text: "O usuário era o root, e SCP não afeta o root."
+        why: "SCP afeta o root das contas-membro. A exceção é a conta de gerenciamento."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Organizations** junta várias contas da AWS sob uma gestão central. A **SCP** (service control policy) é a policy da organização que define o **máximo** que as contas podem fazer.
+</Definicao>
+
+## Pontos-chave
+
+- SCP **nunca concede** permissão: só limita. Ainda é preciso um Allow no IAM.
+- SCP vale para **todos** nas contas-membro, **inclusive o root**.
+- SCP **não vale** para a **conta de gerenciamento** nem para **service-linked roles**.
+- Permissão efetiva = o que a SCP permite **e** o que o IAM permite. ==Deny explícito vence sempre.==
+- SCP só existe com **all features** habilitado (não só faturamento consolidado).
+- **Trilha de organização** do CloudTrail: criada pela conta de gerenciamento (ou admin delegado); contas-membro não alteram.
+
+## Explicação
+
+A organização tem uma **raiz** (root da organização, não confunda com o usuário root), **OUs** (unidades organizacionais, como pastas) e as **contas**. Uma conta é a **conta de gerenciamento** (quem criou a organização e paga a fatura); as outras são **contas-membro**.
+
+Você anexa SCPs à raiz, a uma OU ou a uma conta. A conta recebe a soma do que vem de cima: o que é negado na raiz fica negado em todas as OUs e contas abaixo.
+
+<Analogia>
+A SCP é o regulamento do condomínio. Cada morador (conta) manda no próprio apartamento, até no que o dono (root) faz lá dentro. Mas ninguém pode quebrar o regulamento, nem o dono. E o regulamento não dá nada a ninguém: só diz o que é proibido. A administradora do condomínio (conta de gerenciamento) não está sujeita a ele.
+</Analogia>
+
+### Por que a SCP segura o root
+
+O usuário root de uma conta ignora as policies do IAM da própria conta: não dá para anexar uma IAM policy nele. A SCP vem **de fora**, da organização. Por isso, quando o enunciado diz “os usuários têm acesso root” e pede para impedir alguma coisa, a resposta é SCP.
+
+### Deny list x allow list
+
+Ao criar a organização, toda raiz, OU e conta recebe a SCP padrão **FullAWSAccess** (permite tudo). Dá para trabalhar de dois jeitos:
+
+- **Deny list** (mais comum): mantém a FullAWSAccess e adiciona SCPs com **Deny** no que é proibido. Serviço novo já fica liberado.
+- **Allow list**: troca a FullAWSAccess por um Allow só com os serviços aprovados. O resto fica negado. O Allow precisa existir em **cada nível** (raiz, OU e conta).
+
+<Atencao>
+Remover a FullAWSAccess sem colocar outra SCP com Allow bloqueia tudo nas contas-membro.
+</Atencao>
+
+### Trilha de organização no CloudTrail
+
+Uma trilha criada na conta de gerenciamento (ou num administrador delegado do CloudTrail) com a opção de organização registra as chamadas de API de **todas** as contas, inclusive das que entrarem depois. Os logs vão para um bucket S3 central. As contas-membro **veem** a trilha, mas **não** podem apagar, parar ou alterar. Para analisar os logs, o caminho comum é o Athena.
+
+### Outras coisas que o Organizations dá
+
+- **Faturamento consolidado**: uma fatura só, uso somado para desconto por volume, e Reserved Instances e Savings Plans compartilhados entre as contas.
+- **RCP** (resource control policy): parecida com a SCP, mas limita o acesso aos **recursos** das contas (ex.: buckets), inclusive por quem é de fora da organização. A SCP limita **quem está dentro** (usuários e roles das contas).
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Regra que vale para contas inteiras e ninguém da conta pode remover (nem o root)
+- Bloquear regiões, serviços ou ações perigosas (desligar CloudTrail, sair da organização)
+- Separar ambientes (Dev, Prod) em OUs com regras diferentes
+
+</Usar>
+<Evitar>
+
+- Dar permissão a alguém: SCP não concede, use IAM policy ou role
+- Controlar quem pode fazer o quê dentro de uma conta: use IAM
+- Proteger algo na conta de gerenciamento: SCP não vale lá
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="SCP x IAM policy x permissions boundary">
+
+|                         | SCP                              | IAM policy                  | Permissions boundary           |
+| ----------------------- | -------------------------------- | --------------------------- | ------------------------------ |
+| Onde se anexa           | Raiz, OU ou conta da organização | Usuário, grupo ou role      | Usuário ou role                |
+| Concede permissão?      | Não, só limita                   | Sim                         | Não, só limita                 |
+| Afeta o root da conta?  | Sim (contas-membro)              | Não                         | Não                            |
+| Quem gerencia           | A organização (fora da conta)    | Admin da conta              | Admin da conta                 |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  R([Raiz da organização]):::lilas --> G[Conta de gerenciamento<br/>SCP não vale]:::cinza
+  R --> D[OU Dev]:::azul
+  R --> P[OU Prod]:::azul
+  D --> D1[Conta dev 1]:::menta
+  D --> D2[Conta dev 2]:::menta
+  P --> P1[Conta prod]:::menta
+  S{{SCP: nega mexer<br/>no CloudTrail}}:::destaque -.-> D
+  T[(Bucket central<br/>trilha da organização)]:::amarelo
+  D1 -.-> T
+  D2 -.-> T
+  P1 -.-> T
+```
+
+```mermaid-en
+flowchart TD
+  R([Organization root]):::lilas --> G[Management account<br/>SCPs don't apply]:::cinza
+  R --> D[Dev OU]:::azul
+  R --> P[Prod OU]:::azul
+  D --> D1[Dev account 1]:::menta
+  D --> D2[Dev account 2]:::menta
+  P --> P1[Prod account]:::menta
+  S{{SCP: deny changes<br/>to CloudTrail}}:::destaque -.-> D
+  T[(Central bucket<br/>organization trail)]:::amarelo
+  D1 -.-> T
+  D2 -.-> T
+  P1 -.-> T
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+**Questão clássica**: desenvolvedores com root nas próprias contas; a trilha do CloudTrail não pode ser alterada.
+
+- “IAM policy anexada ao usuário root” está errada: não existe anexar IAM policy ao root.
+- “Service-linked role do CloudTrail com condição” está errada: essa role é do serviço, não bloqueia usuários.
+- “Criar trilha de organização a partir das contas dos desenvolvedores” está errada: trilha de organização só nasce na conta de gerenciamento (ou admin delegado).
+- Certa: **SCP** negando alterações no CloudTrail, anexada às contas ou à OU dos desenvolvedores.
+
+</Atencao>
+
+<Atencao>
+Alternativa que usa SCP para **dar** acesso está errada. SCP só tira.
+</Atencao>
+
+<Dica>
+Palavras-chave “todas as contas da organização”, “mesmo o root”, “nenhum administrador da conta pode mudar” → **SCP**. “Logs de API de todas as contas num lugar só” → **trilha de organização** do CloudTrail.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>SCP é o teto de permissões das contas-membro (inclusive do root): não concede nada, não vale na conta de gerenciamento e é a resposta para “ninguém da conta pode mudar isso”.</Resumo>

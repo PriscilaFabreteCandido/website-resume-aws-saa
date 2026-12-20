@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDict } from "@/components/DictProvider";
-import { updateProgress, useProgress } from "@/lib/progress";
+import { CONCEPT_LEVELS, conceptLevel, setConceptLevel, updateProgress, useProgress, type LevelChoice } from "@/lib/progress";
 import type { Heading } from "@/types/content";
 
 /** Botão "marcar como revisado" (salvo no progresso local). */
@@ -14,8 +14,11 @@ export function ReviewButton({ conceptKey, variant = "large" }: { conceptKey: st
   function toggle() {
     updateProgress((p) => {
       const concepts = { ...p.concepts };
-      if (done) delete concepts[conceptKey];
-      else concepts[conceptKey] = { reviewedAt: new Date().toISOString() };
+      const entry = { ...concepts[conceptKey] };
+      if (done) delete entry.reviewedAt;
+      else entry.reviewedAt = new Date().toISOString();
+      if (Object.keys(entry).length) concepts[conceptKey] = entry;
+      else delete concepts[conceptKey];
       return { ...p, concepts };
     });
   }
@@ -106,5 +109,51 @@ export function Toc({
         </a>
       ))}
     </nav>
+  );
+}
+
+const LEVEL_STYLES: Record<LevelChoice, string> = {
+  revisar: "border-warn bg-warn-soft text-warn",
+  normal: "border-accent bg-accent-soft text-accent",
+  domino: "border-ok bg-ok-soft text-ok",
+};
+
+/**
+ * Nível do conceito nos flashcards: Preciso revisar · Meio termo · Já domino.
+ * Salvo no progresso local; dá para trocar a qualquer momento (aqui ou no card).
+ */
+export function LevelPicker({ conceptKey, compact = false }: { conceptKey: string; compact?: boolean }) {
+  const { dict } = useDict();
+  const t = dict.level;
+  const progress = useProgress();
+  const current = conceptLevel(progress, conceptKey);
+
+  return (
+    <div className="flex flex-col gap-2">
+      {!compact && <p className="text-sm font-bold text-muted">{t.label}</p>}
+      <div role="radiogroup" aria-label={t.groupLabel} className="grid grid-cols-3 gap-1.5">
+        {CONCEPT_LEVELS.map((lv) => {
+          const on = lv === current;
+          return (
+            <button
+              key={lv}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              title={t.hints[lv]}
+              onClick={() => setConceptLevel(conceptKey, lv)}
+              className={`min-h-11 rounded-full border-[1.5px] px-2 text-[13px] leading-tight transition-colors ${
+                on ? `${LEVEL_STYLES[lv]} font-extrabold` : "border-line bg-surface font-semibold text-muted hover:bg-sunken hover:text-ink"
+              }`}
+            >
+              {t.options[lv]}
+            </button>
+          );
+        })}
+      </div>
+      <p aria-live="polite" className="text-[13px] text-muted">
+        {t.hints[current]}
+      </p>
+    </div>
   );
 }

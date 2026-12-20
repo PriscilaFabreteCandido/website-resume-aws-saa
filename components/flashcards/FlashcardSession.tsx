@@ -10,7 +10,7 @@ import { GlossaryText } from "@/components/Term";
 import { Mascot } from "@/components/Mascot";
 import { ChevronLeft, ChevronRight, CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import { fmt, formatDate, href } from "@/lib/i18n";
-import { readProgress, updateProgress, useProgress } from "@/lib/progress";
+import { conceptLevel, isDueToday, readProgress, setConceptLevel, updateProgress, useProgress } from "@/lib/progress";
 import { isDue, nextState, previewDays, today } from "@/lib/srs";
 import type { CardState, Flashcard, Progress, Rating, ThemeOption } from "@/types/content";
 
@@ -22,11 +22,13 @@ export interface DeckOption {
 }
 
 /**
- * dia = vencidos e novos · errei = última resposta "Errei" ·
- * acertei = última resposta "Bom" ou "Fácil" · todos = todos os cards
+ * dia = vencidos e novos · revisar = última resposta "Preciso revisar" ·
+ * meio = última resposta "Meio termo" · domino = cards em "Já domino" (fora das outras abas) · todos = todos
  */
-type Mode = "dia" | "errei" | "acertei" | "todos";
-const MODES: Mode[] = ["dia", "errei", "acertei", "todos"];
+type Mode = "dia" | "revisar" | "meio" | "domino" | "todos";
+const MODES: Mode[] = ["dia", "revisar", "meio", "domino", "todos"];
+/** Links antigos (?modo=errei|acertei) continuam funcionando. */
+const LEGACY_MODES: Record<string, Mode> = { errei: "revisar", acertei: "meio" };
 
 /** Filtros que valem em qualquer modo. Vazio = sem filtro. O tema é grupo + tópico (opcional). */
 interface Filters {
@@ -61,27 +63,53 @@ function cardThemeKeys(c: Flashcard): string[] {
   return c.topic ? [`g|${g}`, `t|${g}|${c.topic}`] : [`g|${g}`];
 }
 
-const isRight = (s: CardState | undefined) => (s?.lastRating ?? -1) >= 2;
+/**
+ * As três respostas: 0 = Preciso revisar · 1 = Meio termo · 2 = Já domino.
+ * No Leitner valem Errei (volta hoje), Bom (sobe uma caixa) e Fácil + "mastered" (sai dos flashcards).
+ */
+type Answer = 0 | 1 | 2;
+const ANSWERS: Answer[] = [0, 1, 2];
+const ANSWER_RATING: Record<Answer, Rating> = { 0: 0, 1: 2, 2: 3 };
+const ANSWER_STYLES: Record<Answer, string> = {
+  0: "border-bad bg-bad-soft text-bad",
+  1: "border-accent bg-accent-soft text-accent",
+  2: "border-ok bg-ok-soft text-ok",
+};
 
-/** As duas respostas da tela: Errei (0) e Acertei (2 = "Bom" no Leitner). */
-const ANSWERS: Rating[] = [0, 2];
-
-/** Nome da resposta. Bom/Fácil viram "Acertei"; "Difícil" só aparece em progresso antigo. */
-function answerLabel(t: { ratings: string[]; right: string }, r: Rating): string {
-  return r >= 2 ? t.right : t.ratings[r];
+/** Em qual das três respostas o card está agora. Progresso antigo: Difícil/Bom/Fácil contam como meio termo. */
+function cardAnswer(s: CardState | undefined): Answer | null {
+  if (!s) return null;
+  if (s.mastered) return 2;
+  return s.lastRating === 0 ? 0 : 1;
 }
 
-const RATING_STYLES = [
-  "border-bad bg-bad-soft text-bad",
-  "border-warn bg-warn-soft text-warn",
-  "border-accent bg-accent-soft text-accent",
-  "border-ok bg-ok-soft text-ok",
-];
+/** Sabia o card (meio termo ou já domino): usado no "% de acerto". */
+const isRight = (s: CardState | undefined) => Boolean(s) && s!.lastRating !== 0;
+
+/** Card fora da rotação: marcado "Já domino" ou de um conceito marcado "Já domino". */
+function isMastered(card: Flashcard, progress: Progress): boolean {
+  return Boolean(progress.cards[card.key]?.mastered) || conceptLevel(progress, card.conceptKey) === "domino";
+}
+
+/**
+ * "Já domino" tira o card das abas (menos da aba "Já domino").
+ * Conceito inteiro em "Já domino" volta a aparecer quando ele está no filtro de conceito.
+ */
+function isHidden(card: Flashcard, progress: Progress, f: Filters, mode: Mode): boolean {
+  if (mode === "domino") return false;
+  if (progress.cards[card.key]?.mastered) return true;
+  return conceptLevel(progress, card.conceptKey) === "domino" && f.conceito !== card.conceptKey;
+}
 
 function inMode(card: Flashcard, mode: Mode, progress: Progress, day: string): boolean {
-  if (mode === "dia") return isDue(progress.cards[card.key], day);
-  if (mode === "errei") return progress.cards[card.key]?.lastRating === 0;
-  if (mode === "acertei") return isRight(progress.cards[card.key]);
+  if (mode === "dia") {
+    // Conceito em "Já domino" só chega aqui quando está no filtro: aí vale a repetição espaçada normal.
+    if (conceptLevel(progress, card.conceptKey) === "domino") return isDue(progress.cards[card.key], day);
+    return isDueToday(progress, card.key, day);
+  }
+  if (mode === "domino") return isMastered(card, progress);
+  if (mode === "revisar") return cardAnswer(progress.cards[card.key]) === 0;
+  if (mode === "meio") return cardAnswer(progress.cards[card.key]) === 1;
   return true;
 }
 
@@ -97,8 +125,11 @@ function matches(card: Flashcard, f: Filters, ignore?: "tema" | "conceito"): boo
 
 function buildQueue(cards: Flashcard[], mode: Mode, f: Filters, progress: Progress): Flashcard[] {
   const day = today();
-  const list = cards.filter((c) => inMode(c, mode, progress, day) && matches(c, f));
-  if (mode === "dia") list.sort((a, b) => (progress.cards[a.key]?.due ?? "").localeCompare(progress.cards[b.key]?.due ?? ""));
+  const list = cards.filter((c) => !isHidden(c, progress, f, mode) && inMode(c, mode, progress, day) && matches(c, f));
+  // "Preciso revisar" vem primeiro; depois, os que venceram há mais tempo.
+  const focus = (c: Flashcard) => (conceptLevel(progress, c.conceptKey) === "revisar" ? 0 : 1);
+  if (mode === "dia")
+    list.sort((a, b) => focus(a) - focus(b) || (progress.cards[a.key]?.due ?? "").localeCompare(progress.cards[b.key]?.due ?? ""));
   return list;
 }
 
@@ -138,7 +169,10 @@ export function FlashcardSession({
   // (links antigos ?modo=dominio|conceito&alvo=... continuam funcionando)
   const rawMode = search.get("modo");
   const legacyTarget = search.get("alvo") ?? "";
-  const mode: Mode = rawMode === "dominio" || rawMode === "conceito" ? "todos" : MODES.includes(rawMode as Mode) ? (rawMode as Mode) : "dia";
+  const mode: Mode =
+    rawMode === "dominio" || rawMode === "conceito"
+      ? "todos"
+      : LEGACY_MODES[rawMode ?? ""] ?? (MODES.includes(rawMode as Mode) ? (rawMode as Mode) : "dia");
   const filters: Filters = {
     grupo: search.get("grupo") ?? (rawMode === "dominio" ? legacyTarget : ""),
     topico: search.get("topico") ?? "",
@@ -178,13 +212,15 @@ export function FlashcardSession({
     const themeCounts = new Map<string, number>();
     let themeTotal = 0;
     for (const c of cards) {
-      if (!inMode(c, mode, progress, day) || !matches(c, filters, "tema")) continue;
+      if (isHidden(c, progress, filters, mode) || !inMode(c, mode, progress, day) || !matches(c, filters, "tema")) continue;
       themeTotal++;
       for (const k of cardThemeKeys(c)) themeCounts.set(k, (themeCounts.get(k) ?? 0) + 1);
     }
-    const wrong = cards.filter((c) => progress.cards[c.key]?.lastRating === 0).length;
-    const right = cards.filter((c) => isRight(progress.cards[c.key])).length;
-    return { themeCounts, themeTotal, wrong, right };
+    const shown = cards.filter((c) => !isHidden(c, progress, filters, "todos"));
+    const review = shown.filter((c) => cardAnswer(progress.cards[c.key]) === 0).length;
+    const middle = shown.filter((c) => cardAnswer(progress.cards[c.key]) === 1).length;
+    const mastered = cards.filter((c) => isMastered(c, progress)).length;
+    return { themeCounts, themeTotal, review, middle, mastered };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards, mode, progress, filters.grupo, filters.topico, filters.conceito]);
 
@@ -198,7 +234,7 @@ export function FlashcardSession({
     return parent ? `${parent.label.replace(/^\d+ · /, "")} › ${opt.label}` : opt.label;
   })();
   const conceptLabel = concepts.find((c) => c.value === filters.conceito)?.label ?? filters.conceito;
-  const modeCount: Partial<Record<Mode, number>> = { errei: counts.wrong, acertei: counts.right };
+  const modeCount: Partial<Record<Mode, number>> = { revisar: counts.review, meio: counts.middle, domino: counts.mastered };
 
   let empty = t.empty[mode];
   if (cards.length === 0) empty = t.empty.none;
@@ -227,7 +263,7 @@ export function FlashcardSession({
                   aria-pressed={on}
                   title={t.modeHints[m]}
                   onClick={() => setParams({ modo: m })}
-                  className={`h-10 min-w-0 flex-1 truncate rounded-full px-1 text-[13px] transition-colors sm:px-2 sm:text-sm md:px-3 ${
+                  className={`h-10 min-w-0 flex-1 truncate rounded-full px-0.5 text-[12px] transition-colors min-[400px]:px-1 min-[400px]:text-[13px] sm:px-2 sm:text-sm md:px-3 ${
                     on ? "bg-accent-soft font-extrabold text-accent" : "font-semibold text-muted hover:bg-sunken hover:text-ink"
                   }`}
                 >
@@ -280,6 +316,15 @@ export function FlashcardSession({
         </div>
       </div>
 
+      {hydrated && (
+        <LevelSummary
+          progress={progress}
+          concepts={concepts}
+          focusedFilter={filters.conceito}
+          onChange={() => setRound((r) => r + 1)}
+        />
+      )}
+
       {queue === null && <div className="h-[420px] rounded-3xl bg-sunken" />}
       {queue !== null && queue.length === 0 && (
         <EmptyState title={empty.title} text={empty.text}>
@@ -296,7 +341,7 @@ export function FlashcardSession({
           key={`${mode}|${filters.grupo}|${filters.topico}|${filters.conceito}|${round}`}
           queue={queue}
           onRestart={() => setRound((r) => r + 1)}
-          onReviewWrong={() => setParams({ modo: "errei" })}
+          onReviewWrong={() => setParams({ modo: "revisar" })}
         />
       )}
 
@@ -681,9 +726,9 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   const progress = useProgress();
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [tally, setTally] = useState([0, 0, 0, 0]);
-  // Aviso "Registrado: Bom · volta em 2 dias" depois de cada resposta (some sozinho).
-  const [feedback, setFeedback] = useState<{ r: Rating; days: number; id: number } | null>(null);
+  const [tally, setTally] = useState([0, 0, 0]);
+  // Aviso "Registrado: Meio termo · volta em 2 dias" depois de cada resposta (some sozinho).
+  const [feedback, setFeedback] = useState<{ a: Answer; days: number; id: number } | null>(null);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cardRef = useRef<HTMLButtonElement>(null);
 
@@ -776,13 +821,19 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   }
 
   const rate = useCallback(
-    (r: Rating) => {
+    (a: Answer) => {
       if (!card) return;
       const day = today();
+      const r = ANSWER_RATING[a];
       const days = previewDays(readProgress().cards[card.key], r);
-      updateProgress((p) => ({ ...p, cards: { ...p.cards, [card.key]: nextState(p.cards[card.key], r, day) } }));
-      setTally((tl) => tl.map((n, i) => (i === r ? n + 1 : n)));
-      setFeedback({ r, days, id: Date.now() });
+      updateProgress((p) => {
+        const next = nextState(p.cards[card.key], r, day);
+        // "Já domino" tira o card dos flashcards até outra resposta (na aba "Já domino").
+        if (a === 2) next.mastered = true;
+        return { ...p, cards: { ...p.cards, [card.key]: next } };
+      });
+      setTally((tl) => tl.map((n, i) => (i === a ? n + 1 : n)));
+      setFeedback({ a, days, id: Date.now() });
       if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
       feedbackTimer.current = setTimeout(() => setFeedback(null), 2800);
       setIdx((i) => i + 1);
@@ -810,9 +861,9 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         move(-1);
-      } else if (flipped && (e.key === "1" || e.key === "2")) {
+      } else if (flipped && (e.key === "1" || e.key === "2" || e.key === "3")) {
         e.preventDefault();
-        rate(e.key === "1" ? 0 : 2);
+        rate((Number(e.key) - 1) as Answer);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -829,12 +880,11 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
           {t.doneTitle}
         </h2>
         <ul className="flex flex-wrap justify-center gap-5 text-sm text-muted">
-          <li>
-            <strong className="font-display text-lg font-extrabold text-ink">{tally[0]}</strong> {t.ratings[0].toLowerCase()}
-          </li>
-          <li>
-            <strong className="font-display text-lg font-extrabold text-ink">{tally[2]}</strong> {t.right.toLowerCase()}
-          </li>
+          {ANSWERS.map((a) => (
+            <li key={a}>
+              <strong className="font-display text-lg font-extrabold text-ink">{tally[a]}</strong> {t.answers[a].toLowerCase()}
+            </li>
+          ))}
         </ul>
         <div className="flex flex-wrap justify-center gap-2.5">
           {tally[0] > 0 && (
@@ -878,16 +928,16 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       {/* Placar da sessão + confirmação da última resposta (lida por leitores de tela). */}
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
         <ul aria-label={t.sessionTally} className="flex flex-wrap gap-1.5">
-          {ANSWERS.map((r) => (
-            <li key={r} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tally[r] ? RATING_STYLES[r] : "border-line text-muted"}`}>
-              {answerLabel(t, r)} {tally[r]}
+          {ANSWERS.map((a) => (
+            <li key={a} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tally[a] ? ANSWER_STYLES[a] : "border-line text-muted"}`}>
+              {t.answers[a]} {tally[a]}
             </li>
           ))}
         </ul>
         <p role="status" aria-live="polite" className="min-h-6">
           {feedback && (
-            <span key={feedback.id} className={`rise inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-bold ${RATING_STYLES[feedback.r]}`}>
-              ✓ {fmt(t.registered, { r: answerLabel(t, feedback.r), t: when(feedback.days) })}
+            <span key={feedback.id} className={`rise inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-bold ${ANSWER_STYLES[feedback.a]}`}>
+              ✓ {feedback.a === 2 ? t.registeredOut : fmt(t.registered, { r: t.answers[feedback.a], t: when(feedback.days) })}
             </span>
           )}
         </p>
@@ -961,7 +1011,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
       {/* Atalho bem visível para a página do conceito deste card. */}
       <Link
         href={href(lang, card!.conceptPath)}
-        className="group flex items-center gap-2 self-start rounded-full px-1 py-1 text-sm text-accent no-underline hover:text-ink"
+        className="group flex max-w-full items-center gap-2 self-start rounded-full px-1 py-1 text-sm text-accent no-underline hover:text-ink"
       >
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
           <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
@@ -1009,21 +1059,23 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
               </button>
             </div>
           ) : (
-            // Só duas respostas: Errei e Acertei (= "Bom" no Leitner). Para não responder, setas ou arrastar o card.
-            <div role="group" aria-label={t.howWasIt} className="grid grid-cols-2 gap-2.5">
-              {ANSWERS.map((r, i) => (
+            // Três respostas: Preciso revisar · Meio termo · Já domino. Para não responder, setas ou arrastar o card.
+            <div role="group" aria-label={t.howWasIt} className="grid grid-cols-3 gap-2 md:gap-2.5">
+              {ANSWERS.map((a) => (
                 <button
-                  key={r}
+                  key={a}
                   type="button"
-                  onClick={() => rate(r)}
-                  title={t.ratingHelp[i]}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-2 transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(30,58,95,0.14)] active:translate-y-0 active:scale-95 md:min-h-16 ${RATING_STYLES[r]}`}
+                  onClick={() => rate(a)}
+                  title={t.ratingHelp[a]}
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border-[1.5px] px-1.5 text-center transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(30,58,95,0.14)] active:translate-y-0 active:scale-95 md:min-h-16 ${ANSWER_STYLES[a]}`}
                 >
-                  <span className="flex items-center gap-2 font-display text-base font-extrabold">
-                    <span className="kbd hidden md:inline">{i + 1}</span>
-                    {answerLabel(t, r)}
+                  <span className="flex items-center gap-2 font-display text-[15px] font-extrabold leading-tight md:text-base">
+                    <span className="kbd hidden md:inline">{a + 1}</span>
+                    {t.answers[a]}
                   </span>
-                  <span className="text-xs">{fmt(t.backIn, { t: when(previewDays(progress.cards[card!.key], r)) })}</span>
+                  <span className="text-xs">
+                    {a === 2 ? t.leavesDeck : fmt(t.backIn, { t: when(previewDays(progress.cards[card!.key], ANSWER_RATING[a])) })}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1110,10 +1162,11 @@ function LastAnswer({ state }: { state: CardState | undefined }) {
   if (!state) {
     return <span className="rounded-full border border-line px-2.5 py-0.5 text-xs font-bold text-muted">{t.newCard}</span>;
   }
+  const a = cardAnswer(state)!;
   const d = state.due <= today() ? t.today : formatDate(state.due, lang).slice(0, 5);
   return (
-    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${RATING_STYLES[state.lastRating]}`}>
-      {fmt(t.lastAnswer, { r: answerLabel(t, state.lastRating), d })}
+    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${ANSWER_STYLES[a]}`}>
+      {a === 2 ? t.answers[2] : fmt(t.lastAnswer, { r: t.answers[a], d })}
     </span>
   );
 }
@@ -1132,10 +1185,10 @@ function RatingHelp() {
         <ChevronRight size={14} className="rotate-90 text-muted transition-transform group-open:-rotate-90" />
       </summary>
       <ul className="flex flex-col gap-2 pb-3 pt-1">
-        {ANSWERS.map((r, i) => (
-          <li key={r} className="flex items-start gap-2.5 leading-relaxed">
-            <span className={`mt-0.5 w-[66px] shrink-0 rounded-full border text-center text-xs font-extrabold ${RATING_STYLES[r]}`}>{answerLabel(t, r)}</span>
-            <span className="text-muted">{t.ratingHelp[i]}</span>
+        {ANSWERS.map((a) => (
+          <li key={a} className="flex items-start gap-2.5 leading-relaxed">
+            <span className={`mt-0.5 w-[112px] shrink-0 rounded-full border px-1 text-center text-xs font-extrabold ${ANSWER_STYLES[a]}`}>{t.answers[a]}</span>
+            <span className="text-muted">{t.ratingHelp[a]}</span>
           </li>
         ))}
         <li className="pt-1 text-xs text-muted">
@@ -1176,11 +1229,11 @@ function StudyStats({
     const per = new Map<string, { total: number; answered: number; right: number; wrong: number }>();
     for (const c of cards) {
       const st = progress.cards[c.key];
-      if (isDue(st, day)) due++;
+      if (isDueToday(progress, c.key, day)) due++;
       if (st) {
         answered++;
         if (isRight(st)) right++;
-        if (st.box >= 4) mastered++;
+        if (st.mastered) mastered++;
       }
       for (const k of cardThemeKeys(c)) {
         const row = per.get(k) ?? { total: 0, answered: 0, right: 0, wrong: 0 };
@@ -1283,5 +1336,79 @@ function StudyStats({
         </div>
       </div>
     </details>
+  );
+}
+
+/**
+ * Avisa quantos conceitos estão em "Já domino" (fora dos flashcards) e em "Preciso revisar",
+ * com um botão para voltar a mostrar cada conceito escondido.
+ */
+function LevelSummary({
+  progress,
+  concepts,
+  focusedFilter,
+  onChange,
+}: {
+  progress: Progress;
+  concepts: DeckOption[];
+  focusedFilter: string;
+  onChange: () => void;
+}) {
+  const { dict } = useDict();
+  const t = dict.level;
+  const label = (key: string) => concepts.find((c) => c.value === key)?.label ?? key;
+  const known = new Set(concepts.map((c) => c.value));
+  const hidden = Object.keys(progress.concepts).filter((k) => known.has(k) && progress.concepts[k]?.level === "domino");
+  const focus = Object.keys(progress.concepts).filter((k) => known.has(k) && progress.concepts[k]?.level === "revisar");
+
+  function show(keys: string[]) {
+    keys.forEach((k) => setConceptLevel(k, "normal"));
+    onChange();
+  }
+
+  if (focusedFilter && hidden.includes(focusedFilter)) {
+    return <p className="rounded-2xl bg-ok-soft px-4 py-3 text-sm text-ok">{t.hiddenInFilter}</p>;
+  }
+  if (!hidden.length && !focus.length) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      {focus.length > 0 && (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-warn" />
+          {focus.length === 1 ? t.focusOne : fmt(t.focusMany, { n: focus.length })}
+        </p>
+      )}
+      {hidden.length > 0 && (
+        <details className="group rounded-[22px] border-[1.5px] border-line bg-surface">
+          <summary className="flex min-h-12 list-none items-center gap-2 rounded-[22px] px-4 text-sm text-muted transition-colors hover:bg-sunken [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-ok" />
+            <span className="min-w-0 flex-1">{hidden.length === 1 ? t.hiddenOne : fmt(t.hiddenMany, { n: hidden.length })}</span>
+            <ChevronRight size={16} className="shrink-0 rotate-90 transition-transform group-open:-rotate-90" />
+          </summary>
+          <ul className="flex flex-col gap-1 px-2 pb-3">
+            {hidden.map((k) => (
+              <li key={k} className="flex items-center gap-2 rounded-xl px-2 py-1">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label(k)}</span>
+                <button
+                  type="button"
+                  onClick={() => show([k])}
+                  className="h-11 shrink-0 rounded-full border-[1.5px] border-line px-4 text-sm font-bold transition-colors hover:bg-sunken"
+                >
+                  {t.showAgain}
+                </button>
+              </li>
+            ))}
+            {hidden.length > 1 && (
+              <li className="px-2 pt-1">
+                <button type="button" onClick={() => show(hidden)} className="h-11 rounded-full px-2 text-sm font-bold text-accent">
+                  {t.showAllAgain}
+                </button>
+              </li>
+            )}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

@@ -1,0 +1,246 @@
+---
+title: "Várias VPCs: shared services VPC, VPC sharing, Transit VPC e malha de peering"
+topic: Conectividade
+domain: cost
+order: 11
+tags: [vpc, multi-conta, transit-gateway, shared-services, vpc-sharing, ram, transit-vpc, peering, endpoints, nat]
+relatedServices: [vpc-conectividade, direct-connect, organizations-scp, custos-transferencia, inspecao-trafego, route53-resolver]
+status: estudando
+updatedAt: 2026-12-20
+references:
+  - title: "Whitepaper: rede multi-VPC escalável e segura"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/welcome.html"
+  - title: "Transit VPC (comparação com Transit Gateway)"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/transit-vpc-solution.html"
+  - title: "VPC peering em arquiteturas multi-VPC"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/vpc-peering.html"
+  - title: "Acesso centralizado a VPC endpoints"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-access-to-vpc-private-endpoints.html"
+  - title: "Saída centralizada para a internet (NAT)"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-egress-to-internet.html"
+  - title: "Compartilhar a VPC com outras contas (VPC sharing)"
+    url: "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
+flashcards:
+  - id: mvpc-shared-services
+    front: "Várias contas ligadas por um Transit Gateway precisam usar os mesmos serviços (AD, DNS, endpoints, ferramentas). Como reduzir custo e trabalho?"
+    back: "Criar uma shared services VPC ligada ao Transit Gateway: os serviços comuns ficam nela uma vez só, e todas as VPCs acessam."
+    why: "Sem ela, cada VPC teria sua própria cópia (mais custo e mais coisa para manter)."
+  - id: mvpc-endpoints-centralizados
+    front: "Cinquenta VPCs criam os mesmos interface endpoints (SSM, KMS, STS…), e a conta ficou cara. Como reduzir?"
+    back: "Centralizar os interface endpoints numa VPC de serviços compartilhados, acessada pelo Transit Gateway, com uma zona privada do Route 53 apontando o nome do serviço para eles."
+    why: "Cada interface endpoint cobra por hora em cada AZ. Um conjunto central substitui cinquenta."
+  - id: mvpc-egress-centralizado
+    front: "Cada VPC tem NAT gateways próprios só para sair para a internet. Como cortar esse custo com Transit Gateway?"
+    back: "Uma VPC de egress com os NAT gateways (um por AZ). As outras VPCs mandam o tráfego de saída para ela pelo Transit Gateway."
+    why: "Economiza na cobrança por hora dos NAT, mas o Transit Gateway cobra por GB. Com volume muito alto, NAT local pode sair mais barato."
+  - id: mvpc-transit-vpc
+    front: "Uma alternativa propõe uma Transit VPC para ligar muitas VPCs. Por que ela costuma perder para o Transit Gateway?"
+    back: "Transit VPC é o modelo antigo: EC2 com roteadores virtuais numa VPC hub e VPN para cada VPC. Você paga e mantém as instâncias, e a banda é limitada pelos túneis VPN e pelo tamanho da EC2."
+    why: "O Transit Gateway faz o mesmo papel de hub, mas gerenciado pela AWS e sem VPN entre as VPCs."
+  - id: mvpc-peering-poucas
+    front: "Só duas VPCs, com muito tráfego entre elas, precisam se falar pelo menor custo. Peering ou Transit Gateway?"
+    back: "Peering: não tem cobrança por hora nem por GB processado, só a transferência de dados (grátis na mesma AZ)."
+    why: "Macete: poucas VPCs → peering. Muitas VPCs ou rede local junto → Transit Gateway. Malha completa cresce n(n-1)/2."
+  - id: mvpc-vpc-sharing
+    front: "Várias contas da mesma organização precisam lançar EC2 e RDS na mesma rede, mas só a equipe de rede pode mexer em rotas, NACLs e gateways. O que usar?"
+    back: "VPC sharing: a conta dona compartilha subnets pelo AWS RAM. As outras contas criam os próprios recursos nelas, mas não alteram a rede nem os recursos das outras."
+    why: "Menos VPCs, sem peering nem Transit Gateway entre elas, e cada conta continua pagando os próprios recursos."
+quiz:
+  - id: mvpcq-shared-services
+    question: "Uma empresa tem várias contas da AWS ligadas em hub-and-spoke por um Transit Gateway, com VPCs separadas para isolar as cargas. Todas precisam dos mesmos serviços de apoio. O que reduz custo e esforço de administração?"
+    answer: C
+    options:
+      - text: "Ligar as VPCs com AWS Direct Connect."
+        why: "Direct Connect liga o data center à AWS. Não serve para ligar VPCs entre si nem para compartilhar serviços."
+      - text: "Uma malha completa de VPC peering."
+        why: "Muitas conexões para criar e manter, e o Transit Gateway já faz a ligação. Aumenta o trabalho."
+      - text: "Uma shared services VPC ligada ao Transit Gateway."
+        why: "Os serviços comuns ficam num lugar só, e as VPCs chegam a eles pelo Transit Gateway que já existe."
+      - text: "Uma Transit VPC para reduzir custo e compartilhar recursos."
+        why: "É um hub antigo com EC2 e VPN. Custa e dá mais trabalho que o Transit Gateway, que a empresa já tem."
+  - id: mvpcq-endpoints
+    question: "Trinta VPCs, todas ligadas a um Transit Gateway, criaram os mesmos interface endpoints para acessar serviços da AWS sem internet. A conta de endpoints ficou alta. O que fazer?"
+    answer: A
+    options:
+      - text: "Criar os endpoints uma vez numa VPC central e apontar o DNS das outras VPCs para eles com uma zona privada do Route 53."
+        why: "Um conjunto só de endpoints atende todas as VPCs pelo Transit Gateway."
+      - text: "Trocar os interface endpoints por um NAT gateway em cada VPC."
+        why: "NAT também cobra por hora e por GB, e o tráfego passa a sair para a internet."
+      - text: "Criar gateway endpoints para todos os serviços."
+        why: "Gateway endpoint só existe para S3 e DynamoDB."
+      - text: "Usar VPC peering entre cada VPC e a VPC dos endpoints."
+        why: "Funciona, mas cria dezenas de peerings sem necessidade: o Transit Gateway já liga as VPCs."
+  - id: mvpcq-sharing
+    question: "Cinco equipes, cada uma com sua conta na mesma AWS Organization, querem colocar aplicações na mesma rede. A equipe de rede quer controlar sozinha as subnets, rotas e gateways, com o menor número de VPCs. O que usar?"
+    answer: D
+    options:
+      - text: "Uma VPC por conta, ligadas por peering."
+        why: "Cinco VPCs e uma malha de peerings para manter. É o oposto de poucas VPCs."
+      - text: "Dar às equipes um IAM user na conta de rede."
+        why: "Mistura tudo numa conta só e perde a separação de cobrança e de acesso."
+      - text: "Uma Transit VPC."
+        why: "Liga VPCs diferentes. Não reduz o número de VPCs."
+      - text: "VPC sharing: a conta de rede compartilha subnets pelo AWS RAM com as outras contas."
+        why: "Uma VPC só; as equipes lançam os próprios recursos, mas não mexem na rede."
+  - id: mvpcq-peering
+    question: "Duas VPCs na mesma região trocam muitos dados entre si. Não há outras VPCs nem rede local envolvida. Qual a forma mais barata de ligá-las?"
+    answer: B
+    options:
+      - text: "Transit Gateway."
+        why: "Funciona, mas cobra por anexo por hora e por GB processado. Para duas VPCs, peering sai mais barato."
+      - text: "VPC peering."
+        why: "Sem cobrança por hora nem por processamento. Paga só a transferência, que é grátis na mesma AZ."
+      - text: "Site-to-Site VPN entre as VPCs."
+        why: "Passa pela internet, com limite de banda por túnel e custo da VPN."
+      - text: "Direct Connect."
+        why: "É para ligar a rede local à AWS, não VPC com VPC."
+  - id: mvpcq-egress
+    question: "Quarenta VPCs ligadas a um Transit Gateway têm, cada uma, NAT gateways em duas AZs só para baixar atualizações. A empresa quer cortar custo sem perder a saída para a internet. O que fazer?"
+    answer: C
+    options:
+      - text: "Tirar os NAT gateways e colocar internet gateway e IP público em todas as instâncias."
+        why: "Expõe as instâncias privadas à internet."
+      - text: "Trocar os NAT gateways por NAT instances em cada VPC."
+        why: "Ainda é uma por VPC, e agora você precisa manter as instâncias."
+      - text: "Criar uma VPC de egress com NAT gateways e mandar a saída das outras VPCs para ela pelo Transit Gateway."
+        why: "Troca dezenas de NAT gateways por poucos. Lembre que o Transit Gateway cobra por GB processado."
+      - text: "Criar gateway endpoints para a internet."
+        why: "Não existe: gateway endpoint é só para S3 e DynamoDB."
+---
+
+## Definição
+
+<Definicao>
+Quando a empresa tem **muitas VPCs** (em geral, uma ou mais por conta), existem formas diferentes de ligá-las e de **não repetir** em cada uma o que todas usam. A prova cobra qual escolher para ter **menos custo e menos trabalho**.
+</Definicao>
+
+## Pontos-chave
+
+- **Malha de VPC peering**: cada par de VPCs com uma conexão. Barato, mas cresce n(n-1)/2 e **não é transitivo**. Bom para **poucas** VPCs.
+- **Transit Gateway**: um **hub gerenciado** onde todas as VPCs (e VPN/Direct Connect) se ligam. Cobra por anexo por hora e por GB.
+- **Transit VPC**: o hub **antigo**, feito com **EC2 + roteadores virtuais + VPN**. Você mantém tudo. Perde para o Transit Gateway.
+- **Shared services VPC**: uma VPC com o que **todas usam** (AD, DNS, endpoints, ferramentas), ligada ao hub. ==Serviço comum fica num lugar só.==
+- **VPC sharing**: **uma VPC** usada por **várias contas** (subnets compartilhadas pelo **AWS RAM**, mesma Organization).
+- **Direct Connect** não liga VPC com VPC: liga o **data center** à AWS.
+
+## Explicação
+
+Imagine 30 contas, cada uma com sua VPC. Duas perguntas aparecem:
+
+1. **Como as VPCs se falam?** Peering, Transit Gateway ou (antigamente) Transit VPC.
+2. **Onde ficam as coisas que todas precisam?** Repetir em cada VPC (caro) ou centralizar numa **shared services VPC**.
+
+<Analogia>
+Um condomínio com 30 casas. O Transit Gateway é a rua central que liga todas. A shared services VPC é a área comum: academia, portaria, lavanderia. Em vez de cada casa ter sua academia (caro e trabalhoso), existe uma só, e todo mundo chega nela pela rua. Peering em malha seria abrir um portão entre cada par de casas. A Transit VPC seria uma rua particular que o próprio condomínio tem que construir, iluminar e consertar.
+</Analogia>
+
+### Shared services VPC: o que costuma ficar nela
+
+- **Interface endpoints** (SSM, KMS, STS, Secrets Manager…): um conjunto só, em vez de um por VPC. As outras VPCs acham os endpoints por uma **zona privada do Route 53**, associada a elas.
+- **Diretório e DNS**: AD gerenciado, Route 53 Resolver endpoints.
+- **Ferramentas comuns**: CI/CD, monitoramento, repositórios.
+- **Saída para a internet (egress)**: NAT gateways numa VPC de egress, em vez de NAT em cada VPC.
+
+<Atencao>
+Centralizar tem um custo escondido: o tráfego passa pelo **Transit Gateway, que cobra por GB processado**. Para volumes muito altos, manter o recurso local pode sair mais barato. Na prova, quando a frase é “reduzir custo e esforço administrativo” com muitas VPCs, a resposta é centralizar.
+</Atencao>
+
+### VPC sharing: uma VPC, várias contas
+
+A conta **dona** cria a VPC e compartilha **subnets** com outras contas da mesma **AWS Organization**, usando o **AWS RAM**. As contas **participantes**:
+
+- **podem** criar, alterar e apagar os **próprios** recursos (EC2, RDS, Lambda…) e security groups próprios;
+- **não podem** mexer em subnets, route tables, NACLs, gateways nem em recursos de outras contas.
+
+Cada conta paga os próprios recursos. A dona paga NAT, VPN, Transit Gateway e endpoints. Resultado: menos VPCs, sem peering entre elas, e a equipe de rede no controle.
+
+### Transit VPC: por que caiu em desuso
+
+Era a forma de ter um hub antes do Transit Gateway: uma VPC no centro com **instâncias EC2** rodando roteadores de terceiros, e **VPN** para cada VPC. Problemas: você paga as EC2 e a licença, cuida da alta disponibilidade, e a banda fica limitada pelos túneis VPN (1,25 Gbps cada) e pelo tamanho da instância. Ainda aparece em questões como **distrator**.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- **Shared services VPC**: muitas VPCs usam os mesmos serviços (endpoints, AD, DNS, ferramentas)
+- **VPC sharing**: várias contas na mesma rede, com a equipe de rede no controle e menos VPCs
+- **Peering**: 2 ou 3 VPCs, muito tráfego entre elas, menor custo
+- **Transit Gateway**: muitas VPCs, ou VPCs + rede local, com roteamento central
+
+</Usar>
+<Evitar>
+
+- **Malha de peering** com dezenas de VPCs
+- **Transit VPC** quando o Transit Gateway resolve
+- **Direct Connect** para ligar uma VPC à outra
+- **VPC sharing** entre contas fora da mesma Organization (não é permitido)
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Formas de organizar muitas VPCs">
+
+|                     | Malha de peering          | Transit VPC                 | Transit Gateway                | VPC sharing                     |
+| ------------------- | ------------------------- | --------------------------- | ------------------------------ | ------------------------------- |
+| O que é             | Conexão VPC a VPC         | Hub com EC2 + VPN           | Hub gerenciado da AWS          | Uma VPC, várias contas          |
+| Transitivo?         | Não                       | Sim                         | Sim                            | Não precisa (é a mesma VPC)     |
+| Quem mantém         | Você (muitas conexões)    | Você (EC2, HA, licenças)    | A AWS                          | A conta dona da VPC             |
+| Custo               | Só transferência de dados | EC2 + licença + VPN         | Por anexo/hora + por GB        | Sem custo extra de conexão      |
+| Bom para            | Poucas VPCs               | Quase nunca, hoje           | Muitas VPCs e rede local       | Muitas contas, poucas VPCs      |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  subgraph SS["Shared services VPC"]
+    EP[Interface endpoints]:::lilas
+    AD[AD e DNS]:::lilas
+    NAT[NAT gateways]:::lilas
+  end
+  TGW{{Transit Gateway}}:::destaque
+  A[VPC conta A]:::azul --> TGW
+  B[VPC conta B]:::azul --> TGW
+  C[VPC conta C]:::azul --> TGW
+  TGW --> SS
+  NAT --> I([Internet]):::cinza
+```
+
+```mermaid-en
+flowchart TD
+  subgraph SS["Shared services VPC"]
+    EP[Interface endpoints]:::lilas
+    AD[AD and DNS]:::lilas
+    NAT[NAT gateways]:::lilas
+  end
+  TGW{{Transit Gateway}}:::destaque
+  A[Account A VPC]:::azul --> TGW
+  B[Account B VPC]:::azul --> TGW
+  C[Account C VPC]:::azul --> TGW
+  TGW --> SS
+  NAT --> I([Internet]):::cinza
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+**Questão clássica**: contas em hub-and-spoke com Transit Gateway, VPCs isoladas, e a pergunta quer **menos custo e menos administração** para dar acesso a serviços comuns.
+
+- “Direct Connect” está errada: liga o data center à AWS, não VPCs entre si.
+- “Transit VPC” está errada: é o hub antigo com EC2 e VPN, mais caro e mais trabalhoso, e a empresa já tem o Transit Gateway.
+- “Malha completa de peering” está errada: muitas conexões para manter, sem necessidade.
+- Certa: **shared services VPC**, ligada ao Transit Gateway.
+
+</Atencao>
+
+<Dica>
+“Serviços comuns a todas as VPCs” → **shared services VPC**. “Várias contas na mesma VPC” → **VPC sharing (RAM)**. “Muitas VPCs se falando” → **Transit Gateway**. “Duas VPCs, menor custo” → **peering**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Transit Gateway liga as VPCs; a shared services VPC guarda uma vez só o que todas usam; VPC sharing põe várias contas na mesma VPC; Transit VPC e malha de peering são as opções caras e trabalhosas.</Resumo>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { ReviewButton, Toc } from "@/components/concept/ConceptClient";
+import { LevelPicker, ReviewButton, Toc } from "@/components/concept/ConceptClient";
 import { Quiz } from "@/components/concept/Quiz";
 import { ClockIcon, GlobeIcon } from "@/components/icons";
 import { DomainBadge } from "@/components/DomainBadge";
@@ -166,6 +166,9 @@ export default async function ConceptPage({ params }: { params: Params }) {
             >
               {dict.concept.study}
             </Link>
+            <div className="w-full">
+              <LevelPicker conceptKey={summary.key} />
+            </div>
           </section>
         )}
 

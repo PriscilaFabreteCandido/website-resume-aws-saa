@@ -9,8 +9,8 @@ import { ProgressActions } from "@/components/ProgressActions";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
 import { fmt, href, swapLocale } from "@/lib/i18n";
-import { useProgress } from "@/lib/progress";
-import { isDue, today } from "@/lib/srs";
+import { isDueToday, useProgress } from "@/lib/progress";
+import { today } from "@/lib/srs";
 import { tones } from "@/lib/tones";
 import type { NavTrack, SearchItem } from "@/types/content";
 
@@ -326,7 +326,7 @@ function FlashcardsButton({ cardKeys, className }: { cardKeys: string[]; classNa
   const progress = useProgress();
   const due = useMemo(() => {
     const d = today();
-    return cardKeys.filter((k) => isDue(progress.cards[k], d)).length;
+    return cardKeys.filter((k) => isDueToday(progress, k, d)).length;
   }, [cardKeys, progress]);
   const label = due > 0 ? fmt(dict.nav.flashcardsDue, { n: due }) : dict.nav.flashcards;
   return (

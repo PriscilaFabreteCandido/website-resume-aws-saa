@@ -48,11 +48,11 @@
     "continueTitle": "Continuar de onde parei",
     "continueEmpty": "O último conceito que você abrir aparece aqui.",
     "stoppedAt": "parou em “{s}”",
-    "wrongTitle": "Os que errei",
-    "wrongNone": "Nenhum card errado",
+    "wrongTitle": "Preciso revisar",
+    "wrongNone": "Nenhum card para revisar",
     "wrongOne": "1 card para rever",
     "wrongMany": "{n} cards para rever",
-    "wrongHint": "Quando você marcar “Errei”, o card volta aqui.",
+    "wrongHint": "Quando você marcar “Preciso revisar”, o card volta aqui.",
     "wrongAction": "Rever agora",
     "tracksTitle": "O que você precisa saber",
     "tracksSub": "Três trilhas: a base que a prova assume, as boas práticas da AWS e os conceitos cobrados na SAA-C03.",
@@ -161,20 +161,23 @@
     "modeGroup": "Modo de estudo",
     "modes": {
       "dia": "Revisão do dia",
-      "errei": "Os que errei",
-      "acertei": "Os que acertei",
+      "revisar": "Preciso revisar",
+      "meio": "Meio termo",
+      "domino": "Já domino",
       "todos": "Estudar tudo"
     },
     "modeHints": {
       "dia": "Cards vencidos até hoje e cards novos",
-      "errei": "Cards cuja última resposta foi “Errei”",
-      "acertei": "Cards cuja última resposta foi “Acertei”",
-      "todos": "Todos os cards, vencidos ou não"
+      "revisar": "Cards cuja última resposta foi “Preciso revisar”",
+      "meio": "Cards cuja última resposta foi “Meio termo”",
+      "domino": "Cards que você marcou “Já domino”: ficam fora das outras abas. Responda de novo para trazer de volta.",
+      "todos": "Todos os cards, menos os que você já domina"
     },
     "modesShort": {
       "dia": "Hoje",
-      "errei": "Errei",
-      "acertei": "Acertei",
+      "revisar": "Revisar",
+      "meio": "Meio",
+      "domino": "Domino",
       "todos": "Tudo"
     },
     "filters": "Filtros",
@@ -195,20 +198,14 @@
     "prev": "Card anterior",
     "next": "Próximo card",
     "howWasIt": "Como foi?",
-    "ratings": [
-      "Errei",
-      "Difícil",
-      "Bom",
-      "Fácil"
-    ],
     "backIn": "volta {t}",
     "today": "hoje",
     "inOneDay": "em 1 dia",
     "inDays": "em {n} dias",
-    "shortcuts": "← → navegar · Espaço virar · 1 errei · 2 acertei",
+    "shortcuts": "← → navegar · Espaço virar · 1 revisar · 2 meio termo · 3 já domino",
     "sessionProgress": "Progresso da sessão",
     "doneTitle": "Sessão concluída",
-    "reviewWrong": "Rever os que errei",
+    "reviewWrong": "Rever os que preciso revisar",
     "restart": "Recomeçar",
     "backHome": "Voltar ao painel",
     "openConcept": "Estudar o conceito",
@@ -217,13 +214,17 @@
         "title": "Nada para revisar hoje",
         "text": "Todos os cards estão em dia. Volte amanhã ou estude por domínio."
       },
-      "errei": {
-        "title": "Nenhum card errado",
-        "text": "Quando você marcar “Errei”, o card fica aqui até você acertar de novo."
+      "revisar": {
+        "title": "Nada para revisar",
+        "text": "Quando você marcar “Preciso revisar”, o card fica aqui até você responder outra coisa."
       },
-      "acertei": {
-        "title": "Nenhum acerto ainda",
-        "text": "Quando você marcar “Acertei”, o card aparece aqui para você revisar o que já sabe."
+      "meio": {
+        "title": "Nenhum card em meio termo",
+        "text": "Quando você marcar “Meio termo”, o card aparece aqui."
+      },
+      "domino": {
+        "title": "Nenhum card dominado ainda",
+        "text": "Quando você marcar “Já domino”, o card sai das outras abas e fica guardado aqui."
       },
       "todos": {
         "title": "Nenhum card com esses filtros",
@@ -244,24 +245,24 @@
     "newCard": "Novo",
     "helpTitle": "Como funcionam as respostas?",
     "ratingHelp": [
-      "O card volta hoje mesmo, recomeça do início e entra em “Os que errei”.",
-      "Avança uma etapa e o intervalo cresce (2, 4, 8, 16 dias); entra em “Os que acertei”."
+      "O card volta hoje mesmo, recomeça do início e entra em “Preciso revisar”.",
+      "Avança uma etapa e o intervalo cresce (2, 4, 8, 16 dias); entra em “Meio termo”.",
+      "O card sai dos flashcards e fica guardado na aba “Já domino”. Lá, responda outra coisa para ele voltar."
     ],
     "helpNote": "Tudo fica salvo neste navegador. Não quer responder? Use as setas para pular.",
-    "right": "Acertei",
     "stats": {
       "title": "Seu desempenho",
       "summary": "{a} de {n} respondidos · {p}% de acerto",
       "noneYet": "Responda alguns cards para ver aqui",
       "answered": "respondidos",
       "accuracy": "de acerto",
-      "mastered": "dominados",
-      "masteredHint": "Cards com intervalo de 4 dias ou mais",
+      "mastered": "já domino",
+      "masteredHint": "Cards marcados “Já domino” (fora da rotação)",
       "due": "para revisar hoje",
       "byTheme": "Por tema",
       "hint": "Toque num tema para estudar só ele.",
-      "legendRight": "acertei",
-      "legendWrong": "errei",
+      "legendRight": "meio termo ou já domino",
+      "legendWrong": "preciso revisar",
       "legendNew": "não respondido",
       "rowLabel": "{a} de {n} respondidos, {p}% de acerto"
     },
@@ -272,11 +273,18 @@
       "title": "Como estudar com os cards",
       "tap": "Toque no card para ver a resposta.",
       "swipe": "Arraste o card para o lado para pular, sem responder.",
-      "answer": "Depois de virar, marque Errei ou Acertei. Fica salvo neste navegador.",
+      "answer": "Depois de virar, escolha Preciso revisar, Meio termo ou Já domino. Fica salvo neste navegador.",
       "ok": "Entendi"
     },
     "prevShort": "Anterior",
-    "skipShort": "Pular"
+    "skipShort": "Pular",
+    "answers": [
+      "Preciso revisar",
+      "Meio termo",
+      "Já domino"
+    ],
+    "registeredOut": "Registrado: Já domino · saiu dos flashcards",
+    "leavesDeck": "sai dos cards"
   },
   "footer": {
     "madeBy": "Feito com carinho por"
@@ -285,5 +293,26 @@
     "title": "Página não encontrada",
     "text": "Esse endereço não existe por aqui.",
     "back": "Voltar ao início"
+  },
+  "level": {
+    "label": "Nos flashcards, este conceito:",
+    "groupLabel": "Nível do conceito nos flashcards",
+    "options": {
+      "revisar": "Preciso revisar",
+      "normal": "Meio termo",
+      "domino": "Já domino"
+    },
+    "hints": {
+      "revisar": "Os cards voltam todo dia na Revisão do dia e vêm primeiro.",
+      "normal": "Repetição espaçada normal: cada card volta quando vence.",
+      "domino": "Os cards deixam de aparecer nos flashcards. Dá para voltar a qualquer momento."
+    },
+    "hiddenOne": "1 conceito marcado como “Já domino” está fora dos flashcards",
+    "hiddenMany": "{n} conceitos marcados como “Já domino” estão fora dos flashcards",
+    "showAgain": "Voltar a mostrar",
+    "showAllAgain": "Mostrar todos de novo",
+    "focusOne": "1 conceito em “Preciso revisar”: os cards dele vêm primeiro",
+    "focusMany": "{n} conceitos em “Preciso revisar”: os cards deles vêm primeiro",
+    "hiddenInFilter": "Você marcou este conceito como “Já domino”. Os cards aparecem aqui porque ele está no filtro."
   }
 }

@@ -48,11 +48,11 @@
     "continueTitle": "Pick up where I left off",
     "continueEmpty": "The last concept you open shows up here.",
     "stoppedAt": "stopped at “{s}”",
-    "wrongTitle": "Cards I missed",
-    "wrongNone": "No missed cards",
+    "wrongTitle": "Need review",
+    "wrongNone": "No cards to review",
     "wrongOne": "1 card to review",
     "wrongMany": "{n} cards to review",
-    "wrongHint": "When you mark “Missed”, the card comes back here.",
+    "wrongHint": "When you mark “Need review”, the card comes back here.",
     "wrongAction": "Review now",
     "tracksTitle": "What you need to know",
     "tracksSub": "Three tracks: the basics the exam assumes, AWS best practices and the concepts covered in SAA-C03.",
@@ -161,20 +161,23 @@
     "modeGroup": "Study mode",
     "modes": {
       "dia": "Today's review",
-      "errei": "Cards I missed",
-      "acertei": "Cards I got right",
-      "todos": "Study everything"
+      "revisar": "Need review",
+      "meio": "Middle ground",
+      "domino": "Got it",
+      "todos": "Study all"
     },
     "modeHints": {
       "dia": "Cards due today and new cards",
-      "errei": "Cards whose last answer was “Missed”",
-      "acertei": "Cards whose last answer was “Got it”",
-      "todos": "Every card, due or not"
+      "revisar": "Cards whose last answer was “Need review”",
+      "meio": "Cards whose last answer was “Middle ground”",
+      "domino": "Cards you marked “Got it”: they stay out of the other tabs. Answer again to bring them back.",
+      "todos": "All cards, except the ones you've got"
     },
     "modesShort": {
       "dia": "Today",
-      "errei": "Missed",
-      "acertei": "Right",
+      "revisar": "Review",
+      "meio": "Middle",
+      "domino": "Got it",
       "todos": "All"
     },
     "filters": "Filters",
@@ -195,20 +198,14 @@
     "prev": "Previous card",
     "next": "Next card",
     "howWasIt": "How did it go?",
-    "ratings": [
-      "Missed",
-      "Hard",
-      "Good",
-      "Easy"
-    ],
     "backIn": "back {t}",
     "today": "today",
     "inOneDay": "in 1 day",
     "inDays": "in {n} days",
-    "shortcuts": "← → navigate · Space flip · 1 missed · 2 got it",
+    "shortcuts": "← → navigate · Space flip · 1 review · 2 middle · 3 got it",
     "sessionProgress": "Session progress",
     "doneTitle": "Session complete",
-    "reviewWrong": "Review the ones I missed",
+    "reviewWrong": "Review the ones I need to",
     "restart": "Start over",
     "backHome": "Back to dashboard",
     "openConcept": "Study the concept",
@@ -217,13 +214,17 @@
         "title": "Nothing to review today",
         "text": "Every card is up to date. Come back tomorrow or study by domain."
       },
-      "errei": {
-        "title": "No missed cards",
-        "text": "When you mark “Missed”, the card stays here until you get it right again."
+      "revisar": {
+        "title": "Nothing to review",
+        "text": "When you mark “Need review”, the card stays here until you answer something else."
       },
-      "acertei": {
-        "title": "No right answers yet",
-        "text": "When you mark “Got it”, the card shows up here so you can review what you already know."
+      "meio": {
+        "title": "No middle-ground cards",
+        "text": "When you mark “Middle ground”, the card shows up here."
+      },
+      "domino": {
+        "title": "No cards marked “Got it” yet",
+        "text": "When you mark “Got it”, the card leaves the other tabs and is kept here."
       },
       "todos": {
         "title": "No cards with these filters",
@@ -244,24 +245,24 @@
     "newCard": "New",
     "helpTitle": "How do the answers work?",
     "ratingHelp": [
-      "The card comes back today, starts over and goes to “Cards I missed”.",
-      "Moves up one step and the interval grows (2, 4, 8, 16 days); goes to “Cards I got right”."
+      "The card comes back today, starts over and goes to “Need review”.",
+      "It moves up one step and the interval grows (2, 4, 8, 16 days); it goes to “Middle ground”.",
+      "The card leaves the flashcards and is kept in the “Got it” tab. Answer something else there to bring it back."
     ],
     "helpNote": "Everything is saved in this browser. Don't want to answer? Use the arrows to skip.",
-    "right": "Got it",
     "stats": {
       "title": "Your performance",
       "summary": "{a} of {n} answered · {p}% right",
       "noneYet": "Answer a few cards to see it here",
       "answered": "answered",
       "accuracy": "right",
-      "mastered": "mastered",
-      "masteredHint": "Cards with an interval of 4 days or more",
+      "mastered": "got it",
+      "masteredHint": "Cards marked “Got it” (out of rotation)",
       "due": "due today",
       "byTheme": "By topic",
       "hint": "Tap a topic to study only it.",
-      "legendRight": "right",
-      "legendWrong": "missed",
+      "legendRight": "middle ground or got it",
+      "legendWrong": "need review",
       "legendNew": "not answered",
       "rowLabel": "{a} of {n} answered, {p}% right"
     },
@@ -272,11 +273,18 @@
       "title": "How to study with the cards",
       "tap": "Tap the card to see the answer.",
       "swipe": "Swipe the card sideways to skip it without answering.",
-      "answer": "After flipping, mark Missed or Got it. It's saved in this browser.",
+      "answer": "After flipping, pick Need review, Middle ground or Got it. It's saved in this browser.",
       "ok": "Got it"
     },
     "prevShort": "Back",
-    "skipShort": "Skip"
+    "skipShort": "Skip",
+    "answers": [
+      "Need review",
+      "Middle ground",
+      "Got it"
+    ],
+    "registeredOut": "Saved: Got it · left the flashcards",
+    "leavesDeck": "leaves the deck"
   },
   "footer": {
     "madeBy": "Made with care by"
@@ -285,5 +293,26 @@
     "title": "Page not found",
     "text": "That address does not exist here.",
     "back": "Back to home"
+  },
+  "level": {
+    "label": "In flashcards, this concept:",
+    "groupLabel": "Concept level in flashcards",
+    "options": {
+      "revisar": "Need review",
+      "normal": "Middle ground",
+      "domino": "Got it"
+    },
+    "hints": {
+      "revisar": "Its cards come back every day in Today's review and come first.",
+      "normal": "Normal spaced repetition: each card comes back when it's due.",
+      "domino": "Its cards stop showing up in flashcards. You can bring them back anytime."
+    },
+    "hiddenOne": "1 concept marked “Got it” is out of the flashcards",
+    "hiddenMany": "{n} concepts marked “Got it” are out of the flashcards",
+    "showAgain": "Show again",
+    "showAllAgain": "Show all again",
+    "focusOne": "1 concept in “Need review”: its cards come first",
+    "focusMany": "{n} concepts in “Need review”: their cards come first",
+    "hiddenInFilter": "You marked this concept as “Got it”. Its cards show here because it's in the filter."
   }
 }

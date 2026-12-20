@@ -183,15 +183,20 @@ Pegadinhas no formato “Alternativa que faz X está errada” / “Palavra-chav
 - Header: ícone de notas (flashcards com contador), ícone de idioma que alterna com um clique, tema, e ⋯ com
   “Temas abordados” + “Limpar dados”. Sem exportar/importar JSON. Busca centralizada no desktop; fora da página de flashcards.
 - Menu lateral e painel ⋯ **recolhidos**: só grupos aparecem; clicar mostra os tópicos; clicar no tópico mostra os conceitos.
-- Flashcards no celular: abas curtas (Hoje · Errei · Acertei · Tudo), botão “Filtros” com painel de baixo, botões de
+- Flashcards no celular: abas curtas (Hoje · Revisar · Meio · Domino · Tudo), botão “Filtros” com painel de baixo, botões de
   resposta fixos no rodapé da tela.
-- Só duas respostas, no celular e no desktop: **Errei** (atalho 1) e **Acertei** (atalho 2, = “Bom” no Leitner).
-  Sem Difícil/Fácil. Para pular sem responder: setas fora do card no desktop; arrastar o card no celular.
+- Três respostas (pedido de 20/12/2026, substituíram Errei/Acertei): **Preciso revisar** (1, = Errei, volta hoje),
+  **Meio termo** (2, = Bom, sobe uma caixa) e **Já domino** (3, = Fácil + `mastered`: o card sai de todas as abas e
+  fica só na aba “Já domino”; responder outra coisa lá traz de volta). As abas seguem as mesmas três respostas.
+  Para pular sem responder: setas fora do card no desktop; arrastar o card no celular.
 - Celular: sem botão “Mostrar resposta” e sem dica de arrastar embaixo do card (toque vira). Antes de virar, a barra
-  tem “Anterior” e “Pular” (dá para pular sem virar); depois, Errei/Acertei. Arrastar também pula, e um arrasto
+  tem “Anterior” e “Pular” (dá para pular sem virar); depois, as três respostas. Arrastar também pula, e um arrasto
   nunca vira o card. Na primeira visita, um tutorial explica tocar/arrastar (`saa-review:tutorial-cards:v1`).
 - Painel de filtros no celular: não focar a busca ao abrir (o teclado cobria a lista); rolagem presa ao painel.
 - Filtro de tema organizado como o menu: trilha › grupo › tópico (`topic`), mais o chip de conceito; sem `<select>` nativo.
+- Nível por conceito (20/12/2026): **Preciso revisar** (cards voltam todo dia e vêm primeiro) · **Meio termo** (padrão)
+  · **Já domino** (some de todas as abas, salvo se filtrar pelo conceito). Escolhe na página do conceito (não embaixo do card, para não confundir com as respostas);
+  volta a mostrar pela faixa “N conceitos marcados como Já domino” nos flashcards. Salvo em `concepts[key].level`.
 - Painel “Seu desempenho” recolhido no topo dos flashcards; selo da última resposta na frente do card;
   “Como funcionam as respostas?” abaixo do card.
 - Rodapé: nuvem + “Feito com carinho por @priscilafabretecandido” (LinkedIn); no desktop numa linha só.

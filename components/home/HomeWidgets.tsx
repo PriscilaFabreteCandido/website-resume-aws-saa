@@ -112,7 +112,7 @@ export function HomeHero({ hasContent, examCode }: { hasContent: boolean; examCo
 export function HomeCards({ cardKeys }: { cardKeys: string[] }) {
   const { lang, dict } = useDict();
   const progress = useProgress();
-  const wrong = cardKeys.filter((k) => progress.cards[k]?.lastRating === 0).length;
+  const wrong = cardKeys.filter((k) => progress.cards[k]?.lastRating === 0 && !progress.cards[k]?.mastered).length;
   const last = progress.lastVisited;
 
   // Na primeira visita não há histórico: os cards só aparecem quando têm algo a mostrar.
@@ -147,7 +147,7 @@ export function HomeCards({ cardKeys }: { cardKeys: string[] }) {
               {dict.home.wrongTitle}
             </h2>
             <p className="font-display text-lg font-extrabold">{plural(wrong, dict.home.wrongOne, dict.home.wrongMany)}</p>
-            <Link href={href(lang, "/flashcards/?modo=errei")} className="text-[15px] font-bold">
+            <Link href={href(lang, "/flashcards/?modo=revisar")} className="text-[15px] font-bold">
               {dict.home.wrongAction} →
             </Link>
           </div>

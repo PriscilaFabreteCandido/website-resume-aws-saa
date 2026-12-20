@@ -3,7 +3,7 @@ title: "IAM Role vs IAM Policy"
 domain: security
 order: 4
 tags: [iam, identity, permissions]
-relatedServices: [iam-roles, menor-privilegio, aws organizations]
+relatedServices: [iam-roles, menor-privilegio, organizations-scp]
 status: estudando
 updatedAt: 2026-11-28
 references:
@@ -21,9 +21,6 @@ flashcards:
     front: "One policy gives Allow and another gives an explicit Deny for the same action. Which wins?"
     back: "The explicit Deny."
     why: "In IAM evaluation, an explicit Deny always overrides any Allow."
-  - id: rp-scp
-    front: "Does an SCP grant permissions to the accounts in the organization?"
-    back: "No. SCPs (and permissions boundaries) only cap the maximum; you still need an Allow."
 ---
 
 ## Definition

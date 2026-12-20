@@ -53,7 +53,8 @@
       { "slug": "athena", "order": 11, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
       { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } },
       { "slug": "rds", "order": 13, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } },
-      { "slug": "cognito", "order": 14, "tone": "lilac", "name": { "pt": "Cognito", "en": "Cognito" } }
+      { "slug": "cognito", "order": 14, "tone": "lilac", "name": { "pt": "Cognito", "en": "Cognito" } },
+      { "slug": "organizations", "order": 15, "tone": "mint", "name": { "pt": "Organizations e SCP", "en": "Organizations and SCP" } }
     ],
     "domains": [
       {
