@@ -26,25 +26,14 @@ flashcards:
   - id: lconc-throttle-sync
     front: "O que acontece com uma invocação síncrona quando o Lambda está no limite de simultaneidade?"
     back: "Quem chamou recebe um erro de throttling (HTTP 429) na hora e precisa tentar de novo."
-  - id: lconc-throttle-async
-    front: "E numa invocação assíncrona (SNS, S3) no limite de simultaneidade?"
-    back: "O evento volta para a fila interna do Lambda, que retenta por até 6 horas. Se não conseguir, descarta, a menos que haja DLQ ou destino on-failure."
-    why: "É assim que notificações “somem” num pico: ninguém vê erro, os eventos expiram."
   - id: lconc-questao-sns
     front: "SNS chama um Lambda; o tráfego sobe de 100 para 5.000 req/s e muitas notificações não chegam. Qual a melhor solução?"
     back: "A cota de simultaneidade da conta foi ultrapassada: pedir aumento do limite à AWS (Service Quotas / suporte)."
-    why: "Não é algo que se ajuste na função: a cota é da conta, por região, e só a AWS aumenta."
-  - id: lconc-por-que-aws
-    front: "Por que é preciso pedir à AWS para passar de 1.000 execuções simultâneas?"
-    back: "Porque é uma cota da conta definida pela AWS, não uma configuração da função. Ela protege você de gastos descontrolados (ex.: um loop infinito) e ajuda a AWS a planejar capacidade."
-    why: "Pedidos pequenos costumam ser aprovados sozinhos; os grandes viram chamado no suporte e podem levar alguns dias, então peça antes do pico."
+    why: "O SNS chama o Lambda de forma assíncrona: o excedente é retentado por até 6 h e depois descartado. A cota é da conta (por região), não da função, e só a AWS aumenta: peça antes do pico."
   - id: lconc-reserved
     front: "O que é reserved concurrency?"
     back: "Uma fatia da cota separada só para uma função: garante esse mínimo para ela e também limita o máximo dela. Não tem custo."
     why: "A AWS sempre deixa 100 sem reserva para as outras funções; por padrão, dá para reservar no máximo 900."
-  - id: lconc-provisioned
-    front: "O que é provisioned concurrency?"
-    back: "Ambientes de execução já iniciados e prontos, para não ter cold start. É cobrado e também conta na cota da conta."
   - id: lconc-sqs-buffer
     front: "Além de aumentar a cota, como evitar perder eventos num pico que passa da capacidade do Lambda?"
     back: "Colocar uma fila SQS no meio (SNS → SQS → Lambda): a fila segura as mensagens e o Lambda processa no ritmo que consegue."

@@ -19,10 +19,6 @@ references:
   - title: "Preços do Amazon EFS"
     url: "https://aws.amazon.com/efs/pricing/"
 flashcards:
-  - id: efs-o-que-e
-    front: "O que é o Amazon EFS?"
-    back: "Um sistema de arquivos de rede (NFS) gerenciado, que muitas instâncias montam ao mesmo tempo, inclusive de AZs diferentes. Cresce e encolhe sozinho e você paga pelo que usa."
-    why: "Não tem disco para provisionar: o tamanho acompanha os arquivos que você grava."
   - id: efs-vs-ebs
     front: "Qual a diferença entre EBS e EFS?"
     back: "EBS: disco em bloco preso a uma AZ, anexado a uma instância por vez. EFS: sistema de arquivos compartilhado, montado por milhares de instâncias de várias AZs."
@@ -30,22 +26,10 @@ flashcards:
   - id: efs-linux
     front: "Servidores Windows precisam de uma pasta compartilhada (SMB). Serve o EFS?"
     back: "Não. O EFS é NFS e só funciona com Linux. Para Windows/SMB a resposta é FSx for Windows File Server."
-  - id: efs-mount-target
-    front: "Como uma EC2 de outra AZ chega no EFS?"
-    back: "Por um mount target: um endereço de rede (ENI) do EFS numa subnet de cada AZ. Cada instância monta pelo mount target da sua AZ."
-    why: "Crie um mount target em cada AZ que tem instâncias, para não pagar tráfego entre AZs e não depender de outra AZ."
   - id: efs-porta-2049
     front: "A EC2 não consegue montar o EFS (timeout). Que regra de security group falta?"
     back: "No security group do mount target: entrada TCP 2049 (NFS) tendo como origem o security group das EC2."
     why: "Mesma lógica do banco: a regra fica em quem recebe a conexão (o EFS), e a origem é quem chama (a EC2)."
-  - id: efs-classes
-    front: "Quais são as classes de armazenamento do EFS?"
-    back: "Standard (acesso frequente, mais rápida), Infrequent Access (IA, mais barata, cobra por leitura) e Archive (acesso poucas vezes por ano, a mais barata)."
-    why: "As três guardam os dados em várias AZs. No tipo One Zone, existem One Zone e One Zone-IA (sem Archive)."
-  - id: efs-lifecycle
-    front: "Como fazer o EFS mover sozinho os arquivos que ninguém abre para uma classe mais barata?"
-    back: "Com lifecycle management: depois de X dias sem acesso o arquivo vai para IA e, depois de mais tempo, para Archive."
-    why: "No console, o padrão é 30 dias para IA e 90 dias para Archive."
   - id: efs-volta-standard
     front: "Um arquivo foi para o EFS IA e volta a ser muito lido. Como ele volta para o Standard?"
     back: "Ligando a política “transition into Standard: on first access”: no primeiro acesso, o arquivo volta para o Standard."
@@ -62,10 +46,6 @@ flashcards:
     front: "Quais são os modos de throughput do EFS e qual escolher?"
     back: "Elastic (recomendado: escala sozinho e você paga pelo uso), Provisioned (você fixa a vazão) e Bursting (a vazão cresce com o tamanho guardado)."
     why: "Carga imprevisível ou com picos → Elastic. Vazão alta constante e previsível com pouco dado → Provisioned."
-  - id: efs-performance-mode
-    front: "Quais são os modos de performance do EFS?"
-    back: "General Purpose (padrão, menor latência, quase sempre o certo) e Max I/O (geração anterior, para milhares de clientes em paralelo, com latência maior)."
-    why: "Hoje a AWS recomenda General Purpose com throughput Elastic, que já escala bem."
   - id: efs-criptografia
     front: "Como criptografar um EFS em repouso e em trânsito?"
     back: "Em repouso: ligar ao criar o file system (chave do KMS). Em trânsito: montar com TLS pelo EFS mount helper."
@@ -73,10 +53,6 @@ flashcards:
   - id: efs-access-points
     front: "Várias aplicações usam o mesmo EFS e cada uma deve ver só a sua pasta, com o seu usuário. Como fazer?"
     back: "Com EFS Access Points: cada access point força um diretório raiz e um usuário/grupo POSIX, e pode ser exigido por IAM."
-  - id: efs-lambda-containers
-    front: "Lambda, ECS e EKS podem usar EFS?"
-    back: "Sim. É o jeito comum de dar armazenamento persistente e compartilhado a funções Lambda e containers."
-    why: "O /tmp da Lambda é temporário e só da execução; o EFS fica e é compartilhado entre execuções."
   - id: efs-backup-replicacao
     front: "Como proteger um EFS contra apagar arquivos por engano e contra a perda de uma região?"
     back: "AWS Backup para backups automáticos (já vem ligado por padrão no console) e EFS Replication para manter uma cópia em outra região."

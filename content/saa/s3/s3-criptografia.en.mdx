@@ -18,17 +18,10 @@ references:
   - title: "Protecting data with encryption (overview)"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
 flashcards:
-  - id: s3sec-sse-s3
-    front: "What is SSE-S3?"
-    back: "Server-side encryption with keys managed by S3 itself (AES-256). It's the default for every new object."
   - id: s3sec-sse-kms
     front: "When should you use SSE-KMS instead of SSE-S3?"
     back: "When you need to control who uses the key and audit its use in CloudTrail."
     why: "Every read and write calls KMS, so it counts against the KMS request quotas."
-  - id: s3sec-sse-c
-    front: "What is SSE-C?"
-    back: "Server-side encryption with customer-provided keys: you send the key with every request, S3 encrypts and discards the key. HTTPS is required."
-    why: "If you lose the key, you lose the data: S3 doesn't keep a copy."
   - id: s3sec-client-side
     front: "Data must never reach AWS unencrypted. Which option do you use?"
     back: "Client-side encryption: the file leaves the application already encrypted."

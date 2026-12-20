@@ -12,6 +12,8 @@ import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
 import { StatefulStateless } from "@/components/mdx/StatefulStateless";
 import { VpcArquitetura } from "@/components/mdx/VpcArquitetura";
 import { SgFlow } from "@/components/mdx/SgFlow";
+import { TenancyReinicio, TenancyServidores } from "@/components/mdx/TenancyDiagrams";
+import { PredioAnalogia, ServidorFatias } from "@/components/mdx/ServidorFatias";
 import { Term } from "@/components/Term";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/types/content";
@@ -47,6 +49,13 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     // Desenhos dos placement groups da EC2 (racks e instâncias).
     PlacementGroups: () => <PlacementGroups lang={lang} />,
     PartitionFalha: () => <PartitionFalha lang={lang} />,
+
+    // Tenancy: compartilhado vs Dedicated Instance vs Dedicated Host (e o que acontece ao reiniciar).
+    TenancyServidores: () => <TenancyServidores lang={lang} />,
+    TenancyReinicio: () => <TenancyReinicio lang={lang} />,
+    // Um servidor físico fatiado em instâncias (animado) e a analogia do prédio.
+    ServidorFatias: () => <ServidorFatias lang={lang} />,
+    PredioAnalogia: () => <PredioAnalogia lang={lang} />,
 
     // ENI: animação do failover e desenho com duas ENIs.
     EniFailover: () => <EniFailover lang={lang} />,

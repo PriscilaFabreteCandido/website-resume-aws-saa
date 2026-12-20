@@ -19,10 +19,6 @@ references:
   - title: "Amazon EFS pricing"
     url: "https://aws.amazon.com/efs/pricing/"
 flashcards:
-  - id: efs-o-que-e
-    front: "What is Amazon EFS?"
-    back: "A managed network file system (NFS) that many instances mount at the same time, even from different AZs. It grows and shrinks on its own and you pay for what you use."
-    why: "There is no disk to provision: the size follows the files you write."
   - id: efs-vs-ebs
     front: "What is the difference between EBS and EFS?"
     back: "EBS: a block disk tied to one AZ, attached to one instance at a time. EFS: a shared file system, mounted by thousands of instances across AZs."
@@ -30,22 +26,10 @@ flashcards:
   - id: efs-linux
     front: "Windows servers need a shared folder (SMB). Does EFS work?"
     back: "No. EFS is NFS and only works with Linux. For Windows/SMB the answer is FSx for Windows File Server."
-  - id: efs-mount-target
-    front: "How does an EC2 instance in another AZ reach EFS?"
-    back: "Through a mount target: a network address (ENI) of the EFS in a subnet of each AZ. Each instance mounts through the mount target in its own AZ."
-    why: "Create a mount target in every AZ that has instances, so you don't pay cross-AZ traffic or depend on another AZ."
   - id: efs-porta-2049
     front: "The EC2 instance can't mount EFS (timeout). Which security group rule is missing?"
     back: "On the mount target's security group: inbound TCP 2049 (NFS) with the EC2 instances' security group as source."
     why: "Same logic as the database: the rule lives on whoever receives the connection (EFS), and the source is the caller (EC2)."
-  - id: efs-classes
-    front: "What are the EFS storage classes?"
-    back: "Standard (frequent access, fastest), Infrequent Access (IA, cheaper, charges per read) and Archive (accessed a few times a year, the cheapest)."
-    why: "All three store data across several AZs. With the One Zone type you get One Zone and One Zone-IA (no Archive)."
-  - id: efs-lifecycle
-    front: "How do you make EFS move files nobody opens to a cheaper class on its own?"
-    back: "With lifecycle management: after X days without access the file moves to IA and, after longer, to Archive."
-    why: "In the console, the default is 30 days to IA and 90 days to Archive."
   - id: efs-volta-standard
     front: "A file went to EFS IA and is now read a lot again. How does it go back to Standard?"
     back: "By turning on the “transition into Standard: on first access” policy: on the first access, the file moves back to Standard."
@@ -62,10 +46,6 @@ flashcards:
     front: "What are the EFS throughput modes and which should you pick?"
     back: "Elastic (recommended: scales on its own and you pay per use), Provisioned (you set the throughput) and Bursting (throughput grows with the stored size)."
     why: "Spiky or unpredictable load → Elastic. High, steady, predictable throughput with little data → Provisioned."
-  - id: efs-performance-mode
-    front: "What are the EFS performance modes?"
-    back: "General Purpose (default, lowest latency, almost always right) and Max I/O (previous generation, for thousands of parallel clients, with higher latency)."
-    why: "Today AWS recommends General Purpose with Elastic throughput, which already scales well."
   - id: efs-criptografia
     front: "How do you encrypt EFS at rest and in transit?"
     back: "At rest: turn it on when creating the file system (KMS key). In transit: mount with TLS using the EFS mount helper."
@@ -73,10 +53,6 @@ flashcards:
   - id: efs-access-points
     front: "Several applications use the same EFS and each must see only its own folder, with its own user. How?"
     back: "With EFS Access Points: each access point enforces a root directory and a POSIX user/group, and can be required through IAM."
-  - id: efs-lambda-containers
-    front: "Can Lambda, ECS and EKS use EFS?"
-    back: "Yes. It's the usual way to give Lambda functions and containers persistent, shared storage."
-    why: "Lambda's /tmp is temporary and per execution environment; EFS persists and is shared across executions."
   - id: efs-backup-replicacao
     front: "How do you protect EFS against accidental file deletion and against losing a region?"
     back: "AWS Backup for automatic backups (on by default in the console) and EFS Replication to keep a copy in another region."

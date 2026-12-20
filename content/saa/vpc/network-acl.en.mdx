@@ -13,22 +13,14 @@ references:
   - title: "Infrastructure security in Amazon VPC (SG and NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: nacl-o-que-e
-    front: "What is a Network ACL (NACL)?"
-    back: "A subnet firewall: it filters traffic entering and leaving the subnet with numbered Allow and Deny rules, and it's stateless."
   - id: nacl-associacao
     front: "Can a subnet have more than one NACL? Can a NACL serve several subnets?"
     back: "Each subnet has exactly one NACL at a time. The same NACL can be associated with several subnets."
     why: "If you don't associate one, the subnet uses the VPC's default NACL."
-  - id: nacl-default
-    front: "What does the VPC's default NACL allow?"
-    back: "All inbound and outbound traffic (rule 100 Allow everything), plus the * rule that denies the rest."
   - id: nacl-nova
-    front: "You created a new NACL and associated it with the subnet. What happens to the traffic?"
-    back: "It all stops. A new NACL only has the * Deny rule, inbound and outbound, until you create Allow rules."
-  - id: nacl-ordem
-    front: "In what order are a NACL's rules evaluated?"
-    back: "From the lowest number to the highest; the first rule that matches decides. If none match, the * rule (Deny) applies."
+    front: "Default VPC NACL vs a new NACL you created: what does each allow?"
+    back: "The default one allows all inbound and outbound traffic. A new one denies everything (only the * Deny rule) until you add Allow rules."
+    why: "Trap: associating a new NACL with the subnet cuts the traffic. A new security group is different: it blocks inbound but allows all outbound."
   - id: nacl-deny-antes
     front: "The NACL allows everything at rule 100, and you need to block a malicious IP. What number do you give the Deny rule?"
     back: "A number lower than 100 (e.g. 90), so it's evaluated before the Allow."

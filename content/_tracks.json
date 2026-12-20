@@ -52,7 +52,8 @@
       { "slug": "datasync", "order": 10, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
       { "slug": "athena", "order": 11, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
       { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } },
-      { "slug": "rds", "order": 13, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } }
+      { "slug": "rds", "order": 13, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } },
+      { "slug": "cognito", "order": 14, "tone": "lilac", "name": { "pt": "Cognito", "en": "Cognito" } }
     ],
     "domains": [
       {

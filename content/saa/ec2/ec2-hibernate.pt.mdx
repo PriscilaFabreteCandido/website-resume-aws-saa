@@ -13,10 +13,6 @@ references:
   - title: "Pré-requisitos do hibernate"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
 flashcards:
-  - id: ec2-hibernate
-    front: "O que o hibernate da EC2 faz?"
-    back: "Salva o conteúdo da memória RAM no volume EBS raiz; ao voltar, a instância retoma de onde parou, mais rápido que um boot."
-    why: "Ao voltar, mantém o ID e o IP privado; o IP público muda (o Elastic IP continua). Os dados de instance store se perdem."
   - id: ec2-hib-quando
     front: "Uma aplicação leva 15 minutos para carregar um cache enorme na memória ao iniciar. A empresa quer desligar a instância à noite e voltar rápido de manhã. O que usar?"
     back: "Hibernate: a RAM é salva no volume EBS raiz e, ao iniciar, a instância volta com o cache já carregado."
@@ -25,13 +21,6 @@ flashcards:
     front: "Quais os requisitos para uma instância EC2 poder hibernar?"
     back: "Hibernate habilitado no lançamento; volume raiz EBS (não instance store), criptografado e grande o bastante para guardar a RAM."
     why: "Também precisa de tipo de instância e AMI compatíveis, On-Demand ou Spot."
-  - id: ec2-hib-habilitar-depois
-    front: "Uma instância já está rodando sem hibernate habilitado. Dá para habilitar agora?"
-    back: "Não. O hibernate só pode ser habilitado no lançamento: é preciso lançar uma nova instância com ele ligado."
-  - id: ec2-hib-limites
-    front: "Quais os limites do hibernate da EC2 em memória e em tempo?"
-    back: "RAM menor que 150 GiB (Linux) e no máximo 60 dias hibernada."
-    why: "Para passar de 60 dias, inicie e pare a instância de novo."
   - id: ec2-hib-cobranca
     front: "Enquanto uma instância está hibernada, o que é cobrado?"
     back: "Não paga a instância. Paga o armazenamento dos volumes EBS (inclusive a RAM salva) e os Elastic IPs associados."

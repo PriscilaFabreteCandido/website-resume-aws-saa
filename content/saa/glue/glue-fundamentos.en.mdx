@@ -18,9 +18,6 @@ references:
   - title: "Streaming ETL"
     url: "https://docs.aws.amazon.com/glue/latest/dg/add-job-streaming.html"
 flashcards:
-  - id: glue-o-que-e
-    front: "What is AWS Glue?"
-    back: "A serverless data integration (ETL) service: it extracts, transforms and loads data, running Apache Spark without you managing a cluster."
   - id: glue-catalogo
     front: "What does the AWS Glue Data Catalog store, and who uses it?"
     back: "Table metadata (schema, format, data location), not the data. Athena, EMR and Redshift Spectrum use the catalog."
@@ -28,9 +25,6 @@ flashcards:
   - id: glue-crawler
     front: "New files land in S3 every day, and the schema must be discovered and tables and partitions updated automatically. What do you use?"
     back: "A Glue crawler (scheduled): it reads the data, infers the schema and creates or updates tables and partitions in the Data Catalog."
-  - id: glue-csv-parquet
-    front: "Convert CSV files in S3 to Parquet every day, without managing servers, to make Athena queries cheaper. What do you use?"
-    back: "An AWS Glue ETL job that reads the CSV and writes Parquet to S3."
   - id: glue-bookmarks
     front: "A Glue job runs every hour but reprocesses all the old files. How do you process only the new ones?"
     back: "Enable job bookmarks: Glue remembers what it already processed and, on the next run, reads only the new data."
@@ -41,9 +35,6 @@ flashcards:
   - id: glue-databrew
     front: "Analysts need to clean and prepare data visually, without writing code. Which Glue tool?"
     back: "AWS Glue DataBrew: visual data preparation with hundreds of built-in transformations."
-  - id: glue-gatilhos
-    front: "Run a crawler and, when it finishes, start the ETL job, all within Glue. What do you use?"
-    back: "Glue triggers and workflows: scheduled, on demand, or fired when another job completes."
   - id: glue-vs-emr
     front: "Glue or EMR: the team wants full control of the cluster and to use Hadoop ecosystem tools besides Spark?"
     back: "Amazon EMR. Glue is for serverless ETL, with no cluster to manage."

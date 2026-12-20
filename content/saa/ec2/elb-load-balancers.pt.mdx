@@ -2,7 +2,7 @@
 title: "EC2: Load Balancers (ALB, NLB, GWLB)"
 topic: Escalabilidade e balanceamento
 domain: resilience
-order: 8
+order: 9
 tags: [ec2, elb, alb, nlb, gwlb]
 relatedServices: [ec2-auto-scaling, security-groups, vpc-fundamentos]
 status: estudando
@@ -58,10 +58,6 @@ flashcards:
   - id: elb-draining
     front: "Como evitar cortar requisições em andamento quando uma instância sai do load balancer?"
     back: "Com o deregistration delay (connection draining): o LB para de mandar requisições novas e espera as atuais terminarem. O padrão é 300 segundos."
-  - id: elb-black-friday
-    front: "Black Friday: você espera um pico enorme e repentino no ALB. O que fazer antes?"
-    back: "Reservar capacidade com o Capacity Unit Reservation do ALB (a partir de 100 LCU), antes do evento."
-    why: "O ALB escala sozinho, mas leva um tempo. Materiais antigos mandam pedir “pre-warming” ao suporte da AWS: a ideia é a mesma, avisar e preparar antes. Veja “Cotas da AWS”."
   - id: elb-regional
     front: "Um load balancer protege contra a queda de uma região inteira?"
     back: "Não. O ELB é regional e distribui entre AZs. Para várias regiões, use Route 53 (failover) ou Global Accelerator."

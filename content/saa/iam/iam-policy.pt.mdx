@@ -12,23 +12,6 @@ references:
   - title: "Lógica de avaliação de policies"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
 flashcards:
-  - id: policy-o-que-e
-    front: "O que é uma IAM Policy?"
-    back: "Um documento JSON que diz quais ações são permitidas ou negadas, em quais recursos e em que condições."
-    code: |
-      {
-        "Version": "2012-10-17",
-        "Statement": [{
-          "Effect": "Allow",
-          "Action": "s3:GetObject",
-          "Resource": "arn:aws:s3:::relatorios/*"
-        }]
-      }
-    why: "Lendo o exemplo: permite (Effect) baixar objetos (Action) do bucket relatorios (Resource). Sem Principal: vale para quem recebe a policy."
-  - id: policy-elementos-statement
-    front: "Quais elementos formam um statement de policy?"
-    back: "Effect, Action e Resource (os principais), mais os opcionais Sid e Condition. Principal só aparece em resource-based policies."
-    why: "Numa identity-based policy quem recebe a permissão é a identidade onde ela está anexada, por isso não há Principal."
   - id: policy-principal
     front: "Em que tipo de policy aparece o elemento Principal?"
     back: "Em resource-based policies (bucket policy do S3, policy de fila SQS, key policy do KMS, trust policy de role)."
@@ -43,13 +26,6 @@ flashcards:
     front: "Qual a diferença entre AWS managed, customer managed e inline policy?"
     back: "AWS managed: criada e mantida pela AWS. Customer managed: você cria e reaproveita em várias identidades. Inline: embutida em uma única identidade."
     why: "Prefira customer managed para reaproveitar e versionar; inline só quando a relação 1:1 for obrigatória."
-  - id: policy-tipos
-    front: "Cite os tipos de policy do IAM."
-    back: "Identity-based, resource-based, permissions boundary, SCP (Organizations), session policy e ACL."
-  - id: policy-cross-account
-    front: "Como dar a outra conta acesso de leitura a um bucket S3 sem criar role?"
-    back: "Com uma bucket policy (resource-based) que tem a outra conta no Principal."
-    why: "Na conta de origem, a identidade ainda precisa de uma identity-based policy permitindo a ação."
 ---
 
 ## Definição

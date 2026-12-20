@@ -922,3 +922,189 @@
     display: none;
   }
 }
+
+/* Animação de tenancy (components/mdx/TenancyDiagrams.tsx), ciclo de 8s:
+   roda → "parar → iniciar" → a Dedicated Instance volta no servidor B; a do Dedicated Host pisca e fica. */
+.ten-move {
+  animation: ten-move 8s ease-in-out infinite;
+}
+.ten-blink {
+  animation: ten-blink 8s ease-in-out infinite;
+}
+.ten-stop {
+  animation: ten-stop 8s ease-in-out infinite;
+}
+@keyframes ten-move {
+  0%,
+  30% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  40% {
+    transform: translateX(0);
+    opacity: 0.15;
+  }
+  41%,
+  50% {
+    transform: translateX(200px);
+    opacity: 0.15;
+  }
+  60%,
+  92% {
+    transform: translateX(200px);
+    opacity: 1;
+  }
+  96% {
+    transform: translateX(200px);
+    opacity: 0;
+  }
+  97% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes ten-blink {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  40%,
+  50% {
+    opacity: 0.15;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ten-stop {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  32%,
+  56% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: estado final (a Dedicated Instance já está no servidor B). */
+  .ten-move,
+  .ten-blink,
+  .ten-stop {
+    animation: none;
+  }
+  .ten-move {
+    transform: translateX(200px);
+  }
+}
+
+/* Animação "um servidor, várias instâncias" (components/mdx/ServidorFatias.tsx), ciclo de 12s:
+   1) só o hardware → 2) o hypervisor aparece → 3) as instâncias aparecem e os núcleos/memória ganham a cor do dono. */
+.sf-hyp {
+  animation: sf-hyp 12s ease-in-out infinite;
+}
+.sf-inst,
+.sf-fill {
+  animation: sf-inst 12s ease-in-out infinite;
+}
+.sf-cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+.sf-cap1 {
+  animation: sf-cap1 12s ease-in-out infinite;
+}
+.sf-cap2 {
+  animation: sf-cap2 12s ease-in-out infinite;
+}
+.sf-cap3 {
+  animation: sf-cap3 12s ease-in-out infinite;
+}
+@keyframes sf-hyp {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  22%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sf-inst {
+  0%,
+  42% {
+    opacity: 0;
+  }
+  50%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sf-cap1 {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sf-cap2 {
+  0%,
+  17% {
+    opacity: 0;
+  }
+  22%,
+  42% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sf-cap3 {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  50%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: tudo visível e os 3 passos em lista. */
+  .sf-hyp,
+  .sf-inst,
+  .sf-fill,
+  .sf-cap {
+    animation: none;
+    opacity: 1;
+  }
+  .sf-cap {
+    grid-area: auto;
+  }
+  .sf-caps {
+    gap: 0.5rem;
+  }
+}

@@ -15,17 +15,10 @@ flashcards:
   - id: s3sec-padrao-privado
     front: "Is a new S3 bucket public or private by default?"
     back: "Private. New buckets come with Block Public Access on and ACLs disabled."
-  - id: s3sec-quem-controla
-    front: "Which mechanisms control access to an S3 bucket?"
-    back: "IAM policies (identity), the bucket policy (on the resource), Block Public Access and, as legacy, ACLs."
-    why: "Since 2023 the default is Object Ownership = Bucket owner enforced, which turns ACLs off."
   - id: s3sec-cross-account
     front: "Another AWS account needs to read one of your buckets. What do you configure on the bucket?"
     back: "A bucket policy with the other account in the Principal."
-  - id: s3sec-block-public
-    front: "What does S3 Block Public Access do?"
-    back: "It stops bucket policies or ACLs from making the bucket or its objects public, even if someone tries."
-    why: "It can be turned on per bucket or for the whole account, and it overrides the other policies."
+    why: "It is a resource-based policy, so no role is needed. In the other account, the user still needs an IAM policy that allows the action."
   - id: s3sec-https
     front: "How do you force every access to the bucket to use HTTPS?"
     back: "A bucket policy with a Deny when aws:SecureTransport is false."
@@ -33,10 +26,6 @@ flashcards:
     front: "How do you give temporary access to a private object without changing policies?"
     back: "With a presigned URL, which expires."
     why: "It uses the permissions of whoever created the URL; with IAM user credentials it lasts at most 7 days."
-  - id: s3sec-vpc-endpoint
-    front: "An EC2 instance in a private subnet must reach S3 without going over the internet. What do you use?"
-    back: "A gateway VPC endpoint for S3."
-    why: "It's free and the traffic stays on the AWS network; you can restrict the bucket to that endpoint with aws:SourceVpce."
 ---
 
 ## Definition

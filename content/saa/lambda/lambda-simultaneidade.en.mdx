@@ -26,25 +26,14 @@ flashcards:
   - id: lconc-throttle-sync
     front: "What happens to a synchronous invocation when Lambda is at its concurrency limit?"
     back: "The caller gets a throttling error (HTTP 429) right away and must retry."
-  - id: lconc-throttle-async
-    front: "And for an asynchronous invocation (SNS, S3) at the concurrency limit?"
-    back: "The event goes back to Lambda's internal queue, which retries for up to 6 hours. If it can't, it discards it, unless there's a DLQ or an on-failure destination."
-    why: "That's how notifications “vanish” during a spike: nobody sees an error, the events expire."
   - id: lconc-questao-sns
     front: "SNS invokes a Lambda; traffic goes from 100 to 5,000 req/s and many notifications don't arrive. What's the best fix?"
     back: "The account's concurrency quota was exceeded: request a limit increase from AWS (Service Quotas / Support)."
-    why: "It's not something you tune in the function: the quota belongs to the account, per region, and only AWS raises it."
-  - id: lconc-por-que-aws
-    front: "Why do you need to ask AWS to go beyond 1,000 concurrent executions?"
-    back: "Because it's an account quota set by AWS, not a function setting. It protects you from runaway costs (e.g. an infinite loop) and helps AWS plan capacity."
-    why: "Small requests are usually approved automatically; large ones become a Support case and can take a few days, so request before the peak."
+    why: "SNS invokes Lambda asynchronously: the excess is retried for up to 6 h and then dropped. The quota belongs to the account (per Region), not the function, and only AWS raises it: ask before the peak."
   - id: lconc-reserved
     front: "What is reserved concurrency?"
     back: "A slice of the quota set aside for one function: it guarantees that minimum for it and also caps its maximum. No charge."
     why: "AWS always keeps 100 unreserved for other functions; by default you can reserve at most 900."
-  - id: lconc-provisioned
-    front: "What is provisioned concurrency?"
-    back: "Execution environments already initialized and ready, so there's no cold start. It's billed and also counts against the account quota."
   - id: lconc-sqs-buffer
     front: "Besides raising the quota, how do you avoid losing events in a spike beyond Lambda's capacity?"
     back: "Put an SQS queue in between (SNS → SQS → Lambda): the queue holds messages and Lambda processes them at the pace it can."

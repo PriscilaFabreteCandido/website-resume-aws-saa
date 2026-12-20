@@ -126,6 +126,12 @@ vem do campo `domain` de cada conceito).
   limites numéricos que a prova não cobra (regras por SG/NACL, numeração da NACL, /tmp, tamanho de pacote, layers,
   velocidade de escala, cotas do SNS); perguntas de qual número de porta; recursos recém-lançados que ainda não caem;
   teoria de redes que não é AWS. Esse conteúdo pode ficar no texto da página. Não repita o mesmo card em dois conceitos.
+- **Menos e melhores** (pedido de 20/12/2026: “não vou ter tempo de ler todos”). Cada regra é ensinada por **um** card só,
+  no site inteiro. Antes de criar um card, procure (`grep` em `content/`) se o assunto já existe; se existir, melhore
+  aquele em vez de criar outro. Card de “o que é X” sem cenário não entra (a definição fica na página).
+  Ex.: a regra de entrada/saída do SG fica só em `sg-entrada-vs-saida`; o 3 camadas ALB → EC2 → banco, só em `sg-camadas`.
+  Card de 1 idioma apagado → apague o mesmo `id` no outro idioma.
+- **Didático**: a resposta ensina a regra (o “como decidir”), não só o caso. Use macete quando ajudar.
 - Questões de simulado que o usuário trouxer viram card de cenário + `<Atencao>` explicando por que as outras
   alternativas estão erradas (ex.: instance store vs EBS vs EFS).
 - `id` em kebab-case com prefixo do conceito (`s3sec-sse-kms`). **Nunca mude um id** depois de publicado: é a chave do progresso.
@@ -145,6 +151,13 @@ vem do campo `domain` de cada conceito).
   e `options` (4 itens com `text` e `why`). O `why` de cada alternativa explica por que ela está certa ou errada.
 - Cenário de prova com distratores plausíveis (o que “funciona, mas não é o melhor”). Varie a letra da certa.
 - Mesmas restrições dos flashcards: só o que a prova cobra, nada de CLI/console/números que não caem.
+
+### Revisão contra a documentação (agente `revisor-aws`)
+
+- `.claude/agents/revisor-aws.md`: só lê, confere cards/questões com a documentação da AWS e devolve uma tabela
+  (errado, desatualizado, repetido, fora-da-prova, pouco-didatico). Quem edita é a sessão principal.
+- Para economizar tokens, rode **só quando o usuário pedir** ou logo depois de criar um conceito novo, um conceito ou
+  serviço por vez (nunca o site inteiro).
 
 ## Estilo de escrita
 

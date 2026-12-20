@@ -16,9 +16,6 @@ flashcards:
     front: "An application on EC2 needs to read an S3 bucket. What's the recommended way to grant the permission?"
     back: "An IAM role with the read policy, attached to the instance (instance profile). The application gets temporary credentials on its own."
     why: "Storing access keys on the instance or in the code is the wrong option."
-  - id: role-credenciais-temporarias
-    front: "What kind of credentials does an IAM role give to whoever assumes it?"
-    back: "Temporary credentials, issued by AWS STS, that expire and are renewed automatically."
   - id: role-cross-account
     front: "Users in account A need to manage resources in account B. How do you do it without creating users in account B?"
     back: "Create a role in account B with a trust policy that trusts account A; users in account A assume that role (sts:AssumeRole)."

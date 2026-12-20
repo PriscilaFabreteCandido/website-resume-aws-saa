@@ -17,10 +17,6 @@ references:
   - title: "What is Site-to-Site VPN?"
     url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html"
 flashcards:
-  - id: vpcconn-peering
-    front: "What is VPC Peering?"
-    back: "A private connection between two VPCs (same or another account, same or another region), over the AWS network."
-    why: "The two VPCs' CIDRs can't overlap, and each side needs a route in its route table."
   - id: vpcconn-transitivo
     front: "VPC A peers with B, and B peers with C. Can A reach C through B?"
     back: "No. Peering isn't transitive: you'd need a direct peering between A and C."

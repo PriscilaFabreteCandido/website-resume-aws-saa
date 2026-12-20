@@ -27,28 +27,10 @@ flashcards:
     front: "You need 12 critical instances, each on different hardware. A spread placement group allows only 7 per AZ. Can you do it?"
     back: "Yes: a spread group can span several AZs in the region (7 per AZ). With 2 AZs, 14 fit."
     why: "It also raises availability, since the instances sit in different AZs."
-  - id: ec2-pg-capacidade
-    front: "Launching instances into a cluster placement group returns an insufficient capacity error. What does AWS recommend?"
-    back: "Launch all the instances at once, in a single request, with the same instance type. If it fails, stop and start all instances in the group and try again."
-  - id: ec2-pg-partition-topologia
-    front: "How do Cassandra or HDFS know which instances share hardware in a partition placement group?"
-    back: "Each instance sees its partition number in the instance metadata; the application uses it to spread replicas across partitions."
-  - id: ec2-pg-mover
-    front: "How do you move an existing instance into a placement group?"
-    back: "Stop the instance, change its placement group (CLI or API) and start it again."
-  - id: ec2-pg-partition-dentro
-    front: "In a partition placement group, can two instances in the same partition fail together because of a rack failure?"
-    back: "Yes. Isolation is between partitions: inside one partition, instances may share the same rack."
-    why: "That is why the application puts each replica of a piece of data in a different partition, never two replicas in the same one."
   - id: ec2-pg-partition-vs-spread
     front: "What is the key difference between spread and partition?"
     back: "Spread isolates each instance (one per hardware, up to 7 per AZ). Partition isolates groups of instances (up to 7 partitions per AZ, with no practical limit of instances in each)."
-  - id: ec2-pg-partition-falha
-    front: "A Kafka cluster with replication factor 3 uses a partition placement group with 3 partitions. A rack fails. What happens?"
-    back: "Only one partition is affected, so each piece of data loses at most one replica; the other two stay up."
-  - id: ec2-pg-partition-multi-az
-    front: "Can a partition placement group span more than one AZ?"
-    back: "Yes: up to 7 partitions per AZ, across several AZs in the same region."
+    why: "In partition, instances in the same partition can fail together (same rack); that is why Kafka, Cassandra and HDFS put each replica in a different partition."
   - id: ec2-instance-store
     front: "What happens to instance store data when the instance is stopped?"
     back: "It's gone. Instance store is a temporary physical disk: the highest I/O performance, but not persistent."
@@ -57,13 +39,6 @@ flashcards:
     front: "An EC2 fleet needs very high random I/O; the application itself replicates the data across instances and keeps working if one goes down. Which storage is the most cost-effective and efficient?"
     back: "Instance store: the host's physical disk, with the highest IOPS and already included in the instance price."
     why: "Losing the disk when the instance stops doesn't matter, because the app already replicates the data. EBS would be an extra cost and goes over the network; EFS is shared, more expensive and has more latency."
-  - id: ec2-is-quando
-    front: "When is instance store the right answer on the exam?"
-    back: "Temporary data or data the application itself replicates (buffers, caches, scratch, distributed database nodes), when what matters is the highest I/O at the lowest cost."
-    why: "If the question says data must not be lost when the instance stops, the answer is EBS."
-  - id: ec2-is-custo
-    front: "Is instance store billed separately, like EBS?"
-    back: "No. It comes with some instance types (e.g. the I and D families, or types with “d” in the name, like m6id) and is already in the instance price."
 ---
 
 ## Definition

@@ -20,13 +20,6 @@ references:
   - title: "Lambda SnapStart"
     url: "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
 flashcards:
-  - id: lambda-o-que-e
-    front: "O que é o AWS Lambda?"
-    back: "Um serviço que roda o seu código quando um evento acontece, sem você gerenciar servidores. Paga por requisição e pelo tempo de execução (GB-segundo)."
-  - id: lambda-1000
-    front: "Quantas execuções simultâneas o AWS Lambda suporta por padrão?"
-    back: "1.000 execuções simultâneas por conta em cada região, compartilhadas por todas as funções."
-    why: "É uma cota ajustável: para mais, peça aumento no Service Quotas (pedidos grandes vão para o suporte da AWS)."
   - id: lambda-invocacao
     front: "Quais as formas de invocar uma função Lambda?"
     back: "Síncrona (quem chama espera a resposta, ex.: API Gateway), assíncrona (entrega o evento e não espera, ex.: SNS, S3) e event source mapping (o Lambda busca as mensagens, ex.: SQS, Kinesis, DynamoDB Streams)."
@@ -36,7 +29,7 @@ flashcards:
     why: "Processamento que passa disso → ECS/Fargate, AWS Batch ou quebrar em etapas com Step Functions."
   - id: lambda-memoria
     front: "Quanta memória uma função Lambda pode ter, e o que acontece com a CPU?"
-    back: "De 128 MB a 10.240 MB. A CPU cresce junto com a memória: mais memória = mais CPU."
+    back: "De 128 MB a 10.240 MB. A CPU cresce junto com a memória: com 1.769 MB a função tem o equivalente a 1 vCPU. Precisa de mais CPU? Aumente a memória."
   - id: lambda-async-retry
     front: "Numa invocação assíncrona, o que o Lambda faz quando a função dá erro?"
     back: "Tenta mais 2 vezes. Se for throttling ou erro do serviço, retenta por até 6 horas. Esgotou? O evento é descartado, a menos que haja DLQ ou destino on-failure."
@@ -45,8 +38,17 @@ flashcards:
     back: "Sair por um NAT Gateway (função em subnet privada, NAT na subnet pública)."
     why: "Na VPC, a função só alcança o que está na VPC; ela não ganha IP público."
   - id: lambda-cold-start
-    front: "Como reduzir o cold start (a demora da primeira execução) de uma função Lambda?"
-    back: "Provisioned concurrency (ambientes já iniciados, cobrado) ou SnapStart (Java 11+, Python 3.12+, .NET 8+)."
+    front: "Uma API em Lambda é sensível a latência e a primeira execução (cold start) demora. O que usar?"
+    back: "Provisioned concurrency (ambientes já iniciados, cobrado) ou SnapStart (snapshot do ambiente iniciado; Java 11+, Python 3.12+, .NET 8+)."
+    why: "Os dois não funcionam juntos na mesma função. Palavra-chave “sem cold start, latência previsível” → provisioned concurrency."
+  - id: lambda-sqs-visibility
+    front: "Um Lambda lê de uma fila SQS e as mensagens estão sendo processadas duas vezes. O que ajustar?"
+    back: "O visibility timeout da fila: deve ser maior que o timeout da função (a AWS recomenda pelo menos 6 vezes)."
+    why: "Se a mensagem fica visível de novo antes de o Lambda terminar, outro consumidor pega a mesma mensagem."
+  - id: lambda-rds-proxy
+    front: "Milhares de execuções de Lambda abrem conexões com um RDS e o banco esgota as conexões. O que usar?"
+    back: "RDS Proxy: ele mantém um pool de conexões e as reaproveita entre as execuções."
+    why: "Reserved concurrency também ajuda, limitando quantas execuções batem no banco ao mesmo tempo."
 ---
 
 ## Definição

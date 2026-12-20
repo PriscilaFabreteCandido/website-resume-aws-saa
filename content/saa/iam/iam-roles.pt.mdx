@@ -16,9 +16,6 @@ flashcards:
     front: "Uma aplicação na EC2 precisa ler um bucket S3. Qual a forma recomendada de dar a permissão?"
     back: "Uma IAM role com a policy de leitura, associada à instância (instance profile). A aplicação recebe credenciais temporárias sozinha."
     why: "Guardar access keys na instância ou no código é a alternativa errada."
-  - id: role-credenciais-temporarias
-    front: "Que tipo de credencial uma IAM role entrega a quem a assume?"
-    back: "Credenciais temporárias, emitidas pelo AWS STS, que expiram e são renovadas automaticamente."
   - id: role-cross-account
     front: "Usuários da conta A precisam administrar recursos na conta B. Como fazer sem criar usuários na conta B?"
     back: "Criar uma role na conta B com uma trust policy que confia na conta A; os usuários da conta A assumem essa role (sts:AssumeRole)."

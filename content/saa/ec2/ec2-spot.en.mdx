@@ -25,12 +25,6 @@ references:
   - title: "Spot best practices"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-best-practices.html"
 flashcards:
-  - id: ec2spot-o-que-e
-    front: "What is a Spot Instance?"
-    back: "An EC2 instance that uses spare AWS capacity, with up to 90% off On-Demand, but that AWS can interrupt."
-  - id: ec2spot-quem-interrompe
-    front: "Who interrupts a Spot Instance, and why? And who can terminate it?"
-    back: "AWS interrupts it, mainly when it needs the capacity back (or if the price goes above the maximum you set). You can terminate your Spot Instance whenever you want."
   - id: ec2spot-interrupcao
     front: "What can happen to a Spot Instance when AWS needs the capacity back?"
     back: "It gets a 2-minute warning and is terminated, stopped or hibernated, depending on the configured behavior."
@@ -41,27 +35,14 @@ flashcards:
   - id: ec2spot-rebalance
     front: "What is the Spot rebalance recommendation and how does Auto Scaling use it?"
     back: "A signal that the instance is at higher risk of interruption, which can arrive before the 2-minute warning. With Capacity Rebalancing, Auto Scaling launches a replacement before the interruption."
-  - id: ec2spot-comportamento
-    front: "You want the Spot Instance to stop or hibernate instead of being terminated. What's required?"
-    back: "A persistent request and an EBS root volume. With a one-time request, the only possible behavior is terminate."
-  - id: ec2spot-tipos-requisicao
-    front: "What is the difference between a one-time and a persistent Spot request?"
-    back: "One-time: after an interruption, the request is done. Persistent: the request reopens and AWS relaunches the Spot Instance when capacity is available."
   - id: ec2spot-persistente
     front: "You terminate Spot Instances from a persistent request and they come back on their own. What do you do?"
     back: "Cancel the Spot request first, then terminate the instances."
     why: "Canceling the request doesn't terminate running instances; terminating only the instances lets the persistent request relaunch them."
-  - id: ec2spot-preco
-    front: "How is the Spot price set? Is it an auction?"
-    back: "It's not an auction. AWS sets the price and adjusts it gradually, based on long-term supply and demand. The maximum price is optional and never exceeds On-Demand."
-    why: "Setting a low maximum price makes the instance get interrupted more often."
   - id: ec2spot-estrategia
     front: "In a Spot fleet, which allocation strategy reduces interruptions?"
-    back: "price-capacity-optimized (the recommended one) or capacity-optimized, using several instance types and AZs."
+    back: "price-capacity-optimized (the recommended one) or capacity-optimized, and diversify: many instance types (about 10) across all AZs. More pools, fewer interruptions."
     why: "lowest-price goes for the cheapest, but lands on pools with more interruption risk; AWS doesn't recommend it."
-  - id: ec2spot-diversificar
-    front: "What's the best practice to get Spot capacity with fewer interruptions?"
-    back: "Diversify: accept many instance types (AWS suggests around 10) and all AZs, instead of asking for a single type."
   - id: ec2spot-cargas
     front: "What kind of workload fits Spot, and what doesn't?"
     back: "Fits: stateless, fault-tolerant and flexible (batch, CI/CD, big data, rendering, web behind Auto Scaling). Doesn't fit: databases, stateful or tightly coupled workloads."

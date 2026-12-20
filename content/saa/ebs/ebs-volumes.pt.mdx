@@ -14,42 +14,13 @@ references:
   - title: "Snapshots do EBS"
     url: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html"
 flashcards:
-  - id: ebs-o-que-e
-    front: "O que é o Amazon EBS?"
-    back: "Um volume de armazenamento em bloco, acessado pela rede, que você anexa a uma instância EC2. Os dados persistem mesmo depois de parar a instância."
-    why: "Ele é replicado automaticamente dentro da própria AZ, não entre AZs."
   - id: ec2-ebs-az
     front: "Um volume EBS pode ser anexado a uma instância de outra AZ?"
     back: "Não. Só a instâncias da mesma AZ do volume. Para levar para outra AZ: snapshot e um volume novo restaurado lá."
-  - id: ebs-uma-instancia
-    front: "Quantas instâncias um volume EBS comum atende ao mesmo tempo? E uma instância pode ter vários volumes?"
-    back: "Um volume comum fica anexado a uma instância por vez. Uma instância pode ter vários volumes."
-    why: "A exceção é o Multi-Attach, só em io1/io2."
-  - id: ec2-ebs-multi-attach
-    front: "Quais as regras do EBS Multi-Attach?"
-    back: "Só volumes io1/io2, até 16 instâncias Nitro na mesma AZ. Não pode ser volume de boot e exige um sistema de arquivos feito para cluster."
-    why: "XFS e EXT4 comuns não aguentam várias máquinas gravando juntas. Arquivos compartilhados entre AZs → EFS."
-  - id: ebs-gp3
-    front: "Quais os números do gp3?"
-    back: "Linha de base de 3.000 IOPS e 125 MiB/s em qualquer tamanho; dá para provisionar até 80.000 IOPS e 2.000 MiB/s, em volumes de até 64 TiB."
-    why: "A AWS aumentou esses limites; materiais mais antigos ainda falam em 16.000 IOPS, 1.000 MiB/s e 16 TiB."
-  - id: ebs-gp2-vs-gp3
-    front: "Qual a diferença entre gp2 e gp3?"
-    back: "No gp2 o IOPS depende do tamanho (3 IOPS por GiB, burst até 3.000, máx. 16.000). No gp3 IOPS e vazão são ajustados à parte, sem aumentar o disco, e ele costuma sair mais barato."
-  - id: ec2-ebs-iops
-    front: "Um banco de dados crítico precisa do maior IOPS possível, latência constante e 99,999% de durabilidade. Qual volume?"
-    back: "io2 Block Express: até 256.000 IOPS, 4.000 MiB/s e 64 TiB."
-    why: "io1 vai até 64.000 IOPS e tem durabilidade menor; a AWS recomenda io2."
-  - id: ebs-hdd
-    front: "Quando usar st1 e sc1? Podem ser volume de boot?"
-    back: "st1: vazão alta e sequencial (big data, logs), até 500 MiB/s. sc1: dados frios, o mais barato, até 250 MiB/s. Nenhum dos dois pode ser boot."
   - id: ebs-tipo-ssd-vs-hdd
     front: "Como saber, pelo enunciado, se o volume deve ser SSD ou HDD?"
     back: "Fala em IOPS, I/O pequeno e aleatório, transações ou banco de dados → SSD (gp3, io2). Fala em MB/s, leitura sequencial de arquivos grandes, big data ou logs → HDD (st1, sc1)."
     why: "IOPS = muitas operações pequenas; vazão (throughput) = muitos dados em sequência."
-  - id: ebs-tipo-web-boot
-    front: "Servidores web precisam de volume de boot com bom desempenho e o menor custo. Qual tipo de volume?"
-    back: "gp3: SSD de uso geral, pode ser boot e já entrega 3.000 IOPS e 125 MiB/s em qualquer tamanho."
   - id: ebs-tipo-banco-moderado
     front: "Um banco MySQL numa EC2 precisa de 10.000 IOPS constantes, com o menor custo. io2 ou gp3?"
     back: "gp3: é só provisionar 10.000 IOPS nele, sem aumentar o disco. É bem mais barato que io2."
@@ -79,10 +50,6 @@ flashcards:
   - id: ebs-delete-on-termination
     front: "Ao encerrar uma instância, o que acontece com os volumes EBS dela?"
     back: "Por padrão o volume raiz é apagado e os volumes extras ficam. Isso é o atributo DeleteOnTermination, que dá para mudar."
-  - id: ebs-elastic-volumes
-    front: "Como aumentar o tamanho ou trocar o tipo de um volume EBS sem parar a aplicação?"
-    back: "Com Elastic Volumes: muda tamanho, tipo e performance sem desanexar o volume nem reiniciar a instância."
-    why: "Cada volume aceita até 4 alterações num período de 24 horas, e uma precisa terminar antes da próxima."
   - id: ebs-snapshot
     front: "Como funcionam os snapshots do EBS?"
     back: "São backups incrementais (só guardam o que mudou), ficam armazenados pela AWS de forma regional e podem ser copiados para outra região."

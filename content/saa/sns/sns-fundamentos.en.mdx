@@ -22,13 +22,6 @@ references:
   - title: "SNS quotas"
     url: "https://docs.aws.amazon.com/general/latest/gr/sns.html"
 flashcards:
-  - id: sns-o-que-e
-    front: "What is Amazon SNS?"
-    back: "A managed pub/sub service: the publisher sends a message to a topic, and SNS pushes a copy to each subscriber."
-    why: "It's push: subscribers don't have to keep asking (polling) whether a message arrived."
-  - id: sns-assinantes
-    front: "Which subscriber types does a standard SNS topic accept?"
-    back: "SQS queues, Lambda functions, HTTP/HTTPS endpoints, email, SMS, mobile push notifications and Amazon Data Firehose."
   - id: sns-fanout
     front: "The same message must reach several systems, each processing at its own pace. Which pattern?"
     back: "Fan-out: SNS publishes and several SQS queues subscribe to the topic; each system reads its own queue."
@@ -43,16 +36,6 @@ flashcards:
   - id: sns-filtro
     front: "Each subscriber should only receive part of the topic's messages. How do you do it without creating several topics?"
     back: "A filter policy on the subscription, which looks at the message attributes or body."
-  - id: sns-tamanho
-    front: "What's the maximum message size in SNS?"
-    back: "256 KiB by default; up to 1 MiB by adjusting the topic. Beyond that, up to 2 GB with the Extended Client Library, which stores the content in S3."
-  - id: sns-retries
-    front: "What does SNS do when it can't deliver a message?"
-    back: "It retries. For SQS and Lambda, for up to 23 days; for HTTP/HTTPS, it follows the delivery policy you configure. Out of attempts? It goes to the subscription's DLQ if there is one; otherwise it's discarded."
-  - id: sns-lambda-async
-    front: "How does SNS invoke a Lambda function?"
-    back: "Asynchronously: it hands over the event and doesn't wait for the result."
-    why: "If Lambda is at its concurrency limit, the event sits in Lambda's internal queue, which retries for up to 6 hours and then discards it."
   - id: sns-seguranca
     front: "How do you protect the messages of an SNS topic?"
     back: "KMS encryption, a topic access policy (who publishes and who subscribes, including other accounts) and PrivateLink to publish from inside the VPC without the internet."

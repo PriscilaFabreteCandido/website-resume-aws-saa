@@ -21,10 +21,7 @@ flashcards:
   - id: ath-o-que-e
     front: "A equipe quer consultar com SQL arquivos que já estão no S3, de vez em quando, sem subir servidor nem carregar os dados num banco. O que usar?"
     back: "Amazon Athena: serverless, consulta os dados direto no S3 com SQL padrão e cobra por consulta."
-  - id: ath-logs
-    front: "Analisar logs do CloudTrail, do ALB ou VPC Flow Logs que já estão no S3, com o menor esforço operacional. Qual serviço?"
-    back: "Amazon Athena: cria a tabela apontando para a pasta dos logs e consulta com SQL."
-    why: "Não precisa carregar em Redshift nem montar cluster EMR para uma análise sob demanda."
+    why: "Cenário típico: logs do CloudTrail, do ALB ou VPC Flow Logs que já estão no S3."
   - id: ath-cobranca
     front: "Como o Athena cobra as consultas SQL?"
     back: "Pela quantidade de dados escaneados (por TB). Consulta que falha não é cobrada."
@@ -36,9 +33,6 @@ flashcards:
   - id: ath-particao
     front: "Quase toda consulta no Athena filtra por data, mas lê o bucket inteiro. Como reduzir o volume escaneado?"
     back: "Particionar os dados por data no S3 (ex.: year=2026/month=12/day=03) e filtrar pela partição no WHERE."
-  - id: ath-catalogo
-    front: "Onde o Athena guarda a definição das tabelas (colunas, formato, local no S3)?"
-    back: "No AWS Glue Data Catalog. Um crawler do Glue pode descobrir o esquema e criar as tabelas."
   - id: ath-workgroups
     front: "Cada equipe deve ter seu histórico de consultas e um limite de dados escaneados por consulta para controlar o custo. O que usar no Athena?"
     back: "Workgroups: separam equipes e cargas, com limites de dados escaneados, alarmes e métricas no CloudWatch."

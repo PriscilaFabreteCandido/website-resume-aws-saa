@@ -13,10 +13,6 @@ references:
   - title: "Hibernation prerequisites"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/hibernating-prerequisites.html"
 flashcards:
-  - id: ec2-hibernate
-    front: "What does EC2 hibernate do?"
-    back: "It saves the RAM contents to the root EBS volume; when started again, the instance resumes where it left off, faster than a boot."
-    why: "When it resumes, it keeps its ID and private IP; the public IP changes (an Elastic IP stays). Instance store data is lost."
   - id: ec2-hib-quando
     front: "An app takes 15 minutes to load a huge cache into memory at startup. The company wants to shut the instance down at night and come back fast in the morning. What do you use?"
     back: "Hibernate: RAM is saved to the root EBS volume and, on start, the instance comes back with the cache already loaded."
@@ -25,13 +21,6 @@ flashcards:
     front: "What does an EC2 instance need in order to hibernate?"
     back: "Hibernation enabled at launch; an EBS root volume (not instance store), encrypted and large enough to hold the RAM."
     why: "It also needs a supported instance type and AMI, On-Demand or Spot."
-  - id: ec2-hib-habilitar-depois
-    front: "An instance is already running without hibernation enabled. Can you enable it now?"
-    back: "No. Hibernation can only be enabled at launch: you have to launch a new instance with it turned on."
-  - id: ec2-hib-limites
-    front: "What are the EC2 hibernate limits for memory and time?"
-    back: "RAM under 150 GiB (Linux) and at most 60 days hibernated."
-    why: "To go past 60 days, start the instance and stop it again."
   - id: ec2-hib-cobranca
     front: "While an instance is hibernated, what are you charged for?"
     back: "Not the instance. You pay for EBS storage (including the saved RAM) and any associated Elastic IPs."

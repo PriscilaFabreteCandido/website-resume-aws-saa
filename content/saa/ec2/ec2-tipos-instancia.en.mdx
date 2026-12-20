@@ -11,9 +11,6 @@ references:
   - title: "Amazon EC2 instance types"
     url: "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
 flashcards:
-  - id: ec2-familias
-    front: "What are the EC2 instance families and what is each one for?"
-    back: "General purpose (M, T), compute optimized (C), memory optimized (R, X), storage optimized (I, D) and accelerated computing (P, G, Inf, Trn)."
   - id: ec2tipo-uso-geral
     front: "Web server, code repository, development environment: a balanced workload. Which family?"
     back: "General purpose: M (or T, if CPU usage is low with spikes)."
@@ -29,10 +26,6 @@ flashcards:
   - id: ec2tipo-acelerada
     front: "Training machine learning models or rendering graphics. Which family?"
     back: "Accelerated computing: P (GPUs for training), G (GPUs for graphics and inference), Trn (Trainium, training) and Inf (Inferentia, inference)."
-  - id: ec2-burstable
-    front: "How do T instances (t3, t4g) work?"
-    back: "They are burstable: they run at a CPU baseline and earn credits to spend on spikes."
-    why: "Good for workloads with low usage and short spikes; with high CPU all the time, an M or C family is a better fit."
   - id: ec2tipo-creditos
     front: "A T instance spent all its CPU credits. What happens?"
     back: "In standard mode, CPU drops to the baseline. In unlimited mode, it keeps bursting and you pay for the extra."

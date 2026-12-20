@@ -1,0 +1,272 @@
+---
+title: "EC2: Dedicated Hosts vs Dedicated Instances"
+topic: Opções de compra
+domain: cost
+order: 7
+tags: [ec2, dedicated-host, dedicated-instance, tenancy, licenca, byol, compliance, custo]
+relatedServices: [ec2-compra, ec2-reserved-savings, ec2-spot, cotas-aws]
+status: estudando
+updatedAt: 2026-12-20
+references:
+  - title: "Dedicated Hosts (inclui a tabela Dedicated Hosts vs Dedicated Instances)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html"
+  - title: "Dedicated Instances"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html"
+  - title: "Afinidade e auto-placement no Dedicated Host"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-understanding.html"
+  - title: "Mudar a tenancy de uma VPC"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/change-tenancy-vpc.html"
+  - title: "Compartilhar Dedicated Hosts (AWS RAM)"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dh-sharing.html"
+  - title: "Preços do Dedicated Host"
+    url: "https://aws.amazon.com/ec2/dedicated-hosts/pricing/"
+  - title: "Preços das Dedicated Instances"
+    url: "https://aws.amazon.com/ec2/pricing/dedicated-instances/"
+flashcards:
+  - id: ec2buy-dedicated-host
+    front: "Você tem licenças cobradas por socket ou por núcleo físico (BYOL, ex.: Windows Server, SQL Server). Qual opção da EC2?"
+    back: "Dedicated Host: um servidor físico inteiro para você, com visão dos sockets, núcleos e do ID do host."
+    why: "Dedicated Instance não mostra sockets nem núcleos, então não serve para provar a licença ao auditor."
+  - id: ec2buy-dedicated-instance
+    front: "Em uma frase: qual a diferença entre Dedicated Instance e Dedicated Host?"
+    back: "Os dois isolam você de outros clientes. Dedicated Instance: hardware só da sua conta, mas você não vê nem escolhe o servidor (paga por instância). Dedicated Host: o servidor inteiro é seu, você vê e controla (paga pelo host)."
+  - id: ec2ded-compliance-barato
+    front: "Uma regra de compliance proíbe dividir hardware com outros clientes. Não há licença por núcleo. Qual a opção mais barata?"
+    back: "Dedicated Instances."
+    why: "Dedicated Host também atende, mas você paga o servidor inteiro, mesmo vazio. Sem exigência de licença física, é pagar a mais."
+  - id: ec2ded-afinidade
+    front: "A licença está presa a um servidor físico. Depois de parar e iniciar, a instância precisa voltar no mesmo servidor. O que usar?"
+    back: "Dedicated Host com afinidade (host affinity) = Host."
+    why: "Uma Dedicated Instance pode voltar em outro servidor depois de parar e iniciar: a AWS escolhe."
+  - id: ec2ded-vpc-dedicated
+    front: "Uma VPC foi criada com tenancy dedicated. O que acontece com as instâncias lançadas nela?"
+    back: "Todas viram Dedicated Instances, mesmo se você pedir tenancy default no lançamento. Custa mais."
+    why: "Para corrigir, mude a tenancy da VPC para default (só dá de dedicated para default, nunca o contrário). As instâncias que já existem não mudam."
+quiz:
+  - id: ec2dedq-licenca
+    question: "Uma empresa vai migrar servidores Windows Server e SQL Server para a AWS usando as licenças que já tem (BYOL), cobradas por núcleo físico. O auditor de licenças exige saber quantos sockets e núcleos cada servidor tem. Qual opção atende?"
+    answer: C
+    options:
+      - text: "Dedicated Instances."
+        why: "Isolam de outros clientes, mas não mostram sockets nem núcleos. O suporte a BYOL é só parcial."
+      - text: "Reserved Instances com tenancy default e AMI com licença inclusa."
+        why: "Licença inclusa é comprar a licença de novo da AWS: não aproveita o BYOL, e o hardware é compartilhado."
+      - text: "Dedicated Hosts."
+        why: "Certa. Só o Dedicated Host dá visão de sockets, núcleos e ID do servidor, o que licenças por núcleo exigem."
+      - text: "Spot Instances com tenancy dedicated."
+        why: "Spot pode ser interrompida e, como Dedicated Instance, não mostra o hardware."
+  - id: ec2dedq-compliance
+    question: "Uma regra regulatória diz que as instâncias de uma aplicação não podem rodar em hardware compartilhado com outros clientes da AWS. Não há requisito de licença. Qual a solução de MENOR custo?"
+    answer: A
+    options:
+      - text: "Lançar as instâncias como Dedicated Instances."
+        why: "Certa. Hardware só da sua conta, cobrado por instância: você não paga um servidor inteiro."
+      - text: "Alocar Dedicated Hosts e lançar as instâncias neles."
+        why: "Atende, mas cobra o host inteiro mesmo com vagas sobrando. Sem exigência de licença física, sai mais caro."
+      - text: "Usar um spread placement group."
+        why: "Espalha as instâncias em racks diferentes, mas o hardware continua compartilhado com outros clientes."
+      - text: "Tenancy default com criptografia do EBS e security groups restritos."
+        why: "Protege os dados e a rede, mas não muda onde a instância roda fisicamente."
+  - id: ec2dedq-vpc
+    question: "Uma VPC foi criada por engano com tenancy dedicated, e a conta está alta. As novas instâncias devem usar hardware compartilhado. Qual a forma com MENOS esforço?"
+    answer: D
+    options:
+      - text: "Criar uma VPC nova com tenancy default e migrar todos os recursos."
+        why: "Funciona, mas dá muito mais trabalho: dá para mudar a tenancy da VPC atual."
+      - text: "Escolher tenancy default em cada nova instância, sem mudar a VPC."
+        why: "Numa VPC dedicated, toda instância lançada vira Dedicated Instance, não importa o que você escolhe."
+      - text: "Comprar Reserved Instances para as Dedicated Instances."
+        why: "Dá desconto, mas as instâncias continuam dedicadas. Não resolve o problema."
+      - text: "Mudar a tenancy da VPC de dedicated para default."
+        why: "Certa. As próximas instâncias saem com tenancy default. As que já existem não mudam."
+  - id: ec2dedq-afinidade
+    question: "Um software tem licença presa ao servidor físico. Depois de cada manutenção, a instância é parada e iniciada e precisa voltar exatamente no mesmo servidor. O que usar?"
+    answer: B
+    options:
+      - text: "Dedicated Instance."
+        why: "Ao parar e iniciar, pode voltar em outro servidor da AWS: não há afinidade."
+      - text: "Dedicated Host com afinidade (host affinity) configurada como Host."
+        why: "Certa. Com afinidade Host, a instância sempre reinicia no mesmo Dedicated Host."
+      - text: "Cluster placement group."
+        why: "Deixa as instâncias perto umas das outras, mas não garante o mesmo servidor físico."
+      - text: "Elastic IP associado à instância."
+        why: "Mantém o mesmo endereço IP, não o mesmo hardware."
+  - id: ec2dedq-desconto
+    question: "Uma empresa usa Dedicated Hosts 24/7 por causa de licenças por núcleo e vai continuar assim por 3 anos. Como reduzir o custo sem perder o hardware dedicado?"
+    answer: C
+    options:
+      - text: "Trocar para Spot Instances com tenancy dedicated."
+        why: "Spot pode ser interrompida e não dá a visão de núcleos que a licença exige."
+      - text: "Comprar Standard Reserved Instances para as instâncias que rodam nos hosts."
+        why: "O host é cobrado como um todo; Reserved Instance comum não abate essa cobrança."
+      - text: "Comprar Dedicated Host Reservations (ou cobrir com Savings Plans)."
+        why: "Certa. É o desconto próprio do host, para 1 ou 3 anos."
+      - text: "Criar On-Demand Capacity Reservations nos hosts."
+        why: "Capacity Reservation não dá desconto e nem é suportada em Dedicated Hosts."
+---
+
+## Definição
+
+<Definicao>
+Por padrão, sua instância EC2 roda num servidor físico **dividido com outros clientes** da AWS. Quando uma regra ou uma licença não permite isso, há duas saídas: **Dedicated Instance** (o servidor é só da sua conta, mas a AWS cuida dele) e **Dedicated Host** (o servidor físico inteiro é seu, e você enxerga e controla tudo nele).
+</Definicao>
+
+## Pontos-chave
+
+- Um servidor físico (da AWS) é **fatiado** pelo hypervisor em várias instâncias. A instância é sempre só sua; o que é dividido (ou não) com outros clientes é o **servidor físico**.
+- **Os dois** isolam você de **outros clientes**. A diferença é **controle e visibilidade** do servidor.
+- ==Licença por socket/núcleo (BYOL) → Dedicated Host.== Compliance “sem hardware compartilhado”, sem licença → **Dedicated Instance** (mais barato).
+- **Dedicated Host**: cobrado **por host** (cheio ou vazio). Vê **sockets, núcleos e ID do host**. Tem **afinidade**: volta sempre no mesmo servidor.
+- **Dedicated Instance**: cobrada **por instância**. Não vê o hardware. Pode voltar em **outro servidor** ao parar e iniciar.
+- **VPC com tenancy dedicated** → toda instância nela vira Dedicated Instance. Dá para mudar a VPC de **dedicated para default**, nunca o contrário.
+
+## Como um servidor vira várias instâncias
+
+Um **servidor físico** é um computador grande: 2 processadores (sockets), dezenas de núcleos e centenas de GB de memória. Ele é **da AWS**, não de outro cliente. Uma aplicação comum não precisa de tudo isso, então a AWS **fatia** esse computador.
+
+Quem fatia é o **hypervisor** (na AWS, o Nitro). Cada fatia vira uma **instância**: uma máquina virtual com o próprio sistema operacional, os próprios arquivos e a própria memória. A instância acha que é um computador inteiro.
+
+<ServidorFatias />
+
+No exemplo do desenho, o mesmo servidor físico roda três instâncias:
+
+| Fatia do servidor | De quem   | Recebe                         |
+| ----------------- | --------- | ------------------------------ |
+| Instância 1       | Você      | 4 vCPU (2 núcleos) + 16 GB     |
+| Instância 2       | Cliente B | 8 vCPU (4 núcleos) + 32 GB     |
+| Instância 3       | Cliente C | 4 vCPU (2 núcleos) + 16 GB     |
+
+Sua aplicação roda **dentro da sua instância** e usa só os seus núcleos e a sua memória. O hypervisor põe uma parede entre as fatias: o Cliente B **não enxerga** a sua memória nem os seus dados, e você não enxerga os dele. Vocês só estão **fisicamente** na mesma máquina.
+
+Então: a **instância é sempre só sua**. O que pode ser dividido com outros clientes é o **servidor físico** embaixo dela.
+
+## Explicação
+
+Se já existe isolamento, por que existe hardware dedicado? Porque algumas regras querem mais do que isolamento: querem que **nenhuma outra empresa** esteja na mesma máquina física, ou precisam **contar os núcleos físicos** da máquina.
+
+A palavra-chave é **tenancy** (locação): ela diz quem pode ter instâncias no mesmo servidor físico que você. Existem três valores:
+
+- **default**: no mesmo servidor físico podem rodar instâncias suas e de outros clientes, cada um na sua fatia. É o normal e o mais barato.
+- **dedicated**: **Dedicated Instance**. O servidor só recebe instâncias da sua conta. Mas você não sabe qual servidor é, nem quantos núcleos ele tem.
+- **host**: **Dedicated Host**. Você aloca um servidor físico inteiro e decide quais instâncias rodam nele.
+
+Por que alguém precisaria ver o servidor? Por causa de **licenças**. Softwares como Windows Server e SQL Server muitas vezes são licenciados **por socket ou por núcleo físico**. Para usar a licença que a empresa já tem (**BYOL**, “traga sua própria licença”), você precisa provar em quantos núcleos o software roda. Só o Dedicated Host mostra isso.
+
+Se o problema é só **compliance** (“nossos dados não podem rodar no mesmo hardware de outra empresa”), a Dedicated Instance resolve, pagando por instância, sem precisar alugar o servidor inteiro.
+
+<Analogia>
+O servidor físico é um **prédio** da AWS, e cada instância é um **apartamento** com um morador só e a própria chave. **Default**: no seu prédio moram outras empresas, cada uma no seu apartamento. **Dedicated Instance**: o prédio só tem apartamentos da sua empresa, mas a AWS escolhe qual prédio, não te mostra a planta e pode te mudar de prédio na próxima reforma. **Dedicated Host**: o prédio é seu. Você tem a planta (sabe quantos núcleos existem), decide quem mora em cada apartamento e paga o prédio mesmo com apartamentos vazios.
+</Analogia>
+
+<PredioAnalogia />
+
+Agora o mesmo, no servidor:
+
+<TenancyServidores />
+
+## O que muda ao parar e iniciar
+
+Quando você para e inicia uma instância, ela pode voltar em outro servidor físico. Para a maioria das cargas, tanto faz. Para uma licença **presa a um servidor**, quebra tudo.
+
+No Dedicated Host existe a **afinidade** (host affinity). Com afinidade **Host**, a instância sempre reinicia **no mesmo host**. A Dedicated Instance não tem afinidade.
+
+<TenancyReinicio />
+
+## Tenancy da VPC
+
+- Uma VPC pode ter tenancy **default** ou **dedicated**.
+- Numa VPC **dedicated**, **toda** instância lançada vira Dedicated Instance, mesmo que você peça default. Isso encarece a conta sem ninguém perceber.
+- Dá para mudar a VPC de **dedicated para default** depois de criada. As instâncias que já existem **não mudam**; só as próximas.
+- **Não** dá para mudar uma VPC de default para dedicated. Para isso, crie outra VPC ou lance cada instância com tenancy dedicated.
+
+## Como pagar
+
+- **Dedicated Host**: On-Demand (por segundo, enquanto o host estiver alocado), **Dedicated Host Reservation** de 1 ou 3 anos (até ~70% de desconto) ou **Savings Plans**. Você paga o host inteiro, use ou não as vagas dele.
+- **Dedicated Instance**: preço por instância, mais uma **taxa fixa por hora em cada região** onde houver pelo menos uma Dedicated Instance rodando. Aceita Reserved Instances e Spot com tenancy dedicated.
+- Para dividir um Dedicated Host entre contas da organização, use o **AWS RAM**. Só o dono do host paga.
+- Os dois têm cota de quantos você pode ter por região. Para escalar muito, peça aumento no Service Quotas com antecedência.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Dedicated Host">
+
+- Licença **por socket, núcleo ou VM** (BYOL): Windows Server, SQL Server e outros
+- Precisa provar ao auditor **quantos núcleos** usa
+- A instância precisa **voltar no mesmo servidor** (afinidade)
+- Quer decidir **em qual servidor** cada instância roda
+
+</Usar>
+<Usar titulo="Dedicated Instance">
+
+- Só há regra de **compliance**: “não dividir hardware com outros clientes”
+- Não importa qual servidor, nem quantos núcleos
+- Quer pagar **por instância**, sem alugar o servidor inteiro
+
+
+</Usar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Dedicated Host vs Dedicated Instance (tabela da documentação da AWS)">
+
+|                                          | Dedicated Host                                   | Dedicated Instance                                  |
+| ---------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| Isolado de outros clientes               | Sim                                              | Sim                                                 |
+| Cobrança                                 | Por host (cheio ou vazio)                        | Por instância (+ taxa por região)                   |
+| Vê sockets, núcleos e ID do host         | Sim                                              | Não                                                 |
+| Afinidade (volta no mesmo servidor)      | Sim                                              | Não                                                 |
+| Escolhe em qual servidor a instância vai | Sim                                              | Não                                                 |
+| BYOL                                     | Sim                                              | Parcial                                             |
+| Compartilhar com outras contas           | Sim (AWS RAM)                                    | Não                                                 |
+| Desconto                                 | Host Reservation ou Savings Plans                | Reserved Instances ou Savings Plans                 |
+| Recuperação automática da instância      | Sim                                              | Sim                                                 |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  Q{Precisa de hardware<br/>não compartilhado?}:::amarelo
+  Q -->|não| D([Default: compartilhado]):::cinza
+  Q -->|sim| L{Licença por socket/núcleo<br/>ou mesmo servidor sempre?}:::amarelo
+  L -->|sim| H([Dedicated Host]):::destaque
+  L -->|não, só compliance| I([Dedicated Instance]):::menta
+```
+
+```mermaid-en
+flowchart TD
+  Q{Need non-shared<br/>hardware?}:::amarelo
+  Q -->|no| D([Default: shared]):::cinza
+  Q -->|yes| L{Per-socket/core license<br/>or always same server?}:::amarelo
+  L -->|yes| H([Dedicated Host]):::destaque
+  L -->|no, only compliance| I([Dedicated Instance]):::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa com **Dedicated Instance** para licença **por núcleo/socket** está errada: ela não mostra o hardware. Palavras-chave “BYOL”, “per-socket”, “per-core”, “visibilidade do servidor” → **Dedicated Host**.
+</Atencao>
+
+<Atencao>
+Alternativa com **Dedicated Host** quando a questão pede **o mais barato** para compliance, sem falar de licença, está errada: funciona, mas você paga o servidor inteiro. → **Dedicated Instance**.
+</Atencao>
+
+<Atencao>
+“Não pode dividir hardware com outros clientes” **não** se resolve com placement group, criptografia ou security group. Isso é tenancy.
+</Atencao>
+
+<Dica>
+VPC criada como **dedicated** por engano e conta alta → **mude a tenancy da VPC para default**. Só vale de dedicated para default, e as instâncias existentes não mudam.
+</Dica>
+
+<Dica>
+Para lembrar: **Host = “hospedeiro”, você é dono da máquina e vê tudo dentro dela**. **Instance = só a instância é dedicada, a máquina continua sendo da AWS.**
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Licença por núcleo ou mesmo servidor sempre → Dedicated Host (paga o host); só compliance → Dedicated Instance (paga por instância).</Resumo>

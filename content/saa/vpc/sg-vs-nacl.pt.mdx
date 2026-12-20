@@ -19,13 +19,10 @@ flashcards:
     front: "Security group e NACL: qual é stateful e qual é stateless?"
     back: "Security group é stateful: lembra da conexão e deixa a resposta passar sozinha. NACL é stateless: avalia cada pacote sozinho, então precisa de regra para a ida e outra para a volta."
     why: "Macete: Security group = Stateful (os dois com S de “sabe quem entrou”). NACL = Não lembra."
-  - id: sgnacl-sg-resposta
-    front: "O security group libera entrada na porta 443 e não tem nenhuma regra de saída. A resposta HTTPS chega ao cliente?"
-    back: "Sim. O security group é stateful: a resposta de uma conexão liberada sai sozinha."
   - id: sgnacl-nacl-resposta
     front: "A NACL libera entrada na porta 443, mas na saída só tem o Deny padrão. A resposta HTTPS chega ao cliente?"
-    back: "Não. A NACL é stateless: é preciso uma regra de saída liberando as portas efêmeras (1024–65535)."
-    why: "O cliente escolhe uma porta efêmera para receber a resposta; a NACL não sabe que aquilo é uma resposta."
+    back: "Não. A NACL é stateless: é preciso uma regra de saída liberando as portas efêmeras (1024–65535). No security group isso não seria preciso."
+    why: "A resposta vai para uma porta efêmera do cliente, e a NACL não sabe que é resposta. Vale ao contrário também: se a EC2 baixa atualizações, a NACL precisa de ENTRADA nas efêmeras."
   - id: sgnacl-bloquear-ip
     front: "Você precisa bloquear um IP malicioso específico. Security group ou NACL?"
     back: "NACL."

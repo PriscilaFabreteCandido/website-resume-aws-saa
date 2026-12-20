@@ -24,16 +24,9 @@ flashcards:
   - id: custo-mesma-az
     front: "Duas EC2 na mesma AZ trocam muitos dados. Como não pagar pela transferência?"
     back: "Usar os IPs privados delas. Na mesma AZ, por IP privado, a transferência é grátis."
-  - id: custo-entre-azs
-    front: "Tráfego entre EC2 em AZs diferentes da mesma região é cobrado?"
-    back: "Sim, por GB, nos dois sentidos. É barato, mas não é zero."
-    why: "Alta disponibilidade (Multi-AZ) tem esse custo de replicação entre AZs. Na prova, ainda vale pagar por ele quando a questão pede resiliência."
   - id: custo-ordem
     front: "Coloque em ordem, do mais barato ao mais caro: entre regiões, mesma AZ por IP privado, para a internet, entre AZs."
     back: "Mesma AZ por IP privado (grátis) → entre AZs → entre regiões → para a internet (o mais caro)."
-  - id: custo-nat-s3
-    front: "EC2 em subnet privada mandam muitos dados para o S3 e a conta do NAT Gateway disparou. Por quê, e como resolver?"
-    back: "O NAT cobra por hora e por GB processado. Um gateway endpoint do S3 (grátis) tira esse tráfego do NAT."
   - id: custo-cloudfront
     front: "Muitos usuários baixam arquivos do S3 pela internet e a conta de transferência está alta. O que reduz o custo?"
     back: "Colocar o CloudFront na frente do S3."
@@ -41,9 +34,6 @@ flashcards:
   - id: custo-dx-saida
     front: "Uma empresa manda muitos dados da AWS para o data center todo mês. Além de banda estável, o que o Direct Connect ajuda?"
     back: "No custo: a saída de dados pelo Direct Connect é mais barata que a saída pela internet."
-  - id: custo-replica-mesma-regiao
-    front: "Por que a prova prefere uma read replica na mesma região a uma em outra região, quando só a leitura importa?"
-    back: "Replicar entre regiões custa mais que entre AZs. Outra região só vale se a questão pedir recuperação de desastre ou usuários em outra região."
 quiz:
   - id: custoq-nat-s3
     question: "Uma aplicação em subnets privadas processa arquivos no S3 da mesma região. A maior linha da conta é “NAT Gateway, por GB processado”. Qual a forma mais barata de reduzir isso?"

@@ -21,18 +21,10 @@ flashcards:
     front: "A empresa precisa inspecionar todo o tráfego que entra e sai da VPC, com regras de IPS (detecção e bloqueio de intrusão) e filtro por domínio, num serviço gerenciado. O que usar?"
     back: "AWS Network Firewall."
     why: "É o firewall gerenciado da AWS para a VPC: inspeciona o pacote por dentro, aceita regras compatíveis com o Suricata (IPS) e filtra por nome de domínio."
-  - id: insp-nfw-como
-    front: "Como o tráfego passa pelo AWS Network Firewall?"
-    back: "Ele cria firewall endpoints numa subnet só dele, e você ajusta as route tables para o tráfego passar por esses endpoints."
-    why: "Se a rota não manda o tráfego para o endpoint, nada é inspecionado. A peça-chave é a route table."
   - id: insp-gwlb-vs-nfw
     front: "Network Firewall ou Gateway Load Balancer: quando usar cada um?"
     back: "Network Firewall: firewall gerenciado da própria AWS. Gateway Load Balancer: quando a empresa quer usar appliances de terceiros (Palo Alto, Fortinet…) e precisa escalá-los."
     why: "Palavra-chave “de terceiros”, “virtual appliance” ou “que a empresa já usa” → GWLB."
-  - id: insp-gwlb-endpoint
-    front: "Como o tráfego de uma VPC chega aos appliances que estão atrás de um Gateway Load Balancer em outra VPC?"
-    back: "Por um Gateway Load Balancer endpoint na VPC de origem, com as route tables apontando para ele."
-    why: "O endpoint usa o PrivateLink. Os appliances ficam numa VPC central de segurança."
   - id: insp-centralizada
     front: "Dezenas de VPCs precisam passar por uma inspeção central antes de sair para a internet. Qual desenho?"
     back: "Transit Gateway ligando as VPCs a uma VPC de inspeção, com o Network Firewall (ou GWLB + appliances), e as rotas do Transit Gateway mandando o tráfego por ela."

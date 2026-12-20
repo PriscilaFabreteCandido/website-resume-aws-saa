@@ -25,9 +25,6 @@ references:
   - title: "Recomendações de resiliência do Direct Connect"
     url: "https://aws.amazon.com/directconnect/resiliency-recommendation/"
 flashcards:
-  - id: dx-vif-tipos
-    front: "Quais os três tipos de virtual interface (VIF) do Direct Connect e o que cada um alcança?"
-    back: "Private VIF: uma VPC por IP privado (Virtual Private Gateway ou Direct Connect Gateway). Public VIF: serviços públicos da AWS, como S3 e DynamoDB. Transit VIF: Transit Gateways, através de um Direct Connect Gateway."
   - id: dx-vif-publica
     front: "O data center já tem Direct Connect e precisa enviar dados para o S3 sem passar pela internet. Qual VIF usar?"
     back: "Uma public VIF: ela alcança os endpoints públicos da AWS (como o S3) pelo link do Direct Connect."
@@ -51,10 +48,6 @@ flashcards:
     front: "Qual o backup mais econômico para um link Direct Connect?"
     back: "Uma Site-to-Site VPN. Para a máxima resiliência, um segundo Direct Connect em outro local."
     why: "Cada túnel VPN tem até 1,25 Gbps; para links grandes, a VPN de backup pode não dar conta da banda."
-  - id: dx-resiliencia-maxima
-    front: "Carga crítica de produção: qual o modelo de Direct Connect com a maior resiliência?"
-    back: "Máxima resiliência: conexões em dispositivos separados em pelo menos dois locais do Direct Connect."
-    why: "Duas conexões no mesmo local não protegem contra a queda do local inteiro."
 quiz:
   - id: dxq-criptografia
     question: "O tráfego entre o data center e a AWS passa por um Direct Connect e agora precisa ser criptografado. O que fazer?"

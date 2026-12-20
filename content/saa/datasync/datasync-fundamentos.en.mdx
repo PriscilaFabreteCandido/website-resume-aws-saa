@@ -18,17 +18,10 @@ references:
   - title: "AWS Snowball Edge (availability notice)"
     url: "https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html"
 flashcards:
-  - id: ds-o-que-e
-    front: "What is AWS DataSync?"
-    back: "A managed service that copies files and objects over the network, quickly and securely, between the data center (or another cloud) and AWS, and between AWS storage services."
-    why: "Source: NFS, SMB, HDFS, object storage, other clouds. Destination: S3, EFS or FSx."
   - id: ds-agente
     front: "500 TB on an on-premises NFS server must move to S3. What does DataSync need on the on-premises side?"
     back: "A DataSync agent: a virtual machine installed near the storage (VMware, Hyper-V, KVM) that reads the data and sends it to AWS."
     why: "Between AWS services in the same account (e.g. S3 → EFS) no agent is needed."
-  - id: ds-destinos
-    front: "Which AWS services can DataSync copy data to?"
-    back: "Amazon S3 (any storage class, Glacier included), Amazon EFS and Amazon FSx (Windows File Server, Lustre, OpenZFS and NetApp ONTAP)."
   - id: ds-glacier
     front: "Old files from the data center must go straight to S3 Glacier Deep Archive at the lowest cost. How with DataSync?"
     back: "In the S3 destination location, pick the Glacier Deep Archive storage class: DataSync writes the objects directly to it."

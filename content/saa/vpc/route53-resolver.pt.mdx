@@ -17,24 +17,14 @@ references:
   - title: "Route 53 Resolver DNS Firewall"
     url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html"
 flashcards:
-  - id: r53r-o-que-e
-    front: "Quem responde as consultas de DNS das instâncias dentro de uma VPC?"
-    back: "O Route 53 Resolver (hoje chamado VPC Resolver), que vem em toda VPC. Ele resolve nomes públicos, nomes da AWS e as private hosted zones ligadas à VPC."
-    why: "Ele não enxerga sozinho os nomes da rede local (ex.: servidor.empresa.local). Para isso existem os endpoints."
   - id: r53r-inbound
     front: "Servidores no data center precisam resolver nomes de uma private hosted zone da VPC (ex.: db.app.internal). O que criar?"
     back: "Um inbound endpoint do Resolver. O DNS do data center encaminha essas consultas para os IPs do endpoint, pela VPN ou Direct Connect."
-    why: "Inbound = a consulta ENTRA na VPC, vinda de fora."
+    why: "Macete: a consulta ENTRA na VPC vinda de fora → inbound. SAI da VPC para o DNS local → outbound. Nos dois sentidos, os dois endpoints."
   - id: r53r-outbound
     front: "EC2 na VPC precisam resolver nomes do domínio interno da empresa (ex.: erp.empresa.local), que só o DNS do data center conhece. O que criar?"
     back: "Um outbound endpoint do Resolver + uma regra de encaminhamento (forwarding rule) para empresa.local apontando para o DNS do data center."
     why: "Outbound = a consulta SAI da VPC, indo para fora."
-  - id: r53r-direcao
-    front: "Macete: como lembrar qual endpoint do Resolver usar?"
-    back: "Olhe de onde vem a pergunta. Vem de fora para a VPC → inbound. Sai da VPC para fora → outbound. Os dois sentidos → os dois endpoints."
-  - id: r53r-rede
-    front: "Os endpoints do Resolver precisam de que tipo de ligação com o data center?"
-    back: "Uma conexão privada: Site-to-Site VPN ou Direct Connect. Os endpoints usam IPs privados (ENIs) nas subnets da VPC."
   - id: r53r-regras-contas
     front: "Várias contas da empresa precisam das mesmas regras de encaminhamento de DNS para o domínio interno. Como evitar criar tudo de novo em cada conta?"
     back: "Compartilhar as regras do Resolver com as outras contas pelo AWS RAM e associá-las às VPCs delas."

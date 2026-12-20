@@ -1,0 +1,263 @@
+---
+title: "Cognito: user pools, identity pools e o que cai na prova"
+domain: security
+order: 1
+tags: [cognito, autenticacao, login, user-pool, identity-pool, federacao, jwt, sts]
+relatedServices: [iam-roles, elb-load-balancers, s3-seguranca, lambda-fundamentos]
+status: estudando
+updatedAt: 2026-12-17
+references:
+  - title: "O que é o Amazon Cognito?"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html"
+  - title: "User pools"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-identity-pools.html"
+  - title: "Identity pools"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html"
+  - title: "Tokens do user pool (ID, access e refresh)"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-with-identity-providers.html"
+  - title: "Planos do user pool (Lite, Essentials, Plus)"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sign-in-feature-plans.html"
+  - title: "Gatilhos Lambda do user pool"
+    url: "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-working-with-lambda-triggers.html"
+  - title: "Autenticar usuários no ALB"
+    url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html"
+  - title: "Controlar acesso a uma API com Cognito user pools"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+flashcards:
+  - id: cog-user-vs-identity
+    front: "Qual a diferença entre user pool e identity pool no Cognito?"
+    back: "User pool: cadastro e login dos usuários (quem é você?), e devolve tokens JWT. Identity pool: troca um login por credenciais temporárias da AWS (o que você pode acessar na AWS?)."
+    why: "Macete: user pool = Usuário entra no app. Identity pool = Identidade ganha acesso a serviços da AWS (S3, DynamoDB)."
+  - id: cog-user-pool-cenario
+    front: "Um app web/mobile precisa de cadastro, login, recuperação de senha e MFA para milhões de clientes, sem construir isso do zero. O que usar?"
+    back: "Amazon Cognito user pool."
+    why: "Ele é o diretório de usuários: guarda as contas, faz o login e devolve os tokens."
+  - id: cog-identity-pool-s3
+    front: "Usuários de um app mobile precisam enviar fotos direto para o S3, sem passar por um servidor e sem chaves de acesso fixas no app. O que usar?"
+    back: "Cognito identity pool: o usuário faz login e recebe credenciais temporárias da AWS (via STS), com uma IAM role que libera o S3."
+    why: "Nunca coloque access keys dentro do app. Credencial temporária por usuário é a resposta."
+  - id: cog-por-usuario-s3
+    front: "Cada usuário do app só pode ler e gravar na própria “pasta” do bucket. Como fazer com identity pool?"
+    back: "Na policy da role do identity pool, usar a variável do ID do usuário (cognito-identity.amazonaws.com:sub) no prefixo do recurso do S3."
+    why: "Uma policy só serve para todos os usuários: a variável vira o ID de cada um na hora da chamada."
+  - id: cog-guest
+    front: "O app deixa visitantes sem login verem um catálogo guardado no DynamoDB, com acesso só de leitura. O Cognito ajuda?"
+    back: "Sim: o identity pool aceita identidades não autenticadas (guest), com uma IAM role própria e bem limitada."
+  - id: cog-federacao
+    front: "Os clientes querem entrar no app com Google, Apple ou Facebook, e os parceiros com o SAML da empresa deles. Onde configurar?"
+    back: "No user pool, como provedores de identidade federados (social, SAML e OIDC). O app recebe sempre os mesmos tokens do user pool."
+  - id: cog-alb
+    front: "Um site atrás de um ALB precisa exigir login antes de chegar às EC2, sem mudar o código da aplicação. Como?"
+    back: "Configurar no listener HTTPS do ALB uma ação de autenticação com o Cognito user pool (ou direto com um provedor OIDC)."
+    why: "Só em listener HTTPS. Entra o user pool (login que devolve tokens); o identity pool só entrega credenciais da AWS e não serve aqui."
+  - id: cog-api-gateway
+    front: "Uma API no API Gateway só pode aceitar chamadas de usuários logados no app. Qual a forma mais simples?"
+    back: "Um authorizer do Cognito user pool no API Gateway: o app manda o token do usuário no cabeçalho Authorization."
+    why: "Sem escrever código de validação. Lambda authorizer é para lógica própria ou tokens de outro sistema."
+  - id: cog-vs-identity-center
+    front: "Cognito ou IAM Identity Center: qual usar para cada público?"
+    back: "Cognito: clientes do seu app (consumidores, milhões de usuários). IAM Identity Center: funcionários acessando contas da AWS e apps da empresa (login único)."
+quiz:
+  - id: cogq-s3-direto
+    question: "Um app mobile precisa que cada usuário logado envie arquivos direto para o S3. A equipe quer evitar servidor intermediário e chaves de acesso no app. O que fazer?"
+    answer: C
+    options:
+      - text: "Criar um IAM user e colocar as access keys no código do app."
+        why: "Chave fixa no app pode ser extraída e vale para todos os usuários. É a pior opção."
+      - text: "Só um Cognito user pool, enviando o token do usuário para o S3."
+        why: "O S3 não aceita o token do user pool. É preciso trocá-lo por credenciais da AWS."
+      - text: "Cognito user pool para o login + identity pool para trocar o login por credenciais temporárias com uma role que libera o S3."
+        why: "O identity pool entrega credenciais temporárias (STS) por usuário, sem chaves fixas."
+      - text: "Deixar o bucket público para escrita."
+        why: "Qualquer pessoa poderia gravar no bucket."
+  - id: cogq-login-app
+    question: "Uma startup lança um app com cadastro, login, “esqueci a senha” e MFA para clientes. Ela quer o mínimo de código e de infraestrutura para isso. O que usar?"
+    answer: A
+    options:
+      - text: "Amazon Cognito user pool."
+        why: "É o serviço gerenciado de cadastro e login de clientes, com MFA e recuperação de senha prontos."
+      - text: "IAM users, um para cada cliente."
+        why: "IAM user é para quem administra a AWS, não para clientes de um app. Não escala para milhões."
+      - text: "IAM Identity Center."
+        why: "É para funcionários acessarem contas da AWS e apps da empresa, não para clientes do app."
+      - text: "Uma tabela no DynamoDB com usuários e senhas e uma Lambda de login."
+        why: "Funciona, mas é construir e manter tudo na mão, inclusive a segurança das senhas."
+  - id: cogq-alb-login
+    question: "Uma aplicação interna antiga roda em EC2 atrás de um ALB e não tem tela de login. A empresa quer exigir login sem mexer no código. O que fazer?"
+    answer: D
+    options:
+      - text: "Colocar o WAF no ALB."
+        why: "O WAF filtra ataques, não faz login de usuários."
+      - text: "Usar um identity pool e entregar credenciais da AWS aos usuários."
+        why: "Credenciais da AWS não fazem o ALB pedir login."
+      - text: "Restringir o security group do ALB aos IPs da empresa."
+        why: "Limita a rede, mas não identifica quem é o usuário."
+      - text: "Ação de autenticação no listener HTTPS do ALB, usando um Cognito user pool."
+        why: "O ALB passa a exigir o login antes de mandar a requisição para as EC2, sem alterar a aplicação."
+  - id: cogq-api-gateway
+    question: "Uma API REST no API Gateway deve aceitar só chamadas de usuários logados no app, que já usa um Cognito user pool. Qual a solução com menos esforço?"
+    answer: B
+    options:
+      - text: "Um Lambda authorizer que valida o token manualmente."
+        why: "Funciona, mas exige escrever e manter o código. O Cognito authorizer já faz isso."
+      - text: "Um Cognito user pool authorizer no API Gateway."
+        why: "O API Gateway valida sozinho o token do user pool enviado no cabeçalho Authorization."
+      - text: "Uma API key para cada usuário."
+        why: "API key serve para controlar uso e cotas, não para autenticar usuários."
+      - text: "IAM authorization com IAM users para cada cliente."
+        why: "Não escala para clientes de um app e cria credenciais fixas."
+  - id: cogq-pasta-usuario
+    question: "Num app de fotos, cada usuário só pode acessar os próprios arquivos no bucket compartilhado. O app usa Cognito identity pool. Como garantir isso com uma única policy?"
+    answer: A
+    options:
+      - text: "Usar a variável com o ID do usuário do identity pool no prefixo do recurso S3 da policy da role."
+        why: "Na hora de cada chamada, a variável vira o ID daquele usuário, que só alcança a própria pasta."
+      - text: "Criar um bucket para cada usuário."
+        why: "Não escala e esbarra no limite de buckets da conta."
+      - text: "Criar uma IAM role para cada usuário."
+        why: "Inviável com milhares de usuários."
+      - text: "Validar no app qual pasta o usuário pode abrir."
+        why: "Validação no cliente não é controle de acesso: o usuário pode burlar."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon Cognito** cuida dos **usuários do seu aplicativo** (clientes, não funcionários). Ele tem duas partes: o **user pool**, que faz **cadastro e login** e devolve **tokens** (JWT), e o **identity pool**, que troca esse login por **credenciais temporárias da AWS**, para o app acessar direto serviços como S3 e DynamoDB.
+</Definicao>
+
+## Pontos-chave
+
+- **User pool** = **quem é você?** Cadastro, login, MFA, recuperação de senha. Devolve **tokens JWT** (ID, access e refresh).
+- **Identity pool** = **o que você pode acessar na AWS?** Troca um login por **credenciais temporárias** (via **STS**) com uma **IAM role**.
+- Os dois juntos são o par clássico: **login no user pool → credenciais no identity pool → app acessa o S3 direto**.
+- Identity pool aceita **visitantes sem login** (guest), com uma role mais limitada.
+- **Federação**: login com **Google, Apple, Facebook, Amazon**, **SAML** e **OIDC** de empresas.
+- **ALB** pode exigir login com Cognito (só em **listener HTTPS**). **API Gateway** valida o token com o **Cognito authorizer**.
+- **Gatilhos Lambda** personalizam o fluxo (validar cadastro, gravar usuário, mexer no token).
+- **Cognito = clientes do app.** **IAM Identity Center = funcionários.** IAM users = quem administra a AWS.
+
+## Explicação
+
+Pense num **parque de diversões**:
+
+1. Na **bilheteria** (user pool), você se cadastra, mostra o documento e recebe uma **pulseira** (o token). A pulseira prova **quem você é**.
+2. Na **central de brinquedos** (identity pool), você mostra a pulseira e recebe **fichas** que valem por algumas horas (credenciais temporárias da AWS). As fichas dizem **em quais brinquedos você pode ir** (a IAM role).
+3. Criança sem cadastro também ganha fichas, mas só para os brinquedos infantis (identidade **guest**, com role limitada).
+
+O app usa a pulseira para falar com **o seu backend** (API Gateway, ALB) e as fichas para falar **direto com a AWS** (S3, DynamoDB).
+
+<Analogia>
+User pool é a bilheteria que confere seu documento e te dá a pulseira. Identity pool é o guichê que troca a pulseira por fichas com prazo de validade. Quem decide para quais brinquedos as fichas valem é a IAM role. E dá para entrar com o documento de outro lugar (login com Google ou o SAML da empresa) que a bilheteria aceita do mesmo jeito.
+</Analogia>
+
+## User pool vs identity pool
+
+<Comparacao titulo="As duas partes do Cognito">
+
+|                         | User pool                                         | Identity pool                                          |
+| ----------------------- | ------------------------------------------------- | ------------------------------------------------------ |
+| Pergunta que responde   | Quem é você? (autenticação)                       | O que você pode acessar na AWS? (autorização)          |
+| O que entrega           | Tokens JWT (ID, access, refresh)                  | Credenciais temporárias da AWS (via STS)               |
+| Serve para              | Login no app, proteger API Gateway e ALB          | App acessar S3, DynamoDB etc. direto                   |
+| Usuários sem login      | Não                                               | Sim (guest), com role própria                          |
+| Aceita login de fora    | Google, Apple, Facebook, Amazon, SAML, OIDC       | Tokens do user pool e também direto de outros provedores |
+
+</Comparacao>
+
+## Onde o Cognito se encaixa na arquitetura
+
+- **App → API Gateway**: o app manda o token do user pool no cabeçalho `Authorization`, e o **Cognito authorizer** valida, sem código.
+- **Navegador → ALB**: o listener **HTTPS** tem uma ação de autenticação com o user pool. Bom para aplicação **sem tela de login**.
+- **App → S3/DynamoDB direto**: identity pool entrega credenciais temporárias com uma role.
+- **Cada usuário só na própria pasta**: a policy da role usa a variável com o ID do usuário do identity pool:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": ["s3:GetObject", "s3:PutObject"],
+  "Resource": "arn:aws:s3:::fotos/${cognito-identity.amazonaws.com:sub}/*"
+}
+```
+
+<Comparacao titulo="Quem é quem nos logins da AWS">
+
+| Público                                   | Serviço                 |
+| ----------------------------------------- | ----------------------- |
+| Clientes do app (milhões, cadastro próprio ou Google) | Cognito user pool |
+| Clientes do app acessando S3/DynamoDB direto | Cognito identity pool |
+| Funcionários entrando em várias contas da AWS e apps da empresa | IAM Identity Center |
+| Pessoas e sistemas que administram a AWS  | IAM users/roles         |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Faça">
+
+- User pool para login de clientes, com MFA e federação
+- Identity pool para o app acessar a AWS sem chaves fixas
+- Cognito authorizer no API Gateway
+- Autenticação no ALB para apps sem login próprio
+
+</Usar>
+<Evitar titulo="Evite">
+
+- Access keys de IAM user dentro do app mobile ou web
+- IAM users para clientes do app
+- Cognito para login de funcionários nas contas da AWS (é o Identity Center)
+- Esperar que o S3 aceite o token do user pool direto
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  U([Usuário no app]):::azul -->|login| UP[User pool]:::lilas
+  UP -->|tokens JWT| U
+  U -->|token| API[API Gateway · Cognito authorizer]:::menta
+  U -->|token| IP[Identity pool]:::lilas
+  IP -->|STS| CR[Credenciais temporárias · IAM role]:::destaque
+  CR --> S3[(S3 / DynamoDB)]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  U([User in the app]):::azul -->|sign in| UP[User pool]:::lilas
+  UP -->|JWT tokens| U
+  U -->|token| API[API Gateway · Cognito authorizer]:::menta
+  U -->|token| IP[Identity pool]:::lilas
+  IP -->|STS| CR[Temporary credentials · IAM role]:::destaque
+  CR --> S3[(S3 / DynamoDB)]:::menta
+```
+
+O token do user pool abre o backend; as credenciais do identity pool abrem a AWS direto.
+
+## Pegadinhas da prova
+
+<Atencao>
+“O app acessa o S3 direto” com resposta de **só user pool** está errada: o S3 não aceita o token do user pool. Precisa do **identity pool** para virar credencial da AWS.
+</Atencao>
+
+<Atencao>
+Autenticação no **ALB** usa **user pool**, nunca identity pool: o identity pool não faz login, só entrega credenciais da AWS. E o **CloudFront** não tem autenticação com Cognito pronta: com CloudFront na frente, a autenticação fica no **ALB** (atrás dele).
+</Atencao>
+
+<Atencao>
+Access keys dentro do app são sempre a alternativa errada, mesmo que “funcionem”.
+</Atencao>
+
+<Atencao>
+Login de **funcionários** em várias contas da AWS não é Cognito: é **IAM Identity Center**.
+</Atencao>
+
+<Dica>
+“Cadastro e login de clientes” → user pool. “Credenciais temporárias para o app acessar a AWS” → identity pool. “Visitante sem login” → identity pool com guest. “Login com Google/SAML no app” → federação no user pool. “Exigir login no ALB” → autenticação no listener HTTPS. “Proteger API Gateway” → Cognito authorizer. “Cada usuário na própria pasta” → variável do ID do usuário na policy.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>User pool diz quem é você (login e tokens); identity pool troca o login por credenciais temporárias da AWS; Cognito é para clientes do app, Identity Center para funcionários.</Resumo>

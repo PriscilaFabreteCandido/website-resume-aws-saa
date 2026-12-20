@@ -73,6 +73,9 @@ const KEY_MOVES: Record<string, string> = {
   "saa/s3/s3-seguranca#s3sec-sse-kms": "saa/s3/s3-criptografia#s3sec-sse-kms",
   "saa/s3/s3-seguranca#s3sec-sse-c": "saa/s3/s3-criptografia#s3sec-sse-c",
   "saa/s3/s3-seguranca#s3sec-client-side": "saa/s3/s3-criptografia#s3sec-client-side",
+  // 20/12/2026: Dedicated Hosts vs Dedicated Instances ganhou página própria.
+  "saa/ec2/ec2-compra#ec2buy-dedicated-host": "saa/ec2/ec2-dedicated#ec2buy-dedicated-host",
+  "saa/ec2/ec2-compra#ec2buy-dedicated-instance": "saa/ec2/ec2-dedicated#ec2buy-dedicated-instance",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */

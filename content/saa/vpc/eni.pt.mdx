@@ -17,10 +17,6 @@ references:
   - title: "Elastic Fabric Adapter (EFA)"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
 flashcards:
-  - id: eni-o-que-e
-    front: "O que é uma ENI e o que ela carrega?"
-    back: "A placa de rede virtual de uma VPC. Ela tem IP privado principal e secundários, Elastic IP, IPv6, endereço MAC e security groups."
-    why: "Ela nasce numa subnet, por isso fica presa a uma AZ."
   - id: eni-failover
     front: "Uma aplicação legada é acessada por um IP privado fixo. Se a instância cair, a reserva precisa assumir o mesmo IP em segundos, sem mudar DNS. Como fazer?"
     back: "Colocar o IP numa ENI secundária e, na falha, desanexar a ENI e anexar na instância reserva. O IP, o Elastic IP, o MAC e os security groups vão junto."
@@ -28,16 +24,10 @@ flashcards:
     front: "Dá para mover uma ENI para uma instância em outra AZ?"
     back: "Não. A ENI pertence a uma subnet, e a subnet a uma AZ. Só move entre instâncias da mesma AZ."
     why: "Failover entre AZs: Elastic IP reassociado, Route 53 com health check ou um load balancer."
-  - id: eni-licenca-mac
-    front: "Um software tem a licença presa ao endereço MAC. Como trocar a instância sem perder a licença?"
-    back: "Usar uma ENI secundária e movê-la para a instância nova: o MAC pertence à ENI, não à instância."
-  - id: eni-ena-efa
-    front: "Qual a diferença entre ENI, ENA e EFA?"
-    back: "ENI: a placa de rede virtual. ENA: o enhanced networking, mais banda e menos latência, sem custo extra. EFA: ENA + comunicação direta entre nós que pula o sistema operacional, para HPC e ML."
   - id: eni-efa-cenario
     front: "Uma simulação HPC com MPI precisa da menor latência possível na comunicação entre os nós. Qual combinação?"
     back: "EFA (Elastic Fabric Adapter) nas instâncias + cluster placement group."
-    why: "O desvio do sistema operacional (OS-bypass) do EFA só funciona no Linux."
+    why: "ENA = rede melhorada (mais banda, sem custo extra). EFA = ENA + comunicação direta entre os nós, pulando o sistema operacional (só Linux): é a escolha para HPC com MPI."
   - id: eni-source-dest
     front: "Uma EC2 que funciona como NAT instance ou firewall não consegue encaminhar tráfego de outras máquinas. O que desligar?"
     back: "O source/destination check da ENI dela."

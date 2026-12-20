@@ -23,10 +23,6 @@ references:
   - title: "VPN CloudHub"
     url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPN_CloudHub.html"
 flashcards:
-  - id: vpcconn-peering
-    front: "O que é VPC Peering?"
-    back: "Uma conexão privada entre duas VPCs (mesma conta ou outra, mesma região ou outra), usando a rede da AWS."
-    why: "Os CIDRs das duas VPCs não podem se sobrepor, e cada lado precisa de rota na route table."
   - id: vpcconn-transitivo
     front: "A VPC A faz peering com B, e B com C. A consegue falar com C passando por B?"
     back: "Não. Peering não é transitivo: seria preciso um peering direto entre A e C."
@@ -49,10 +45,6 @@ flashcards:
     front: "Funcionários em home office precisam acessar recursos privados da VPC pelo notebook. O que usar?"
     back: "AWS Client VPN (baseado em OpenVPN)."
     why: "Site-to-Site VPN liga redes inteiras; Client VPN liga pessoas, uma a uma."
-  - id: vpcconn-vpn-tuneis
-    front: "Quantos túneis tem uma conexão Site-to-Site VPN, e por quê?"
-    back: "Dois, em equipamentos diferentes do lado da AWS. Se um cair (ou entrar em manutenção), o outro mantém a conexão."
-    why: "Para resiliência do lado da empresa, use também dois customer gateways (dois roteadores), cada um com a sua conexão."
   - id: vpcconn-vpn-banda
     front: "Uma VPN precisa de mais banda que um túnel aguenta (1,25 Gbps no padrão). Como somar a banda de vários túneis?"
     back: "Ligar as VPNs a um Transit Gateway e usar ECMP (vários caminhos de mesmo custo), com roteamento dinâmico (BGP)."

@@ -5,8 +5,12 @@ order: 1
 tags: [rds, aurora, banco-de-dados, multi-az, read-replica, dms, migracao]
 relatedServices: [vpc-fundamentos, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-12-12
+updatedAt: 2026-12-17
 references:
+  - title: "Read replicas do RDS (inclui custo de transferência)"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
+  - title: "Preços do Amazon RDS (transferência de dados)"
+    url: "https://aws.amazon.com/rds/pricing/"
   - title: "Multi-AZ com uma instância em espera (standby)"
     url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
   - title: "Multi-AZ DB cluster (dois standbys legíveis)"
@@ -26,17 +30,9 @@ references:
   - title: "O que é o AWS Schema Conversion Tool?"
     url: "https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html"
 flashcards:
-  - id: rds-standby-leitura
-    front: "No RDS Multi-AZ (com uma instância em espera), dá para usar o standby para leitura ou como banco de desenvolvimento?"
-    back: "Não. O standby só existe para o failover: você não conecta nele, nem para ler."
-    why: "Multi-AZ = disponibilidade, não desempenho. Para escalar leitura, use read replicas (ou um Multi-AZ DB cluster, que tem standbys legíveis)."
-  - id: rds-replica-dev
-    front: "Por que uma read replica não serve como banco de desenvolvimento?"
-    back: "Porque ela é só leitura: o time de desenvolvimento precisa gravar, alterar tabelas e testar, e a réplica não aceita escrita."
-    why: "Read replica serve para tirar carga de leitura do primário (relatórios, consultas). Não é um banco independente."
   - id: rds-multiaz-vs-replica
     front: "Multi-AZ ou read replica: qual resolve disponibilidade e qual resolve leitura?"
-    back: "Multi-AZ resolve disponibilidade (failover automático). Read replica resolve escala de leitura."
+    back: "Multi-AZ resolve disponibilidade: o standby só assume no failover e não aceita conexão, nem para leitura. Read replica resolve escala de leitura."
     why: "Palavra-chave “alta disponibilidade/failover” → Multi-AZ. “Muita leitura/relatórios lentos” → read replica. As duas juntas atendem os dois."
   - id: rds-aurora-replicas
     front: "Qual a vantagem do Aurora para uma aplicação com muita leitura e que precisa de alta disponibilidade?"
@@ -45,15 +41,7 @@ flashcards:
   - id: rds-copia-dev-sem-impacto
     front: "Copiar o banco de produção todo dia para o ambiente de dev deixa a aplicação lenta. Como criar o banco de dev sem pesar no primário?"
     back: "Restaurar um backup automático ou snapshot num banco novo. No Aurora, também dá para criar um clone, que é ainda mais rápido."
-    why: "Backup e restore não leem do primário. Exportar com mysqldump ou cópia completa lê tudo do primário e causa a lentidão."
-  - id: rds-aurora-clone
-    front: "O time precisa de uma cópia de um banco Aurora grande para testes, em minutos e gastando pouco espaço. O que usar?"
-    back: "Clonagem do Aurora (Aurora cloning)."
-    why: "O clone usa copy-on-write: no começo ele compartilha as páginas com o original, e só grava o que muda."
-  - id: rds-mudar-motor
-    front: "A empresa aceita trocar o banco atual e precisa de muita leitura com alta disponibilidade. Para onde a prova costuma apontar?"
-    back: "Aurora com Aurora Replicas: elas atendem leitura e assumem no failover."
-    why: "A troca de motor é feita com SCT/DMS Schema Conversion (esquema) + DMS (dados). Ficar preso ao motor atual não é exigência quando a empresa aceita trocar."
+    why: "Backup e restore não leem do primário; dump ou cópia completa lê tudo dele e causa a lentidão. Read replica também não serve: é só leitura, e dev precisa gravar."
   - id: rds-dms-sct
     front: "Migrar um SQL Server local para o Aurora MySQL: o que converte o esquema e o que move os dados?"
     back: "O esquema (tabelas, procedures) é convertido pelo AWS SCT ou pelo DMS Schema Conversion. Os dados são movidos pelo AWS DMS, que pode continuar replicando as mudanças até a virada."
@@ -61,6 +49,10 @@ flashcards:
   - id: rds-babelfish
     front: "Uma empresa quer sair do SQL Server para o Aurora mudando o mínimo possível do código da aplicação (T-SQL). O que usar?"
     back: "Babelfish for Aurora PostgreSQL: o Aurora PostgreSQL passa a aceitar conexões de clientes SQL Server e T-SQL."
+  - id: rds-replica-custo-regiao
+    front: "Read replica do RDS: quando a replicação dos dados é cobrada?"
+    back: "Só quando a réplica está em outra região. Na mesma região (mesma AZ ou outra AZ), a replicação não tem cobrança de transferência."
+    why: "A instância da réplica é paga sempre; o que muda é a transferência. Outra região só vale se a questão pedir DR em outra região ou leitura perto de usuários de lá."
 quiz:
   - id: rdsq-copia-analise
     question: "Toda segunda-feira, analistas recebem uma cópia de um RDS for PostgreSQL de produção para fazer simulações, alterando dados e criando tabelas. Hoje a cópia é feita com pg_dump no horário comercial e os clientes reclamam de lentidão. O que fazer?"
@@ -139,6 +131,7 @@ O **Amazon RDS** é o banco relacional gerenciado da AWS (MySQL, PostgreSQL, Mar
 - A empresa **aceita trocar de motor** e quer leitura + disponibilidade → normalmente **Aurora**.
 - Trocar de motor: **SCT/DMS Schema Conversion** converte o **esquema**; o **DMS** move os **dados**.
 - Sair do SQL Server mudando o mínimo de código → **Babelfish for Aurora PostgreSQL**.
+- Custo da replicação: ==réplica na mesma região não paga transferência; em outra região, paga.==
 
 ## Explicação
 
@@ -192,6 +185,27 @@ Na prova, a migração é tratada como possível. O que decide a resposta é qua
 </Comparacao>
 
 Existe também o **Multi-AZ DB cluster** do RDS (MySQL e PostgreSQL), com **dois standbys que aceitam leitura**. Quando a questão diz “standby”, sem falar em cluster, pense no modo clássico, em que o standby não é usado.
+
+## Quanto custa replicar
+
+A read replica sempre custa a **instância** dela (como qualquer outro banco). A dúvida da prova é a **transferência dos dados** do primário para a réplica:
+
+<Comparacao titulo="Transferência na replicação do RDS">
+
+| Onde está a cópia                        | Paga transferência da replicação? |
+| ---------------------------------------- | --------------------------------- |
+| Read replica na mesma AZ                 | Não                               |
+| Read replica em outra AZ, mesma região   | Não                               |
+| Standby do Multi-AZ (outra AZ)           | Não                               |
+| Read replica em **outra região**         | **Sim**                           |
+
+</Comparacao>
+
+<Analogia>
+Mandar uma cópia para outra sala do mesmo prédio é de graça. Mandar para outra cidade tem frete. A região é o prédio; outra região é outra cidade.
+</Analogia>
+
+Isso é diferente do tráfego normal entre AZs (por exemplo, EC2 conversando com EC2 em outra AZ), que é cobrado. A replicação do RDS dentro da região é uma exceção. Veja o resto da escada de preços em [Custos de transferência](/pt/saa/vpc/custos-transferencia/).
 
 ## Como criar o banco de dev
 
@@ -265,6 +279,10 @@ Alternativa certa “pela metade” é a armadilha clássica: resolve leitura e 
 
 <Atencao>
 “Restaurar via mysqldump” ou “cópia completa do banco de produção” quando o problema é lentidão → errada. Lê tudo do primário.
+</Atencao>
+
+<Atencao>
+“Não há cobrança para replicar entre regiões” → errada. E “cobra para replicar dentro da mesma região ou da mesma AZ” → também errada. Só a replicação **entre regiões** é cobrada.
 </Atencao>
 
 <Dica>

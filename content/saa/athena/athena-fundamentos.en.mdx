@@ -21,10 +21,7 @@ flashcards:
   - id: ath-o-que-e
     front: "The team wants to occasionally query files already in S3 with SQL, without running servers or loading the data into a database. What do you use?"
     back: "Amazon Athena: serverless, queries the data in place in S3 with standard SQL and charges per query."
-  - id: ath-logs
-    front: "Analyze CloudTrail, ALB or VPC Flow Logs already stored in S3 with the least operational effort. Which service?"
-    back: "Amazon Athena: create a table pointing to the log folder and query it with SQL."
-    why: "No need to load into Redshift or set up an EMR cluster for on-demand analysis."
+    why: "Typical scenario: CloudTrail, ALB or VPC Flow Logs already sitting in S3."
   - id: ath-cobranca
     front: "How does Athena charge for SQL queries?"
     back: "By the amount of data scanned (per TB). Failed queries aren't charged."
@@ -36,9 +33,6 @@ flashcards:
   - id: ath-particao
     front: "Almost every Athena query filters by date but reads the whole bucket. How do you reduce the data scanned?"
     back: "Partition the data by date in S3 (e.g. year=2026/month=12/day=03) and filter on the partition in the WHERE clause."
-  - id: ath-catalogo
-    front: "Where does Athena store table definitions (columns, format, S3 location)?"
-    back: "In the AWS Glue Data Catalog. A Glue crawler can discover the schema and create the tables."
   - id: ath-workgroups
     front: "Each team must have its own query history and a per-query data-scanned limit to control cost. What do you use in Athena?"
     back: "Workgroups: they separate teams and workloads, with data-scanned limits, alarms and CloudWatch metrics."

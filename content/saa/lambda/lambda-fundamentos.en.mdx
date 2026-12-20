@@ -20,13 +20,6 @@ references:
   - title: "Lambda SnapStart"
     url: "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
 flashcards:
-  - id: lambda-o-que-e
-    front: "What is AWS Lambda?"
-    back: "A service that runs your code when an event happens, without you managing servers. You pay per request and for execution time (GB-seconds)."
-  - id: lambda-1000
-    front: "How many concurrent executions does AWS Lambda support by default?"
-    back: "1,000 concurrent executions per account in each region, shared by all functions."
-    why: "It's an adjustable quota: for more, request an increase in Service Quotas (large requests go to AWS Support)."
   - id: lambda-invocacao
     front: "What are the ways to invoke a Lambda function?"
     back: "Synchronous (the caller waits for the response, e.g. API Gateway), asynchronous (hands over the event and doesn't wait, e.g. SNS, S3) and event source mapping (Lambda polls for messages, e.g. SQS, Kinesis, DynamoDB Streams)."
@@ -36,7 +29,7 @@ flashcards:
     why: "Processing that takes longer → ECS/Fargate, AWS Batch or splitting into steps with Step Functions."
   - id: lambda-memoria
     front: "How much memory can a Lambda function have, and what happens to CPU?"
-    back: "From 128 MB to 10,240 MB. CPU grows with memory: more memory = more CPU."
+    back: "From 128 MB to 10,240 MB. CPU grows with memory: at 1,769 MB the function gets the equivalent of 1 vCPU. Need more CPU? Increase memory."
   - id: lambda-async-retry
     front: "In an asynchronous invocation, what does Lambda do when the function errors?"
     back: "It tries 2 more times. For throttling or service errors, it retries for up to 6 hours. Out of attempts? The event is discarded unless there's a DLQ or an on-failure destination."
@@ -45,8 +38,9 @@ flashcards:
     back: "Going out through a NAT Gateway (function in a private subnet, NAT in a public subnet)."
     why: "In a VPC, the function only reaches what's in the VPC; it doesn't get a public IP."
   - id: lambda-cold-start
-    front: "How do you reduce the cold start (slow first execution) of a Lambda function?"
-    back: "Provisioned concurrency (pre-initialized environments, billed) or SnapStart (Java 11+, Python 3.12+, .NET 8+)."
+    front: "A Lambda API is latency-sensitive and the first run (cold start) is slow. What do you use?"
+    back: "Provisioned concurrency (pre-initialized environments, billed) or SnapStart (snapshot of the initialized environment; Java 11+, Python 3.12+, .NET 8+)."
+    why: "The two can't be used together on the same function. Keyword “no cold start, predictable latency” → provisioned concurrency."
 ---
 
 ## Definition

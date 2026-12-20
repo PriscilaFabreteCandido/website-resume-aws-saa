@@ -15,18 +15,16 @@ references:
   - title: "Infrastructure security in Amazon VPC (SG and NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: sg-o-que-e
-    front: "What is a security group?"
-    back: "A virtual firewall attached to a resource's network interface (like an EC2 instance) that controls inbound and outbound traffic with Allow rules."
-    why: "It belongs to a VPC and only has allow rules: anything not allowed is blocked."
   - id: sg-entrada-vs-saida
-    front: "What is the difference between a security group's inbound and outbound rules?"
-    back: "Inbound: what can reach the EC2 instance (someone outside opens the connection, like you in the browser or over SSH). Outbound: what the instance can start toward the outside (download packages, call an API, connect to the database)."
-    why: "What matters is who opens the connection, not the direction of each packet."
-  - id: sg-saida-para-que
-    front: "If the security group is stateful, why do outbound rules exist?"
-    back: "To control the new connections the EC2 instance itself starts. The response to whoever came in doesn't depend on them."
-    why: "Restricting outbound limits the damage if the instance is compromised (it can't send data anywhere)."
+    front: "Inbound or outbound rule in a security group? How do you decide without mistakes?"
+    back: "Ask: who OPENS the connection? Someone reaches the resource (user, ALB, another EC2) → INBOUND rule on the receiver's SG. The resource calls something (API, database, dnf install) → OUTBOUND rule on its own SG. The reply comes back on its own in both cases."
+    why: "SGs are stateful: they remember the connection and let the reply through. Trick: the rule belongs to whoever answers the doorbell. A NACL (stateless) is different: allow both ways."
+    code: |
+      Who opens?       Rule
+      User → EC2       inbound on EC2's SG
+      EC2 → RDS        inbound on RDS's SG
+      EC2 → outer API  outbound on EC2's SG
+      Reply            comes back on its own
   - id: sg-dnf-install
     front: "The site and SSH work, but dnf install httpd times out on the EC2 instance. What do you check in the security group?"
     back: "The outbound rules: the instance must be able to start connections to the outside (HTTPS 443, sometimes HTTP 80)."
@@ -34,32 +32,18 @@ flashcards:
   - id: sg-novo-padrao
     front: "What rules does a security group you just created have?"
     back: "No inbound rules (all inbound blocked) and one outbound rule allowing all traffic."
-  - id: sg-default-vpc
-    front: "What does the VPC's “default” security group allow? Can you delete it?"
-    back: "Inbound only from resources using that same group, and all outbound. You can edit its rules, but you can't delete the group."
   - id: sg-referencia
     front: "The database must only accept connections from the app servers, which scale and change IPs. How do you allow that?"
     back: "In the database's security group, an inbound rule on the database port with the app's security group as the source (not IPs)."
     why: "Any new instance using the app group gets access right away, without touching the rule."
-  - id: sg-referencia-escopo
-    front: "Can a rule use a security group from another VPC as its source?"
-    back: "Only if the VPCs are connected: in the same VPC, through VPC peering or (inbound) through a Transit Gateway."
   - id: sg-camadas
-    front: "How do you set up the security groups of a 3-tier application (ALB, app, database)?"
-    back: "ALB: inbound 443 from 0.0.0.0/0. EC2: inbound 80 with the ALB's SG as source. Database: inbound on the database port (PostgreSQL 5432, MySQL 3306) with the EC2 SG as source."
-    why: "Each rule lives on the SG of whoever receives the connection, and the source is the caller: internet → ALB → EC2 → database."
+    front: "How do you set up the security groups of a 3-tier application (ALB, EC2, database)?"
+    back: "ALB: inbound 443 from 0.0.0.0/0. EC2: inbound 80 with the ALB's SG as source. Database: inbound on its port (PostgreSQL 5432, MySQL 3306) with the EC2 SG as source."
+    why: "Each rule lives on the receiver's SG, and the source is the caller: internet → ALB → EC2 → database. EC2 uses port 80 because the ALB terminates HTTPS (decrypts) and talks HTTP to it."
   - id: sg-alb-https-80
     front: "The ALB does HTTPS termination. Does the ALB's SG need inbound 443, 80 or both?"
     back: "Only 443, from anywhere (0.0.0.0/0). Port 80 on the ALB is the wrong option."
     why: "The client speaks HTTPS to the ALB. Port 80 on the ALB only matters if the question asks to redirect HTTP to HTTPS."
-  - id: sg-alb-para-ec2-80
-    front: "After HTTPS termination at the ALB, which port does it use to reach the EC2 instances? What rule does that need?"
-    back: "Port 80 (HTTP). On the EC2 SG: inbound 80 with the ALB's SG as source."
-    why: "HTTPS termination = the ALB decrypts. From there on, traffic is HTTP. The source is the ALB's SG, not 0.0.0.0/0."
-  - id: sg-rds-postgres-origem
-    front: "EC2 instances in an Auto Scaling group access an RDS PostgreSQL database. Which rule allows it?"
-    back: "On the RDS SG: inbound 5432 with the EC2 SG as source."
-    why: "5432 is the PostgreSQL port (80 would be wrong). Using the SG as source covers new instances that Auto Scaling launches."
   - id: sg-regra-lado-errado
     front: "Why is “EC2 SG with inbound from the RDS SG on 5432” wrong?"
     back: "Because the EC2 opens the connection: the inbound rule goes on the RDS SG (destination), with the EC2 as source."

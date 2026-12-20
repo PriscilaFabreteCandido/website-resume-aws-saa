@@ -18,17 +18,10 @@ references:
   - title: "Criptografia no S3 (visão geral)"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html"
 flashcards:
-  - id: s3sec-sse-s3
-    front: "O que é SSE-S3?"
-    back: "Criptografia no servidor com chaves gerenciadas pelo próprio S3 (AES-256). É o padrão de todo objeto novo."
   - id: s3sec-sse-kms
     front: "Quando usar SSE-KMS em vez de SSE-S3?"
     back: "Quando precisa controlar quem usa a chave e auditar o uso no CloudTrail."
     why: "Cada leitura e gravação chama o KMS, então conta nos limites de requisição do KMS."
-  - id: s3sec-sse-c
-    front: "O que é SSE-C?"
-    back: "Criptografia no servidor com chave fornecida pelo cliente: você envia a chave em cada requisição, o S3 criptografa e descarta a chave. Exige HTTPS."
-    why: "Se você perder a chave, perde os dados: o S3 não guarda uma cópia."
   - id: s3sec-client-side
     front: "Os dados não podem chegar sem criptografia na AWS. Que opção usar?"
     back: "Criptografia no cliente (client-side): o arquivo já sai criptografado da aplicação."

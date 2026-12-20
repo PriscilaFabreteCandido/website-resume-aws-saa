@@ -15,18 +15,16 @@ references:
   - title: "Segurança de infraestrutura na VPC (SG e NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: sg-o-que-e
-    front: "O que é um security group?"
-    back: "Um firewall virtual ligado à interface de rede de um recurso (como uma EC2), que controla o tráfego de entrada e de saída com regras de Allow."
-    why: "Ele pertence a uma VPC e só tem regras de permissão: o que não é liberado fica bloqueado."
   - id: sg-entrada-vs-saida
-    front: "Qual a diferença entre regras de entrada e de saída de um security group?"
-    back: "Entrada: o que pode chegar na EC2 (alguém de fora abre a conexão, como você no navegador ou por SSH). Saída: o que a EC2 pode iniciar para fora (baixar pacotes, chamar uma API, conectar no banco)."
-    why: "O que importa é quem abre a conexão, não a direção de cada pacote."
-  - id: sg-saida-para-que
-    front: "Se o security group é stateful, para que existem regras de saída?"
-    back: "Para controlar as conexões novas que a própria EC2 inicia. A resposta de quem chegou pela entrada não depende delas."
-    why: "Restringir a saída limita o estrago se a instância for invadida (ela não consegue mandar dados para qualquer lugar)."
+    front: "Regra de entrada ou de saída no security group? Como decidir sem errar?"
+    back: "Pergunte: quem ABRE a conexão? Alguém chega no recurso (usuário, ALB, outra EC2) → regra de ENTRADA no SG de quem recebe. O recurso chama algo fora (API, banco, dnf install) → regra de SAÍDA no SG dele. A resposta volta sozinha nos dois casos."
+    why: "SG é stateful: lembra da conexão e deixa a volta passar. Macete: a regra fica com quem atende a campainha. Na NACL (stateless) é diferente: precisa liberar ida e volta."
+    code: |
+      Quem abre?       Regra
+      Usuário → EC2    entrada no SG da EC2
+      EC2 → RDS        entrada no SG do RDS
+      EC2 → API fora   saída no SG da EC2
+      Resposta         volta sozinha
   - id: sg-dnf-install
     front: "O site e o SSH funcionam, mas dnf install httpd dá timeout na EC2. O que olhar no security group?"
     back: "As regras de saída: a EC2 precisa poder iniciar conexões para fora (HTTPS 443, às vezes HTTP 80)."
@@ -34,32 +32,18 @@ flashcards:
   - id: sg-novo-padrao
     front: "Quais as regras de um security group que você acabou de criar?"
     back: "Nenhuma regra de entrada (bloqueia toda entrada) e uma regra de saída liberando todo o tráfego."
-  - id: sg-default-vpc
-    front: "O que o security group “default” da VPC libera? Dá para apagar?"
-    back: "Entrada só de recursos que usam esse mesmo grupo e toda a saída. Dá para editar as regras, mas não dá para apagar o grupo."
   - id: sg-referencia
     front: "O banco só pode aceitar conexões dos servidores da aplicação, que escalam e mudam de IP. Como liberar?"
     back: "No security group do banco, uma regra de entrada na porta do banco tendo como origem o security group da aplicação (não IPs)."
     why: "Qualquer instância nova que use o grupo da aplicação já passa a ter acesso, sem mexer na regra."
-  - id: sg-referencia-escopo
-    front: "Uma regra pode usar como origem um security group de outra VPC?"
-    back: "Só se as VPCs estiverem conectadas: na mesma VPC, por VPC peering ou (na entrada) por Transit Gateway."
   - id: sg-camadas
-    front: "Como montar os security groups de uma aplicação em 3 camadas (ALB, aplicação, banco)?"
-    back: "ALB: entrada 443 de 0.0.0.0/0. EC2: entrada 80 tendo como origem o SG do ALB. Banco: entrada na porta do banco (PostgreSQL 5432, MySQL 3306) tendo como origem o SG das EC2."
-    why: "Cada regra fica no SG de quem recebe a conexão, e a origem é quem chama: internet → ALB → EC2 → banco."
+    front: "Como montar os security groups de uma aplicação em 3 camadas (ALB, EC2, banco)?"
+    back: "ALB: entrada 443 de 0.0.0.0/0. EC2: entrada 80 com origem no SG do ALB. Banco: entrada na porta dele (PostgreSQL 5432, MySQL 3306) com origem no SG das EC2."
+    why: "Cada regra fica no SG de quem recebe, e a origem é quem chama: internet → ALB → EC2 → banco. A EC2 usa a 80 porque o ALB faz a terminação HTTPS (descriptografa) e fala HTTP com ela."
   - id: sg-alb-https-80
     front: "O ALB faz a terminação HTTPS. O SG do ALB precisa de entrada na 443, na 80 ou nas duas?"
     back: "Só na 443, de qualquer lugar (0.0.0.0/0). A 80 no ALB é a alternativa errada."
     why: "O cliente fala HTTPS com o ALB. A 80 no ALB só entraria se a questão pedisse redirecionar HTTP para HTTPS."
-  - id: sg-alb-para-ec2-80
-    front: "Depois da terminação HTTPS no ALB, em qual porta ele fala com as EC2? Que regra isso pede?"
-    back: "Na 80 (HTTP). No SG das EC2: entrada na 80 tendo como origem o SG do ALB."
-    why: "Terminação HTTPS = o ALB descriptografa. Dali para dentro o tráfego segue em HTTP. Origem é o SG do ALB, não 0.0.0.0/0."
-  - id: sg-rds-postgres-origem
-    front: "EC2 de um Auto Scaling acessam um RDS PostgreSQL. Qual regra libera isso?"
-    back: "No SG do RDS: entrada na 5432 tendo como origem o SG das EC2."
-    why: "5432 é a porta do PostgreSQL (80 seria a porta errada). Usar o SG como origem cobre as instâncias novas que o Auto Scaling cria."
   - id: sg-regra-lado-errado
     front: "Por que “SG das EC2 com entrada do SG do RDS na 5432” está errado?"
     back: "Porque quem abre a conexão é a EC2: a regra de entrada fica no SG do RDS (destino), com origem nas EC2."

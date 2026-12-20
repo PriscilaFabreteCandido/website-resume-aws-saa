@@ -17,10 +17,6 @@ references:
   - title: "Elastic Fabric Adapter (EFA)"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/efa.html"
 flashcards:
-  - id: eni-o-que-e
-    front: "What is an ENI and what does it carry?"
-    back: "The virtual network card of a VPC. It has a primary and secondary private IPs, Elastic IP, IPv6, a MAC address and security groups."
-    why: "It is created in a subnet, so it is tied to one AZ."
   - id: eni-failover
     front: "A legacy application is reached through a fixed private IP. If the instance fails, the standby must take over the same IP within seconds, without changing DNS. How?"
     back: "Put the IP on a secondary ENI and, on failure, detach the ENI and attach it to the standby instance. The IP, Elastic IP, MAC and security groups go with it."
@@ -28,38 +24,14 @@ flashcards:
     front: "Can you move an ENI to an instance in another AZ?"
     back: "No. The ENI belongs to a subnet, and the subnet to an AZ. It only moves between instances in the same AZ."
     why: "Cross-AZ failover: reassociate an Elastic IP, Route 53 with health checks, or a load balancer."
-  - id: eni-primaria
-    front: "Can you detach the primary ENI (eth0) from an instance?"
-    back: "No. The primary stays with the instance for its whole life; only secondary ENIs can be detached and moved."
-    why: "That is why the IP that must “move” on failover lives on a secondary ENI."
-  - id: eni-sg
-    front: "Are security groups associated with the instance or with the ENI?"
-    back: "With the ENI. Two ENIs on the same instance can have different security groups (up to 5 per ENI by default)."
-  - id: eni-dual-homed
-    front: "An instance needs a management-only network, separate from application traffic, with different rules. How?"
-    back: "Attach a second ENI in another subnet (same AZ), with its own security group."
-  - id: eni-licenca-mac
-    front: "A piece of software has its license tied to the MAC address. How do you replace the instance without losing the license?"
-    back: "Use a secondary ENI and move it to the new instance: the MAC belongs to the ENI, not the instance."
-  - id: eni-banda
-    front: "Does attaching more ENIs increase the instance's network bandwidth?"
-    back: "No. Bandwidth depends on the instance type and size and on enhanced networking (ENA)."
-    why: "For more bandwidth: a bigger instance or one with more networking (e.g. the “n” letter, as in c7gn)."
-  - id: eni-ena-efa
-    front: "What is the difference between ENI, ENA and EFA?"
-    back: "ENI: the virtual network card. ENA: enhanced networking, more bandwidth and lower latency, at no extra cost. EFA: ENA + direct node-to-node communication that bypasses the operating system, for HPC and ML."
   - id: eni-efa-cenario
     front: "An HPC simulation using MPI needs the lowest possible latency between nodes. Which combination?"
     back: "EFA (Elastic Fabric Adapter) on the instances + a cluster placement group."
-    why: "EFA's OS-bypass only works on Linux."
+    why: "ENA = enhanced networking (more bandwidth, no extra cost). EFA = ENA + direct node-to-node communication that bypasses the OS (Linux only): the choice for HPC with MPI."
   - id: eni-source-dest
     front: "An EC2 instance acting as a NAT instance or firewall can't forward other machines' traffic. What do you turn off?"
     back: "The source/destination check on its ENI."
     why: "By default the ENI only accepts traffic where it is itself the source or the destination."
-  - id: eni-gerenciadas
-    front: "What do Lambda in a VPC, interface endpoints and NAT Gateway create in your subnet?"
-    back: "AWS-managed (requester-managed) ENIs. Each one uses an IP from the subnet."
-    why: "That's why a small subnet can run out of free IPs when many Lambda functions scale out."
 ---
 
 ## Definition

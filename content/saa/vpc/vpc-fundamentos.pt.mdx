@@ -27,10 +27,6 @@ flashcards:
     front: "A VPC fica numa região ou numa AZ? E a subnet?"
     back: "A VPC ocupa a região inteira. Cada subnet fica presa a uma única AZ."
     why: "Por isso alta disponibilidade = subnets em pelo menos duas AZs, com recursos espalhados por elas."
-  - id: vpc-subnet-publica
-    front: "O que torna uma subnet pública?"
-    back: "A route table dela ter uma rota 0.0.0.0/0 apontando para um Internet Gateway."
-    why: "O nome “pública” vem só da rota. Sem essa rota, a subnet é privada, mesmo que a instância tenha IP público."
   - id: vpc-sem-acesso-internet
     front: "Uma EC2 numa subnet pública roda um site e o security group libera a 443, mas ninguém de fora acessa (timeout). O que conferir?"
     back: "Se a instância tem IP público ou Elastic IP, se o Internet Gateway está anexado à VPC e se a route table da subnet tem 0.0.0.0/0 → Internet Gateway. Depois, a NACL."
@@ -38,11 +34,7 @@ flashcards:
   - id: vpc-nat-gateway
     front: "Instâncias em subnet privada precisam baixar atualizações da internet, sem receber conexões de fora. O que usar?"
     back: "Um NAT Gateway numa subnet pública, com a rota 0.0.0.0/0 da subnet privada apontando para ele."
-    why: "Internet Gateway não serve: ele deixaria a internet chegar nas instâncias (e elas nem têm IP público)."
-  - id: vpc-nat-onde
-    front: "Você criou um NAT Gateway, mas as instâncias privadas continuam sem internet. Quais os dois erros mais comuns?"
-    back: "O NAT Gateway foi criado na subnet privada (precisa estar na pública), ou a route table da subnet privada não tem 0.0.0.0/0 → NAT Gateway."
-    why: "O caminho é: instância privada → NAT Gateway (subnet pública) → Internet Gateway → internet."
+    why: "Internet Gateway não serve: deixaria a internet chegar nas instâncias. Erros comuns: criar o NAT na subnet privada ou esquecer a rota 0.0.0.0/0 → NAT na route table da privada."
   - id: vpc-nat-ha
     front: "Como deixar o acesso à internet das subnets privadas resistente à queda de uma AZ?"
     back: "Um NAT Gateway em cada AZ, e cada subnet privada roteando para o NAT da própria AZ."

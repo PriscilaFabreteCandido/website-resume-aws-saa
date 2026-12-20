@@ -11,9 +11,6 @@ references:
   - title: "Tipos de instância EC2"
     url: "https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html"
 flashcards:
-  - id: ec2-familias
-    front: "Quais as famílias de instância EC2 e para que serve cada uma?"
-    back: "Uso geral · General Purpose (M, T), Otimizada para computação · Compute Optimized (C), Otimizada para memória · Memory Optimized (R, X), Otimizada para armazenamento · Storage Optimized (I, D) e Computação acelerada · Accelerated Computing (P, G, Inf, Trn)."
   - id: ec2tipo-uso-geral
     front: "Servidor web, repositório de código, ambiente de desenvolvimento: carga equilibrada. Qual família?"
     back: "Uso geral (General Purpose): M (ou T, se o uso de CPU for baixo com picos)."
@@ -29,10 +26,6 @@ flashcards:
   - id: ec2tipo-acelerada
     front: "Treinar modelos de machine learning ou renderizar gráficos. Qual família?"
     back: "Computação acelerada (Accelerated Computing): P (GPU para treino), G (GPU para gráficos e inferência), Trn (Trainium, treino) e Inf (Inferentia, inferência)."
-  - id: ec2-burstable
-    front: "Como funcionam as instâncias T (t3, t4g)?"
-    back: "São burstable: rodam numa linha de base de CPU e acumulam créditos para picos de uso."
-    why: "Boas para cargas com pouco uso e picos curtos; com CPU alta o tempo todo, uma família M ou C sai melhor."
   - id: ec2tipo-creditos
     front: "Uma instância T gastou todos os créditos de CPU. O que acontece?"
     back: "No modo standard, a CPU cai para a linha de base. No modo unlimited, continua no pico e você paga pelo excedente."

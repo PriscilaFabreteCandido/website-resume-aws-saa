@@ -12,23 +12,6 @@ references:
   - title: "Policy evaluation logic"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
 flashcards:
-  - id: policy-o-que-e
-    front: "What is an IAM Policy?"
-    back: "A JSON document that says which actions are allowed or denied, on which resources and under which conditions."
-    code: |
-      {
-        "Version": "2012-10-17",
-        "Statement": [{
-          "Effect": "Allow",
-          "Action": "s3:GetObject",
-          "Resource": "arn:aws:s3:::reports/*"
-        }]
-      }
-    why: "Reading the example: it allows (Effect) downloading objects (Action) from the reports bucket (Resource). No Principal: it applies to whoever gets the policy."
-  - id: policy-elementos-statement
-    front: "Which elements make up a policy statement?"
-    back: "Effect, Action and Resource (the main ones), plus the optional Sid and Condition. Principal only appears in resource-based policies."
-    why: "In an identity-based policy, the permission goes to the identity it's attached to, so there is no Principal."
   - id: policy-principal
     front: "In which kind of policy does the Principal element appear?"
     back: "In resource-based policies (S3 bucket policy, SQS queue policy, KMS key policy, role trust policy)."
@@ -43,13 +26,6 @@ flashcards:
     front: "What is the difference between AWS managed, customer managed and inline policies?"
     back: "AWS managed: created and maintained by AWS. Customer managed: you create it and reuse it across identities. Inline: embedded in a single identity."
     why: "Prefer customer managed to reuse and version; inline only when a strict 1:1 relationship is required."
-  - id: policy-tipos
-    front: "Name the IAM policy types."
-    back: "Identity-based, resource-based, permissions boundary, SCP (Organizations), session policy and ACL."
-  - id: policy-cross-account
-    front: "How do you give another account read access to an S3 bucket without creating a role?"
-    back: "With a bucket policy (resource-based) that has the other account in the Principal."
-    why: "In the source account, the identity still needs an identity-based policy that allows the action."
 ---
 
 ## Definition

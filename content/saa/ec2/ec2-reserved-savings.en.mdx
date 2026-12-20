@@ -15,9 +15,6 @@ references:
   - title: "Spot Instances"
     url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
 flashcards:
-  - id: ec2ri-pagamento
-    front: "What are the Reserved Instance payment options, and which gives the biggest discount?"
-    back: "No Upfront, Partial Upfront and All Upfront. All Upfront on a 3-year term gives the biggest discount."
   - id: ec2ri-pagamento-cenario
     front: "The company wants a Reserved Instance discount but can't pay anything upfront. Which payment option? And for the lowest possible total cost?"
     back: "No upfront payment: No Upfront (paid monthly, smaller discount). Lowest total cost: All Upfront, ideally with a 3-year term."
@@ -30,10 +27,6 @@ flashcards:
     front: "The company wants a Reserved Instance discount, but instances move between AZs and change size within the same family. Which scope?"
     back: "Regional: the discount applies in any AZ in the region and adjusts to the instance size within the same family (Linux, default tenancy)."
     why: "Regional doesn't reserve capacity; if guaranteed capacity matters, the answer is zonal or a Capacity Reservation."
-  - id: ec2ri-standard
-    front: "What can you change on a Standard Reserved Instance during the term?"
-    back: "AZ, scope (regional or zonal), size within the same family (Linux) and network type. The family can't change."
-    why: "Up to ~72% discount. It can be sold on the Reserved Instance Marketplace."
   - id: ec2ri-convertible
     front: "You'll need to switch instance family (e.g. from m5 to c6g) during the term. Which kind of Reserved Instance do you buy?"
     back: "Convertible: you exchange it for another Convertible with a different family, OS or tenancy, as long as it's of equal or greater value."
@@ -41,9 +34,6 @@ flashcards:
   - id: ec2ri-marketplace
     front: "You have Reserved Instances you won't use. Can you sell them?"
     back: "Only Standard ones, on the Reserved Instance Marketplace. Convertible can't be sold."
-  - id: ec2ri-zonal
-    front: "What is the difference between a regional and a zonal Reserved Instance?"
-    back: "Regional: discount in any AZ of the region and size flexibility, no capacity reservation. Zonal: reserves capacity in a specific AZ, no size flexibility."
   - id: ec2ri-desconto-automatico
     front: "I bought a Reserved Instance. Do I need to launch a “reserved” instance?"
     back: "No. A Reserved Instance is a billing discount: it applies automatically to running instances that match its attributes."

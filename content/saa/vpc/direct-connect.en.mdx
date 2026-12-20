@@ -25,9 +25,6 @@ references:
   - title: "Direct Connect resiliency recommendations"
     url: "https://aws.amazon.com/directconnect/resiliency-recommendation/"
 flashcards:
-  - id: dx-vif-tipos
-    front: "What are the three Direct Connect virtual interface (VIF) types, and what does each reach?"
-    back: "Private VIF: a VPC over private IPs (Virtual Private Gateway or Direct Connect Gateway). Public VIF: AWS public services such as S3 and DynamoDB. Transit VIF: Transit Gateways, through a Direct Connect Gateway."
   - id: dx-vif-publica
     front: "The data center already has Direct Connect and must send data to S3 without crossing the internet. Which VIF?"
     back: "A public VIF: it reaches AWS public endpoints (such as S3) over the Direct Connect link."
@@ -36,10 +33,6 @@ flashcards:
     front: "A single Direct Connect link must reach VPCs in several regions (and even other accounts). What do you use?"
     back: "Direct Connect Gateway: a global resource that connects a private VIF to Virtual Private Gateways in any region and account."
     why: "Without it, a private VIF connects to just one Virtual Private Gateway, in the link's region."
-  - id: dx-gateway-transitivo
-    front: "Two VPCs are associated with the same Direct Connect Gateway. Can one talk to the other through it?"
-    back: "No. The Direct Connect Gateway connects the on-premises network to the VPCs, not the VPCs to each other."
-    why: "VPC to VPC → peering or Transit Gateway."
   - id: dx-gateway-tgw
     front: "The on-premises network must reach dozens of VPCs in several regions over Direct Connect, and the VPCs also talk to each other. Which architecture?"
     back: "Transit VIF → Direct Connect Gateway → Transit Gateways (one per region), with the VPCs attached to the Transit Gateways."
@@ -55,13 +48,6 @@ flashcards:
     front: "What is the cheapest backup for a Direct Connect link?"
     back: "A Site-to-Site VPN. For maximum resiliency, a second Direct Connect at another location."
     why: "Each VPN tunnel carries up to 1.25 Gbps; for large links, a backup VPN may not handle the bandwidth."
-  - id: dx-resiliencia-maxima
-    front: "Critical production workload: which Direct Connect model gives the highest resiliency?"
-    back: "Maximum resiliency: connections on separate devices in at least two Direct Connect locations."
-    why: "Two connections at the same location don't protect against losing the whole location."
-  - id: dx-lag
-    front: "You want to add up the bandwidth of several dedicated Direct Connect connections and manage them as one. What do you use?"
-    back: "A LAG (link aggregation group): dedicated connections of the same speed, at the same location, all active at once."
 ---
 
 ## Definition

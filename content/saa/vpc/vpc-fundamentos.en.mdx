@@ -15,20 +15,13 @@ references:
   - title: "Infrastructure security in Amazon VPC (SG and NACL)"
     url: "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
 flashcards:
-  - id: vpc-o-que-e
-    front: "What is a VPC?"
-    back: "An isolated virtual network inside an AWS region, with the IP range (CIDR) you choose."
-    why: "The VPC spans the whole region; it's the subnet that is tied to one AZ."
   - id: vpc-subnet-az
     front: "Can a subnet span more than one AZ?"
     back: "No. Each subnet lives in a single AZ. For high availability, create subnets in several AZs."
-  - id: vpc-subnet-publica
-    front: "What makes a subnet public?"
-    back: "Its route table having a 0.0.0.0/0 route to an Internet Gateway."
-    why: "The instance still needs a public IP (or Elastic IP) to be reachable from the internet."
   - id: vpc-nat-gateway
     front: "Instances in a private subnet must download updates from the internet without accepting inbound connections. What do you use?"
     back: "A NAT Gateway in a public subnet, with the private subnet's 0.0.0.0/0 route pointing to it."
+    why: "An Internet Gateway won't do: it would let the internet reach the instances. Common mistakes: creating the NAT in the private subnet or forgetting the 0.0.0.0/0 → NAT route in the private route table."
   - id: vpc-nat-ha
     front: "How do you keep internet access from private subnets working if one AZ fails?"
     back: "One NAT Gateway per AZ, with each private subnet routing to the NAT in its own AZ."
@@ -40,10 +33,6 @@ flashcards:
   - id: vpc-ips-reservados
     front: "How many IPs does AWS reserve in each subnet?"
     back: "5: the first 4 and the last one. A /24 subnet has 251 usable IPs."
-  - id: vpc-cidr-tamanho
-    front: "What size can a VPC's IPv4 CIDR be?"
-    back: "From /16 (65,536 IPs) down to /28 (16 IPs)."
-    why: "You can add secondary CIDRs later, but they can't overlap."
   - id: vpc-endpoint-tipos
     front: "What is the difference between a gateway and an interface VPC endpoint?"
     back: "Gateway: S3 and DynamoDB only, free, added to the route table. Interface (PrivateLink): almost every service, creates an ENI with a private IP and is billed per hour."
