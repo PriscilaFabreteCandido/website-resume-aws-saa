@@ -1,0 +1,249 @@
+---
+title: "DynamoDB: DAX, global tables, Streams, TTL e backups"
+domain: resilience
+order: 2
+tags: [dynamodb, dax, global-tables, streams, ttl, backup, pitr]
+relatedServices: [dynamodb-fundamentos, elasticache-fundamentos, lambda-fundamentos, kinesis-fundamentos, athena-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "DynamoDB Accelerator (DAX)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+  - title: "DAX e os modelos de consistência"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html"
+  - title: "Global tables: replicação ativa em várias regiões"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html"
+  - title: "Como as global tables funcionam (MREC e MRSC)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html"
+  - title: "DynamoDB Streams"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+  - title: "Time to Live (TTL)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+  - title: "Point-in-time recovery (PITR)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html"
+  - title: "Exportar a tabela para o S3"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataExport.HowItWorks.html"
+  - title: "Classes de tabela (Standard e Standard-IA)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.TableClasses.html"
+  - title: "Transações"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html"
+flashcards:
+  - id: ddb-dax
+    front: "Um jogo lê os mesmos itens do DynamoDB milhões de vezes e precisa de resposta em microssegundos, mudando o mínimo de código. O que usar?"
+    back: "DAX (DynamoDB Accelerator): cache em memória feito para o DynamoDB e compatível com a API dele."
+    why: "O DAX só acelera leituras eventualmente consistentes. Escritas e leituras fortes passam direto para a tabela, sem cache."
+  - id: ddb-global-tables
+    front: "Usuários nos EUA e na Europa leem e gravam com baixa latência, e o app precisa continuar se uma região inteira cair. O que usar no DynamoDB?"
+    back: "Global tables: réplicas em várias regiões, e todas aceitam leitura e escrita (ativo-ativo)."
+    why: "No modo padrão, a replicação é assíncrona e, se duas regiões gravarem o mesmo item, vence a última escrita. Existe também um modo de consistência forte entre regiões, recente."
+  - id: ddb-streams
+    front: "Toda vez que um pedido é criado ou alterado na tabela, um e-mail deve sair e um sistema de auditoria deve ser avisado. Como fazer sem mudar a aplicação?"
+    back: "DynamoDB Streams + Lambda: o stream registra cada mudança (antes e depois do item), e a função reage a ela."
+    why: "Os registros ficam no stream por 24 horas. Para guardar mais tempo ou ter mais leitores, dá para mandar as mudanças para o Kinesis Data Streams."
+  - id: ddb-ttl
+    front: "Uma tabela guarda sessões que expiram em 24 horas e não para de crescer. Como apagar as velhas sem pagar pelas exclusões?"
+    back: "Ativar o TTL num atributo com a data de expiração. O DynamoDB apaga os itens vencidos sozinho, sem consumir capacidade de escrita."
+    why: "A exclusão pode demorar alguns dias depois da expiração. Se o item vencido não pode aparecer, filtre pela data na leitura."
+  - id: ddb-pitr
+    front: "Um script apagou itens de uma tabela há 3 horas. Como recuperar a tabela como estava antes?"
+    back: "Point-in-time recovery (PITR): restaura a tabela em qualquer segundo da janela de até 35 dias, numa tabela nova."
+    why: "Precisa estar ativado antes do problema. Backups sob demanda servem para guardar cópias por mais tempo."
+  - id: ddb-export-s3
+    front: "Analistas querem consultar uma tabela grande do DynamoDB com SQL, sem afetar o desempenho da produção. O que fazer?"
+    back: "Exportar a tabela para o S3 (precisa do PITR) e consultar com o Athena. A exportação não consome capacidade de leitura."
+  - id: ddb-standard-ia
+    front: "Uma tabela de histórico de pedidos é enorme e quase nunca lida. O custo de armazenamento é a maior parte da conta. Como reduzir sem mudar a aplicação?"
+    back: "Mudar a classe da tabela para DynamoDB Standard-IA: armazenamento mais barato, leitura e escrita mais caras."
+  - id: ddb-transacoes
+    front: "Ao vender um produto, é preciso baixar o estoque num item e criar o pedido em outro, tudo ou nada. Como fazer no DynamoDB?"
+    back: "Transações (TransactWriteItems): várias gravações em itens e tabelas diferentes, que dão certo juntas ou falham juntas."
+quiz:
+  - id: ddbrq-dax-forte
+    question: "Uma aplicação usa DAX na frente de uma tabela. Algumas telas precisam sempre do valor mais recente e fazem leituras fortemente consistentes. O que acontece com essas leituras?"
+    answer: C
+    options:
+      - text: "O DAX responde do cache em microssegundos, já com o valor mais recente."
+        why: "O cache do DAX é eventualmente consistente. Ele não garante o valor mais recente."
+      - text: "A leitura falha, porque o DAX não aceita leitura forte."
+        why: "Ela não falha: o DAX apenas repassa para a tabela."
+      - text: "O DAX repassa a leitura para o DynamoDB, e o resultado não vai para o cache."
+        why: "Leitura forte passa direto pela tabela. Ela não ganha a velocidade do cache."
+      - text: "O DAX converte a leitura em eventual para ganhar velocidade."
+        why: "O DAX não muda o tipo de leitura pedido pela aplicação."
+  - id: ddbrq-regiao
+    question: "Um app usa DynamoDB global tables em duas regiões, com o Route 53 enviando cada usuário para a região mais próxima. Uma região fica fora do ar. O que é preciso fazer para continuar gravando?"
+    answer: A
+    options:
+      - text: "Nada no banco: a outra réplica já aceita escrita. Basta o tráfego ir para ela."
+        why: "Global tables são ativo-ativo: todas as réplicas leem e gravam. Com health check, o Route 53 desvia sozinho."
+      - text: "Promover a réplica da outra região a principal."
+        why: "Isso é do Aurora Global Database. Nas global tables não existe réplica só de leitura para promover."
+      - text: "Restaurar o último backup na outra região."
+        why: "Seria lento e perderia dados. A réplica já está pronta."
+      - text: "Criar uma tabela nova e ativar o PITR."
+        why: "O PITR recupera erros de dados, não a queda de uma região."
+  - id: ddbrq-pitr
+    question: "Uma atualização com erro corrompeu milhares de itens de uma tabela há 2 horas. O PITR está ativado. Qual a forma mais rápida de recuperar os dados?"
+    answer: B
+    options:
+      - text: "Restaurar o backup sob demanda da semana passada."
+        why: "Perderia uma semana de dados bons."
+      - text: "Restaurar com PITR para um segundo antes do erro, numa tabela nova, e apontar a aplicação para ela."
+        why: "O PITR volta a qualquer segundo dos últimos 35 dias. A restauração sempre cria uma tabela nova."
+      - text: "Ler o DynamoDB Streams e desfazer as mudanças."
+        why: "O stream guarda só 24 horas e exigiria código para desfazer tudo. É possível, mas muito mais trabalhoso."
+      - text: "Ativar o versionamento na tabela."
+        why: "O DynamoDB não tem versionamento como o S3."
+  - id: ddbrq-streams
+    question: "Sempre que um item muda numa tabela, outro sistema precisa receber o valor antigo e o novo, quase em tempo real, sem alterar a aplicação que grava. O que usar?"
+    answer: D
+    options:
+      - text: "Uma regra do CloudWatch que olha a tabela a cada minuto."
+        why: "Não há regra que entregue cada mudança com o antes e o depois."
+      - text: "TTL nos itens."
+        why: "O TTL só apaga itens vencidos."
+      - text: "Exportar a tabela para o S3 a cada hora."
+        why: "Sai a tabela inteira, não cada mudança, e com atraso de uma hora."
+      - text: "DynamoDB Streams com uma função Lambda."
+        why: "O stream registra cada alteração com a imagem antiga e a nova, e o Lambda processa quase em tempo real."
+  - id: ddbrq-ttl
+    question: "Uma tabela de tokens temporários cresce sem parar, e a equipe roda um script todo dia que apaga os tokens vencidos, gastando capacidade de escrita. Como reduzir custo e trabalho?"
+    answer: B
+    options:
+      - text: "Trocar a capacidade da tabela para on-demand."
+        why: "O script continuaria pagando cada exclusão, agora por requisição."
+      - text: "Ativar o TTL com um atributo de expiração em cada item."
+        why: "O DynamoDB apaga os vencidos sozinho, sem consumir capacidade de escrita."
+      - text: "Mudar a tabela para a classe Standard-IA."
+        why: "Reduz o preço do armazenamento, mas os tokens vencidos continuam lá."
+      - text: "Mover os tokens para o S3 com lifecycle."
+        why: "Muda a arquitetura e deixa o acesso aos tokens mais lento."
+---
+
+## Definição
+
+<Definicao>
+Além da tabela, o DynamoDB tem recursos prontos que aparecem muito na prova: **DAX** (cache em microssegundos), **global tables** (réplicas em várias regiões), **Streams** (cada mudança vira um evento), **TTL** (apaga itens vencidos de graça) e **backups** (PITR, sob demanda e exportação para o S3).
+</Definicao>
+
+## Pontos-chave
+
+- **DAX**: cache em memória **só para o DynamoDB**, de milissegundos para ==**microssegundos**==, quase sem mudar código. Acelera **leituras eventuais**; escrita e leitura forte passam direto.
+- **Global tables**: réplicas em várias regiões, **todas aceitam escrita** (ativo-ativo). No modo padrão, vence a **última escrita** em caso de conflito.
+- **Streams**: registra cada criação, alteração e exclusão (antes e depois) por **24 horas**. Gatilho comum: **Lambda**.
+- **TTL**: apaga itens vencidos **sem custo de escrita**, em até alguns dias.
+- **PITR**: volta a qualquer **segundo** dos últimos **35 dias** (janela ajustável de 1 a 35). Restaura **numa tabela nova**.
+- **Backup sob demanda**: cópias guardadas até você apagar. Também dá para usar o **AWS Backup**.
+- **Exportar para o S3**: precisa do PITR, **não consome capacidade**, e o Athena consulta depois.
+- **Standard-IA**: classe de tabela para quando o **armazenamento** é o maior custo.
+- **Transações**: várias gravações que dão certo ou falham juntas.
+
+## Explicação
+
+Pense numa loja global. O catálogo é lido milhões de vezes por minuto, então o **DAX** guarda os itens mais pedidos na memória. Clientes no Brasil e na Europa compram ao mesmo tempo, então a tabela de pedidos é uma **global table**, com uma réplica perto de cada um. Cada pedido novo aparece no **Stream**, e um Lambda manda o e-mail de confirmação. O carrinho abandonado tem **TTL** de 7 dias e some sozinho. Se um deploy com bug estragar os dados, o **PITR** volta a tabela ao segundo antes do erro.
+
+<Analogia>
+A tabela é a loja. O DAX é a vitrine com os produtos mais vendidos, à mão. As global tables são filiais em outros países, todas vendendo. O Stream é o caderno onde o caixa anota cada venda, e alguém lê o caderno para avisar o estoque. O TTL é o prazo de validade: o produto vencido sai da prateleira sozinho. O PITR é a câmera de segurança: dá para ver como a loja estava em qualquer momento do último mês.
+</Analogia>
+
+## Qual recurso para qual problema
+
+| Problema                                         | Recurso                         |
+| ------------------------------------------------ | ------------------------------- |
+| Leituras repetidas em microssegundos             | DAX                             |
+| Usuários em várias regiões e queda de região     | Global tables                   |
+| Reagir a cada mudança (e-mail, auditoria, cópia) | Streams + Lambda                |
+| Apagar itens vencidos sem custo                  | TTL                             |
+| Desfazer um erro de dados recente                | PITR (restaura numa tabela nova)|
+| Guardar cópias por anos, em vários serviços      | Backup sob demanda / AWS Backup |
+| Consultar com SQL sem afetar a produção          | Exportar para o S3 + Athena     |
+| Tabela grande e pouco lida                       | Classe Standard-IA              |
+| Várias gravações tudo ou nada                    | Transações                      |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use estes recursos para">
+
+- DAX: leitura intensa e repetida, com tolerância a dado de até um segundo atrás
+- Global tables: app multirregião ativo-ativo, com usuários no mundo todo
+- Streams: integrar sistemas e criar gatilhos a partir das mudanças
+- PITR: proteção contra exclusões e atualizações erradas
+
+</Usar>
+<Evitar titulo="Não use">
+
+- DAX para acelerar escritas ou leituras que precisam ser fortes: ele não ajuda nelas
+- DAX na frente do RDS: o DAX só funciona com o DynamoDB → ElastiCache
+- Global tables só para backup: AWS Backup com cópia em outra região sai mais barato
+- TTL quando o item vencido não pode aparecer nem por um minuto: filtre pela data na leitura
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="DAX vs ElastiCache">
+
+|                    | DAX                                       | ElastiCache (Valkey, Redis OSS, Memcached) |
+| ------------------ | ----------------------------------------- | ------------------------------------------ |
+| Funciona com       | Só DynamoDB                               | Qualquer banco ou API                      |
+| Mudança no código  | Quase nenhuma (mesma API do DynamoDB)     | A aplicação cuida da lógica do cache       |
+| Latência           | Microssegundos                            | Microssegundos a milissegundos             |
+| Uso típico         | Acelerar leituras do DynamoDB             | Cache de RDS, sessões, rankings            |
+
+</Comparacao>
+
+<Comparacao titulo="Global tables vs Aurora Global Database">
+
+|                     | DynamoDB global tables          | Aurora Global Database                    |
+| ------------------- | ------------------------------- | ----------------------------------------- |
+| Escrita             | Em todas as regiões             | Só na região principal                    |
+| Queda de região     | O tráfego vai para outra réplica | Promover a região secundária              |
+| Banco               | NoSQL                           | Relacional (MySQL, PostgreSQL)            |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Usuários]):::azul --> D[DAX · cache]:::lilas
+  D --> T[(Tabela · us-east-1)]:::destaque
+  T <-->|global tables| T2[(Réplica · eu-west-1)]:::destaque
+  T --> S[Streams · 24 h]:::amarelo
+  S --> L([Lambda · e-mail e auditoria]):::menta
+  T -.->|PITR · até 35 dias| R[(Tabela restaurada)]:::cinza
+```
+
+```mermaid-en
+flowchart TD
+  U([Users]):::azul --> D[DAX · cache]:::lilas
+  D --> T[(Table · us-east-1)]:::destaque
+  T <-->|global tables| T2[(Replica · eu-west-1)]:::destaque
+  T --> S[Streams · 24 h]:::amarelo
+  S --> L([Lambda · email and audit]):::menta
+  T -.->|PITR · up to 35 days| R[(Restored table)]:::cinza
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“DynamoDB + microssegundos” → **DAX**. “Cache para RDS” → **ElastiCache**, porque o DAX só existe para o DynamoDB.
+</Atencao>
+
+<Atencao>
+“Escrever nas duas regiões” → **global tables**. Aurora Global Database tem escrita numa região só, e Multi-AZ não protege contra a queda de uma região.
+</Atencao>
+
+<Atencao>
+A restauração do PITR e de backups **sempre cria uma tabela nova**. A alternativa que “restaura em cima da tabela atual” está errada.
+</Atencao>
+
+<Dica>
+“Reagir a cada mudança” → Streams + Lambda. “Apagar itens vencidos sem custo” → TTL. “Consultar sem afetar a produção” → exportar para o S3 + Athena. “Tudo ou nada” → transações.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>DAX acelera leituras do DynamoDB, global tables deixam escrever em várias regiões, Streams transforma mudanças em eventos, TTL apaga o vencido de graça e o PITR volta a tabela a qualquer segundo dos últimos 35 dias.</Resumo>

@@ -1,0 +1,277 @@
+---
+title: "SQS: filas, Standard vs FIFO, visibility timeout e DLQ"
+domain: resilience
+order: 1
+tags: [sqs, fila, mensageria, desacoplamento, fifo, dlq]
+relatedServices: [sns-fundamentos, kinesis-fundamentos, lambda-fundamentos, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon SQS? (guia do desenvolvedor)"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+  - title: "Tipos de fila: Standard e FIFO"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html"
+  - title: "Visibility timeout"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+  - title: "Dead-letter queues (DLQ)"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+  - title: "Short polling e long polling"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+  - title: "Delay queues"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html"
+  - title: "Cotas de mensagens (tamanho, retenção, visibility timeout)"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+  - title: "Alta vazão em filas FIFO"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html"
+  - title: "Mensagens grandes com a Extended Client Library e o S3"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-s3-messages.html"
+  - title: "Usar o SQS como gatilho do Lambda"
+    url: "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-lambda-function-trigger.html"
+flashcards:
+  - id: sqs-desacoplar
+    front: "Nos picos, o servidor que processa pedidos não aguenta e pedidos se perdem. Como resolver sem perder nada?"
+    back: "Colocar uma fila SQS entre quem recebe e quem processa. A fila guarda os pedidos, e os consumidores processam no ritmo deles."
+    why: "Palavras-chave “desacoplar”, “absorver picos”, “não perder pedidos” → SQS. O pico vira espera, não perda."
+  - id: sqs-standard-fifo
+    front: "Os pedidos de cada cliente precisam ser processados na ordem e sem duplicar, mas clientes diferentes podem andar em paralelo. Qual fila e como configurar?"
+    back: "Fila FIFO, com o ID do cliente como message group ID."
+    why: "A ordem vale dentro de cada grupo. Com um grupo só para tudo, a fila inteira anda em fila indiana. A Standard entrega pelo menos uma vez e pode sair de ordem."
+  - id: sqs-fifo-vazao
+    front: "Uma fila FIFO não dá conta da vazão. O que fazer antes de abrir mão da ordem?"
+    back: "Enviar em lotes (até 10 mensagens por chamada) e ativar o modo de alta vazão. Se a ordem não for exigida, use a Standard, que tem vazão quase ilimitada."
+    why: "FIFO: 300 chamadas por segundo, ou 3.000 mensagens por segundo com lotes. O modo de alta vazão vai bem além."
+  - id: sqs-dlq
+    front: "Algumas mensagens falham sempre, voltam para a fila e atrapalham as outras. O que configurar?"
+    back: "Uma dead-letter queue (DLQ), com maxReceiveCount: depois de N recebimentos sem sucesso, a mensagem vai para a DLQ, onde dá para analisar e reenviar (redrive)."
+    why: "A DLQ de uma fila FIFO também precisa ser FIFO. Deixe a retenção da DLQ maior que a da fila de origem."
+  - id: lambda-sqs-visibility
+    front: "Um Lambda lê de uma fila SQS e as mensagens estão sendo processadas duas vezes. O que ajustar?"
+    back: "O visibility timeout da fila: deve ser maior que o timeout da função (a AWS recomenda pelo menos 6 vezes)."
+    why: "Se a mensagem fica visível de novo antes de o Lambda terminar, outro consumidor pega a mesma mensagem."
+  - id: sqs-long-polling
+    front: "Os consumidores fazem milhões de chamadas que voltam vazias, e a conta do SQS subiu. Como reduzir?"
+    back: "Long polling: a chamada espera até 20 segundos por uma mensagem antes de responder."
+    why: "Menos respostas vazias = menos chamadas pagas. O short polling responde na hora, mesmo sem nada."
+  - id: sqs-delay
+    front: "Cada mensagem só deve ficar disponível para processamento 10 minutos depois de enviada. O que usar?"
+    back: "Delay queue (atraso de até 15 minutos para todas as mensagens da fila) ou message timer (atraso por mensagem)."
+    why: "Não confunda: o delay atrasa antes da primeira entrega. O visibility timeout esconde depois que alguém recebeu."
+  - id: sqs-grande
+    front: "Uma aplicação precisa enviar mensagens de 50 MB por uma fila SQS. Como fazer?"
+    back: "Guardar o conteúdo no S3 e mandar na fila só a referência. A Extended Client Library faz isso sozinha, até 2 GB."
+    why: "O limite da mensagem do SQS é 1 MiB. Materiais antigos dizem 256 KB, o limite até 2025."
+  - id: sqs-politica
+    front: "Um bucket S3 (ou outra conta) precisa enviar mensagens para uma fila SQS. Onde dar a permissão?"
+    back: "Na access policy da fila (resource-based policy), liberando sqs:SendMessage para o serviço ou para a conta."
+    why: "É como a bucket policy do S3: fica no próprio recurso e permite acesso entre contas."
+quiz:
+  - id: sqsq-retencao
+    question: "Os consumidores de uma fila SQS ficam desligados de sexta à noite até quarta de manhã, e mensagens enviadas na sexta estão sumindo. A fila usa as configurações padrão. O que resolve?"
+    answer: A
+    options:
+      - text: "Aumentar o período de retenção da fila, que pode ir até 14 dias."
+        why: "O padrão é 4 dias. As mensagens de sexta expiravam antes de quarta."
+      - text: "Aumentar o visibility timeout para 12 horas."
+        why: "Ele só controla quanto tempo a mensagem fica escondida depois de recebida. Não muda a validade dela."
+      - text: "Ativar long polling na fila."
+        why: "Reduz respostas vazias, mas não guarda a mensagem por mais tempo."
+      - text: "Trocar a fila Standard por uma FIFO."
+        why: "A FIFO tem a mesma retenção. Ordem não é o problema aqui."
+  - id: sqsq-grupo
+    question: "Uma fila FIFO usa o mesmo message group ID para todas as mensagens. A ordem por cliente é obrigatória, mas os pedidos de clientes diferentes não dependem uns dos outros. O processamento está lento. O que fazer?"
+    answer: C
+    options:
+      - text: "Trocar por uma fila Standard."
+        why: "Ganha vazão, mas perde a ordem por cliente, que é obrigatória."
+      - text: "Aumentar o visibility timeout."
+        why: "Não muda quantas mensagens podem ser processadas ao mesmo tempo."
+      - text: "Usar o ID do cliente como message group ID."
+        why: "A FIFO mantém a ordem dentro de cada grupo e processa grupos diferentes em paralelo."
+      - text: "Criar uma fila FIFO para cada cliente."
+        why: "Funcionaria, mas com milhares de filas para gerenciar. O message group ID resolve numa fila só."
+  - id: sqsq-polling
+    question: "Workers consultam uma fila SQS sem parar, e a maioria das respostas volta vazia. A empresa quer reduzir o custo sem atrasar o processamento. O que fazer?"
+    answer: B
+    options:
+      - text: "Consultar a fila a cada 5 minutos."
+        why: "Reduz chamadas, mas atrasa o processamento em até 5 minutos."
+      - text: "Ativar long polling, com tempo de espera de até 20 segundos."
+        why: "A chamada espera a mensagem chegar e responde logo que chega. Menos chamadas vazias, sem atraso."
+      - text: "Configurar uma delay queue."
+        why: "Atrasa a entrega das mensagens. É o contrário do que se quer."
+      - text: "Diminuir o período de retenção."
+        why: "Só faz as mensagens expirarem mais cedo."
+  - id: sqsq-dlq-fifo
+    question: "Uma fila FIFO processa pagamentos em ordem. Algumas mensagens falham sempre e travam as mensagens seguintes do mesmo grupo. O que fazer?"
+    answer: D
+    options:
+      - text: "Configurar uma DLQ do tipo Standard para a fila FIFO."
+        why: "A DLQ de uma fila FIFO precisa ser FIFO."
+      - text: "Apagar as mensagens com erro manualmente toda manhã."
+        why: "Funciona até alguém esquecer, e o grupo fica travado até lá."
+      - text: "Diminuir o visibility timeout para 0."
+        why: "A mensagem ruim voltaria na hora e falharia de novo, sem parar."
+      - text: "Configurar uma DLQ FIFO com maxReceiveCount."
+        why: "Depois de N tentativas, a mensagem sai da fila e libera o grupo. Depois dá para analisar e reenviar."
+  - id: sqsq-lambda
+    question: "Um Lambda com timeout de 2 minutos processa mensagens de uma fila SQS com visibility timeout de 30 segundos. Muitas mensagens são processadas duas vezes. Qual a melhor correção?"
+    answer: C
+    options:
+      - text: "Diminuir o timeout do Lambda para 25 segundos."
+        why: "Funções que precisam de mais tempo passariam a falhar."
+      - text: "Trocar a fila por um tópico SNS."
+        why: "O SNS não guarda a mensagem para o Lambda processar no ritmo dele."
+      - text: "Aumentar o visibility timeout para pelo menos 6 vezes o timeout da função."
+        why: "É a recomendação da AWS: a mensagem só reaparece depois que a função teve tempo de terminar e tentar de novo."
+      - text: "Ativar long polling."
+        why: "Reduz chamadas vazias, mas não impede a mensagem de reaparecer cedo."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon SQS** (Simple Queue Service) é uma **fila de mensagens** gerenciada. Um sistema (o **produtor**) coloca mensagens na fila, e outro (o **consumidor**) busca, processa e apaga. A fila guarda as mensagens até alguém processar, então um lado não precisa esperar o outro.
+</Definicao>
+
+## Pontos-chave
+
+- Serve para **desacoplar** sistemas e **absorver picos**: o pico vira espera, não perda.
+- Modelo **pull**: o consumidor busca a mensagem. Cada mensagem é processada por **um** consumidor.
+- **Standard**: vazão quase ilimitada, entrega **pelo menos uma vez** e ordem **não garantida**.
+- **FIFO**: ordem garantida **por message group ID** e sem duplicadas. ==300 chamadas/s, ou 3.000 mensagens/s com lotes==; mais com o modo de alta vazão.
+- Retenção: **4 dias** por padrão, de **1 minuto a 14 dias**.
+- **Visibility timeout**: padrão **30 segundos**, máximo **12 horas**. Com Lambda, use **6 vezes** o timeout da função.
+- **DLQ** separa a mensagem que falha sempre (`maxReceiveCount`). Fila FIFO → DLQ FIFO.
+- **Long polling** (até **20 s**) reduz respostas vazias e custo. **Delay queue** atrasa a entrega em até **15 minutos**.
+- Mensagem de até **1 MiB** (materiais antigos dizem 256 KB). Maior que isso → conteúdo no S3 e a referência na fila (até 2 GB).
+- Segurança: criptografia com **SSE-SQS ou SSE-KMS**, **access policy** na fila (outras contas, S3, SNS) e **interface endpoint** para acessar de dentro da VPC sem internet.
+
+## Explicação
+
+Imagine uma loja que recebe pedidos pelo site. Se o site chamar direto o sistema que processa os pedidos, um pico de acessos derruba o processamento e pedidos se perdem. Com uma fila no meio, o site só deixa o pedido na fila e responde ao cliente. Os servidores de processamento pegam um pedido por vez. Se chegar muito pedido, a fila cresce, e dá até para colocar mais servidores olhando o tamanho da fila (veja “EC2: Auto Scaling”).
+
+<Analogia>
+O SQS é a comanda da lanchonete. O caixa anota o pedido e pendura no balcão. O cozinheiro pega uma comanda, prepara e joga fora. Se entrar muita gente, as comandas se acumulam no balcão, mas nenhum pedido se perde. Se o cozinheiro passar mal com uma comanda na mão, ela volta para o balcão e outro cozinheiro pega.
+</Analogia>
+
+## O caminho de uma mensagem
+
+O ponto que mais cai na prova: **receber não apaga a mensagem**. Ela só fica escondida por um tempo, o **visibility timeout**. Se o consumidor terminar, ele apaga. Se não terminar a tempo, a mensagem volta para a fila e pode ser processada de novo.
+
+<SqsCiclo />
+
+Por isso, mensagem processada duas vezes quase sempre é **visibility timeout menor que o tempo de processamento**. E, como a fila Standard pode entregar a mesma mensagem mais de uma vez, o consumidor deve ser **idempotente**: processar duas vezes não pode cobrar o cliente duas vezes.
+
+Se uma mensagem falha toda vez, ela fica voltando para sempre. A **DLQ** resolve: depois de `maxReceiveCount` recebimentos sem ser apagada, a mensagem vai para a outra fila. Lá você investiga e, depois de corrigir, reenvia (**redrive**).
+
+## As configurações que caem
+
+| Configuração        | O que faz                                                  | Valores                              |
+| ------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| Retention period    | Por quanto tempo a fila guarda a mensagem                  | 4 dias padrão · 1 min a 14 dias      |
+| Visibility timeout  | Quanto tempo a mensagem fica escondida depois de recebida  | 30 s padrão · até 12 h               |
+| Delay queue         | Atrasa a primeira entrega de toda mensagem                 | 0 padrão · até 15 min                |
+| Long polling        | A chamada espera a mensagem chegar antes de responder      | até 20 s                             |
+| DLQ (redrive policy)| Recebe a mensagem depois de N tentativas sem sucesso       | `maxReceiveCount`                    |
+| Tamanho da mensagem | Limite de cada mensagem                                    | até 1 MiB · mais que isso, via S3    |
+
+<Dica>
+Delay e visibility timeout parecem iguais, mas não são. **Delay**: a mensagem ainda não foi entregue a ninguém. **Visibility timeout**: alguém recebeu e está processando.
+</Dica>
+
+## Standard vs FIFO
+
+<Comparacao titulo="Fila Standard vs FIFO">
+
+|              | Standard                                       | FIFO                                                  |
+| ------------ | ---------------------------------------------- | ----------------------------------------------------- |
+| Ordem        | Melhor esforço (pode sair de ordem)            | Garantida dentro de cada message group ID             |
+| Duplicadas   | Podem acontecer (pelo menos uma vez)           | Removidas (deduplicação em janela de 5 minutos)       |
+| Vazão        | Quase ilimitada                                | 300 chamadas/s ou 3.000 msg/s com lotes; mais com alta vazão |
+| Nome         | Qualquer                                       | Termina em `.fifo`                                    |
+| Quando usar  | Vazão máxima, ordem não importa                | Pagamentos, estoque, comandos que não podem inverter  |
+
+</Comparacao>
+
+<Atencao>
+Não dá para transformar uma fila Standard em FIFO. É preciso criar uma fila FIFO nova e mudar a aplicação para ela.
+</Atencao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use SQS para">
+
+- Desacoplar duas partes de um sistema e absorver picos
+- Distribuir tarefas entre vários workers (EC2, containers, Lambda)
+- Guardar trabalho para quando o consumidor estiver fora do ar
+- Ordem estrita por cliente ou por pedido (FIFO)
+
+</Usar>
+<Evitar titulo="Não use SQS para">
+
+- Entregar a mesma mensagem para vários sistemas → SNS + uma fila SQS por sistema (fan-out)
+- Vários leitores relendo o mesmo fluxo em tempo real → Kinesis Data Streams
+- Coordenar etapas com decisões e esperas longas → Step Functions
+- Rotear eventos de serviços da AWS e de SaaS por regras → EventBridge
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="SQS vs SNS vs Kinesis Data Streams">
+
+|                      | SQS                                | SNS                              | Kinesis Data Streams                      |
+| -------------------- | ---------------------------------- | -------------------------------- | ----------------------------------------- |
+| Modelo               | Fila: um consumidor por mensagem   | Pub/sub: todos os assinantes     | Fluxo: vários leitores leem tudo          |
+| Entrega              | Pull                               | Push                             | Pull (ou push com enhanced fan-out)       |
+| Depois de processar  | A mensagem é apagada               | Não guarda                       | Continua lá até expirar: dá para reler    |
+| Ordem                | Só na FIFO                         | Só no tópico FIFO                | Por shard (partition key)                 |
+| Uso típico           | Tarefas e desacoplamento           | Notificar vários sistemas        | Telemetria, cliques, logs em tempo real   |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  S([Site recebe pedidos]):::azul --> Q[(Fila SQS · pedidos)]:::destaque
+  Q --> W1[Worker 1]:::menta
+  Q --> W2[Worker 2]:::menta
+  Q -.->|falhou 5 vezes| D[(DLQ · pedidos-erro)]:::coral
+  Q -.->|tamanho da fila| A([Auto Scaling]):::amarelo
+  A -.-> W2
+```
+
+```mermaid-en
+flowchart TD
+  S([Website receives orders]):::azul --> Q[(SQS queue · orders)]:::destaque
+  Q --> W1[Worker 1]:::menta
+  Q --> W2[Worker 2]:::menta
+  Q -.->|failed 5 times| D[(DLQ · orders-error)]:::coral
+  Q -.->|queue size| A([Auto Scaling]):::amarelo
+  A -.-> W2
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Mensagem processada duas vezes → aumente o **visibility timeout** para mais que o tempo de processamento. Diminuir o visibility timeout, ativar long polling ou aumentar a retenção não resolve.
+</Atencao>
+
+<Atencao>
+“Ordem” ou “exatamente uma vez” → **FIFO**. Mas, se o enunciado pede **vazão máxima** e não fala de ordem, a resposta é a **Standard**.
+</Atencao>
+
+<Atencao>
+“Mensagens somem depois de alguns dias” → **retenção** (padrão de 4 dias, máximo de 14). “Mensagem que falha sempre trava a fila” → **DLQ**.
+</Atencao>
+
+<Dica>
+Palavra-chave “desacoplar” → SQS. “Um evento para vários sistemas” → SNS + SQS. “Vários leitores e reler” → Kinesis. “Muitas respostas vazias” → long polling. “Mensagem maior que 1 MiB” → S3 + referência.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>SQS guarda as mensagens até um consumidor processar e apagar: Standard para vazão, FIFO para ordem, visibility timeout maior que o processamento e DLQ para as que falham sempre.</Resumo>

@@ -31,6 +31,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * 2026-11-29: a SAA-C03 deixou de ser organizada por domínio e passou a ser por serviço.
  */
 const KEY_MOVES: Record<string, string> = {
+  // 23/12/2026: o SQS ganhou página própria.
+  "saa/lambda/lambda-fundamentos#lambda-sqs-visibility": "saa/sqs/sqs-fundamentos#lambda-sqs-visibility",
   "saa/security/iam-fundamentos": "saa/iam/iam-fundamentos",
   "saa/security/iam-policy": "saa/iam/iam-policy",
   "saa/security/iam-roles": "saa/iam/iam-roles",
@@ -77,6 +79,10 @@ const KEY_MOVES: Record<string, string> = {
   // 20/12/2026: Dedicated Hosts vs Dedicated Instances ganhou página própria.
   "saa/ec2/ec2-compra#ec2buy-dedicated-host": "saa/ec2/ec2-dedicated#ec2buy-dedicated-host",
   "saa/ec2/ec2-compra#ec2buy-dedicated-instance": "saa/ec2/ec2-dedicated#ec2buy-dedicated-instance",
+  // 20/12/2026: preço, classes e lifecycle do EFS ganharam página própria.
+  "saa/efs/efs-fundamentos#efs-ia-cenario": "saa/efs/efs-precos#efs-ia-cenario",
+  "saa/efs/efs-fundamentos#efs-volta-standard": "saa/efs/efs-precos#efs-volta-standard",
+  "saa/efs/efs-fundamentos#efs-one-zone": "saa/efs/efs-precos#efs-one-zone",
 };
 
 /** Uma troca: primeiro a chave completa (card que mudou de página), depois o conceito inteiro. */

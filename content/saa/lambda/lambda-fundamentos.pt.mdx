@@ -41,10 +41,6 @@ flashcards:
     front: "Uma API em Lambda é sensível a latência e a primeira execução (cold start) demora. O que usar?"
     back: "Provisioned concurrency (ambientes já iniciados, cobrado) ou SnapStart (snapshot do ambiente iniciado; Java 11+, Python 3.12+, .NET 8+)."
     why: "Os dois não funcionam juntos na mesma função. Palavra-chave “sem cold start, latência previsível” → provisioned concurrency."
-  - id: lambda-sqs-visibility
-    front: "Um Lambda lê de uma fila SQS e as mensagens estão sendo processadas duas vezes. O que ajustar?"
-    back: "O visibility timeout da fila: deve ser maior que o timeout da função (a AWS recomenda pelo menos 6 vezes)."
-    why: "Se a mensagem fica visível de novo antes de o Lambda terminar, outro consumidor pega a mesma mensagem."
   - id: lambda-rds-proxy
     front: "Milhares de execuções de Lambda abrem conexões com um RDS e o banco esgota as conexões. O que usar?"
     back: "RDS Proxy: ele mantém um pool de conexões e as reaproveita entre as execuções."

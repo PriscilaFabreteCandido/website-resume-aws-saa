@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useDict } from "@/components/DictProvider";
+import { clearExams } from "@/lib/exams";
 import { clearProgress } from "@/lib/progress";
 
 /** "Limpar dados": apaga o progresso local. Fica no fim do painel ⋯ do header. */
@@ -18,6 +19,7 @@ export function ProgressActions() {
         onClick={() => {
           if (!window.confirm(dict.progress.confirmClear)) return;
           clearProgress();
+          clearExams();
           setDone(true);
         }}
         className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-[15px] font-semibold text-bad hover:bg-sunken"

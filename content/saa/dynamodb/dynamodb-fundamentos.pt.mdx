@@ -1,0 +1,251 @@
+---
+title: "DynamoDB: chaves, capacidade, consistência e índices"
+domain: performance
+order: 1
+tags: [dynamodb, nosql, banco-de-dados, chave-valor, gsi, capacidade]
+relatedServices: [dynamodb-recursos, elasticache-fundamentos, rds-aurora, cognito-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon DynamoDB?"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html"
+  - title: "Modos de capacidade (on-demand e provisionado)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html"
+  - title: "Capacidade provisionada: RCU, WCU e auto scaling"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
+  - title: "Consistência de leitura"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+  - title: "Índices secundários (GSI e LSI)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html"
+  - title: "Boas práticas para escolher a partition key"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html"
+  - title: "Limites (tamanho máximo do item: 400 KB)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Constraints.html"
+  - title: "Condições de IAM do DynamoDB (dynamodb:LeadingKeys)"
+    url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+flashcards:
+  - id: ddb-quando
+    front: "Um app precisa de latência de poucos milissegundos com milhões de requisições por segundo, sem gerenciar servidores. As consultas são sempre por uma chave, sem joins. Qual banco usar?"
+    back: "DynamoDB: NoSQL chave-valor, sem servidor, que escala sozinho."
+    why: "Joins, relatórios em SQL ou um esquema relacional pronto → RDS ou Aurora. Acesso por chave em escala enorme → DynamoDB."
+  - id: ddb-chaves
+    front: "A tabela precisa responder “todos os pedidos de um cliente, do mais novo para o mais antigo”. Como montar a chave primária?"
+    back: "Partition key = ID do cliente e sort key = data do pedido. Uma Query pela partition key traz os pedidos já ordenados pela sort key."
+  - id: ddb-hot-partition
+    front: "Uma tabela DynamoDB sofre throttling, mas o consumo total está longe do limite. Quase todas as requisições usam a mesma partition key. Qual a causa e a correção?"
+    back: "Hot partition: a chave concentra o tráfego numa partição só. Use uma partition key com muitos valores diferentes, como o ID do usuário, em vez da data ou do status."
+  - id: ddb-capacidade
+    front: "Quando usar on-demand e quando usar provisionado no DynamoDB?"
+    back: "On-demand: tráfego imprevisível, picos ou tabela nova (paga por requisição). Provisionado com auto scaling: tráfego previsível e constante (mais barato nesse caso)."
+    why: "Provisionado sem auto scaling e abaixo do pico = throttling."
+  - id: ddb-consistencia
+    front: "Logo depois de gravar um item, a aplicação lê o mesmo item e às vezes recebe o valor antigo. O que mudar?"
+    back: "Usar leitura fortemente consistente (ConsistentRead = true). A leitura padrão é eventualmente consistente."
+    why: "A leitura forte custa o dobro e não existe em índices GSI nem em streams."
+  - id: ddb-gsi-lsi
+    front: "Uma tabela já em produção precisa de uma consulta nova por um atributo que não é a chave (ex.: por e-mail). O que criar?"
+    back: "Um GSI (global secondary index), com o novo atributo como chave. Ele pode ser criado a qualquer momento."
+    why: "O LSI só pode ser criado junto com a tabela e usa a mesma partition key. Scan na tabela inteira funciona, mas é lento e caro."
+  - id: ddb-item-grande
+    front: "Cada registro tem uma foto de 5 MB e precisa ficar ligado a um item do DynamoDB. Como guardar?"
+    back: "A foto vai para o S3, e o item guarda só o endereço (a chave do objeto)."
+    why: "O item do DynamoDB tem no máximo 400 KB."
+  - id: ddb-leadingkeys
+    front: "Num app com login pelo Cognito, cada usuário só pode ler e gravar os próprios itens numa tabela compartilhada. Como garantir?"
+    back: "Policy do IAM com a condição dynamodb:LeadingKeys igual ao ID do usuário, usado como partition key."
+    why: "O acesso fica restrito no nível do item, sem uma tabela por usuário."
+quiz:
+  - id: ddbq-relacional
+    question: "Uma empresa vai criar um sistema financeiro com relatórios que juntam várias tabelas (joins) e consultas SQL que mudam toda semana. Qual banco atende melhor?"
+    answer: B
+    options:
+      - text: "DynamoDB, com um GSI para cada relatório."
+        why: "O DynamoDB não faz joins. Cada consulta nova exigiria remodelar os dados ou criar outro índice."
+      - text: "Amazon Aurora ou RDS."
+        why: "Banco relacional: joins e SQL flexível são o ponto forte dele."
+      - text: "ElastiCache for Valkey."
+        why: "É um cache em memória, não o banco principal de um sistema financeiro."
+      - text: "DynamoDB com DAX."
+        why: "O DAX acelera leituras por chave. Não acrescenta joins nem SQL."
+  - id: ddbq-chave
+    question: "Um app de mensagens precisa mostrar as mensagens de uma conversa em ordem de envio, com milhões de conversas. Qual chave primária usar no DynamoDB?"
+    answer: A
+    options:
+      - text: "Partition key = ID da conversa e sort key = data e hora da mensagem."
+        why: "Todas as mensagens da conversa ficam juntas, e a Query já devolve em ordem."
+      - text: "Partition key = data do dia."
+        why: "Concentra o tráfego do dia numa partição (hot partition) e mistura as conversas."
+      - text: "Partition key = ID da mensagem, e um Scan filtrando a conversa."
+        why: "O Scan lê a tabela inteira a cada tela aberta. É lento e caro."
+      - text: "Partition key = ID do usuário que enviou."
+        why: "Separa as mensagens da mesma conversa em vários lugares e perde a ordem da conversa."
+  - id: ddbq-gsi
+    question: "Uma tabela de pedidos tem o ID do pedido como partition key. Agora a equipe de suporte precisa buscar pedidos pelo CPF do cliente, sem parar a tabela. O que fazer?"
+    answer: D
+    options:
+      - text: "Criar um LSI com o CPF."
+        why: "O LSI só pode ser criado junto com a tabela e mantém a mesma partition key."
+      - text: "Fazer Scan com filtro pelo CPF."
+        why: "Funciona, mas lê a tabela inteira em cada busca: caro e lento."
+      - text: "Recriar a tabela com o CPF como partition key."
+        why: "Exige migrar os dados e quebraria a busca pelo ID do pedido."
+      - text: "Criar um GSI com o CPF como partition key."
+        why: "O GSI pode ser criado com a tabela em uso e permite consultar por outra chave."
+  - id: ddbq-consistencia
+    question: "Depois de alterar o saldo de uma conta, a aplicação lê o item na mesma hora para mostrar o saldo e às vezes exibe o valor antigo. O que resolve com a menor mudança?"
+    answer: C
+    options:
+      - text: "Colocar o DAX na frente da tabela."
+        why: "O DAX também entrega leituras eventualmente consistentes. Não resolve o valor antigo."
+      - text: "Ativar global tables."
+        why: "Replica para outras regiões. Não muda a consistência da leitura local."
+      - text: "Fazer essa leitura com ConsistentRead = true."
+        why: "A leitura fortemente consistente sempre devolve a última gravação confirmada."
+      - text: "Trocar a capacidade para on-demand."
+        why: "O modo de capacidade não muda a consistência da leitura."
+  - id: ddbq-hot
+    question: "Uma tabela de eventos usa a data (AAAA-MM-DD) como partition key. Todo dia há throttling, embora a capacidade total da tabela esteja longe do limite. O que resolve?"
+    answer: A
+    options:
+      - text: "Trocar a partition key por uma com muitos valores, como o ID do dispositivo."
+        why: "Todos os eventos do dia caem na mesma partição. Uma chave variada espalha a carga."
+      - text: "Aumentar a capacidade provisionada da tabela."
+        why: "Uma partição só tem limite próprio. Mais capacidade total não tira o gargalo dela."
+      - text: "Criar um LSI pela hora do evento."
+        why: "O LSI usa a mesma partition key, então a concentração continua."
+      - text: "Ativar o TTL nos itens."
+        why: "O TTL apaga itens velhos, mas não muda onde os novos são gravados."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon DynamoDB** é um banco **NoSQL** de **chave-valor e documentos**, totalmente gerenciado e **sem servidor**. Você cria a tabela, e a AWS cuida de servidores, replicação em 3 AZs e escala. Ele responde em **milissegundos de um dígito** com qualquer volume, desde que você busque os dados **pela chave**.
+</Definicao>
+
+## Pontos-chave
+
+- **Sem servidor**: nada de instância, patch ou tamanho de disco. Os dados ficam replicados em **3 AZs** da região.
+- Chave primária: **partition key** (obrigatória) + **sort key** (opcional). A partition key decide **onde** o item fica.
+- Item de no máximo ==**400 KB**==. Arquivo grande → S3, com a referência no item.
+- **On-demand** (paga por requisição, para tráfego imprevisível) ou **provisionado** (RCU/WCU + auto scaling, para tráfego previsível).
+- 1 **RCU** = 1 leitura forte (ou 2 eventuais) por segundo de até 4 KB. 1 **WCU** = 1 escrita por segundo de até 1 KB.
+- Leitura **eventualmente consistente** por padrão. **Fortemente consistente** sob pedido: custa o dobro e não existe em GSI.
+- **GSI**: outra chave, criado a qualquer momento. **LSI**: mesma partition key, outra sort key, só na criação da tabela.
+- **Sem joins** e sem SQL livre: você modela a tabela pelas consultas que vai fazer.
+- Acesso privado pela VPC com **gateway endpoint** (grátis). Criptografia em repouso sempre ligada.
+
+## Explicação
+
+Num banco relacional, você cria as tabelas e depois escreve a consulta que quiser, com joins. No DynamoDB é o contrário: primeiro você lista **como vai buscar os dados** e monta a chave para isso. Em troca, cada busca pela chave responde no mesmo tempo, seja com mil ou com um bilhão de itens.
+
+A **partition key** é espalhada por uma função de hash e decide em qual partição o item vai morar. A **sort key** ordena os itens dentro da mesma partition key. Com `cliente#123` como partition key e a data como sort key, uma única consulta traz os pedidos daquele cliente, já em ordem.
+
+<Analogia>
+O DynamoDB é um armário de arquivos com milhares de gavetas. A partition key é o nome na etiqueta da gaveta. A sort key é a ordem das pastas dentro dela. Achar uma pasta é instantâneo se você sabe a gaveta. Procurar “todas as pastas azuis” sem saber a gaveta é abrir o armário inteiro: esse é o Scan.
+</Analogia>
+
+## Capacidade: on-demand ou provisionado
+
+| Modo                        | Como cobra                          | Quando usar                                          |
+| --------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| On-demand                   | Por requisição de leitura e escrita | Tráfego imprevisível, picos, tabela nova             |
+| Provisionado + auto scaling | Pela capacidade reservada por hora  | Tráfego previsível; mais barato quando constante     |
+| Provisionado + reserved capacity | Compromisso de 1 ou 3 anos     | Uso constante e alto por muito tempo                 |
+
+Quando a requisição passa da capacidade, o DynamoDB recusa com **throttling**. Se o throttling acontece com a tabela longe do limite total, a culpa costuma ser a chave: uma **hot partition**, com o tráfego concentrado numa partition key só.
+
+## Consistência e índices
+
+<Comparacao titulo="GSI vs LSI">
+
+|                       | GSI (global)                          | LSI (local)                              |
+| --------------------- | ------------------------------------- | ---------------------------------------- |
+| Chave                 | Outra partition key (e sort key)      | Mesma partition key, outra sort key      |
+| Quando criar          | A qualquer momento                    | Só junto com a tabela                    |
+| Leitura forte         | Não (sempre eventual)                 | Sim                                      |
+| Capacidade            | Própria, separada da tabela           | Usa a da tabela                          |
+| Uso típico            | Nova forma de busca numa tabela em uso | Outra ordenação dentro da mesma chave   |
+
+</Comparacao>
+
+<Dica>
+Leitura **eventual** pode trazer um valor de até cerca de um segundo atrás e custa metade. Leitura **forte** traz sempre a última gravação confirmada. Na prova: “ler logo depois de gravar e ver o valor novo” → `ConsistentRead`.
+</Dica>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use DynamoDB para">
+
+- Acesso por chave com latência baixa e constante em qualquer escala (carrinho, sessão, perfil, catálogo)
+- Tráfego imprevisível, sem querer gerenciar servidores de banco
+- Apps serverless com Lambda e API Gateway
+- Dados replicados em várias regiões, com escrita em todas (global tables)
+
+</Usar>
+<Evitar titulo="Não use DynamoDB para">
+
+- Joins, relatórios em SQL e consultas que mudam sempre → RDS ou Aurora
+- Análise de grandes volumes (OLAP) → Redshift, ou exportar para o S3 e usar Athena
+- Arquivos grandes (mais de 400 KB por item) → S3
+- Aplicação pronta que exige um banco relacional específico (MySQL, PostgreSQL) → RDS
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="DynamoDB vs RDS/Aurora">
+
+|                    | DynamoDB                                 | RDS / Aurora                                  |
+| ------------------ | ---------------------------------------- | --------------------------------------------- |
+| Modelo             | NoSQL chave-valor e documentos           | Relacional (tabelas, SQL, joins)              |
+| Servidor           | Nenhum (serverless)                      | Instâncias (ou Aurora Serverless)             |
+| Escala             | Horizontal e automática                  | Instância maior + réplicas de leitura         |
+| Consultas          | Pela chave e por índices planejados      | Qualquer SQL                                  |
+| Multirregião       | Global tables, escrita em todas          | Aurora Global Database, escrita numa região   |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A([App · Lambda ou EC2]):::azul --> T[(Tabela Pedidos · PK cliente · SK data)]:::destaque
+  T --> P1[Partição 1 · clientes A–F]:::menta
+  T --> P2[Partição 2 · clientes G–P]:::menta
+  T --> P3[Partição 3 · clientes Q–Z]:::menta
+  T -.->|outra forma de busca| G[(GSI · por e-mail)]:::lilas
+```
+
+```mermaid-en
+flowchart TD
+  A([App · Lambda or EC2]):::azul --> T[(Orders table · PK customer · SK date)]:::destaque
+  T --> P1[Partition 1 · customers A–F]:::menta
+  T --> P2[Partition 2 · customers G–P]:::menta
+  T --> P3[Partition 3 · customers Q–Z]:::menta
+  T -.->|another way to query| G[(GSI · by email)]:::lilas
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Joins”, “relatórios SQL complexos”, “esquema relacional” → **não** é DynamoDB. “Chave-valor”, “milissegundos em qualquer escala”, “serverless” → DynamoDB.
+</Atencao>
+
+<Atencao>
+Throttling com capacidade sobrando → **hot partition**. Aumentar a capacidade não resolve: troque a partition key por uma com muitos valores diferentes.
+</Atencao>
+
+<Atencao>
+Nova consulta numa tabela que já existe → **GSI**. A alternativa “criar um LSI” está errada, porque o LSI só nasce junto com a tabela.
+</Atencao>
+
+<Dica>
+“Tráfego imprevisível” → on-demand. “Previsível e constante” → provisionado com auto scaling. “Item maior que 400 KB” → S3 + referência. “Cada usuário só vê os próprios itens” → `dynamodb:LeadingKeys`.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>DynamoDB é chave-valor sem servidor que responde em milissegundos em qualquer escala, desde que a partition key espalhe bem os dados e as consultas sejam planejadas (GSI para buscas novas).</Resumo>

@@ -206,3 +206,42 @@ export interface SearchItem {
   path: string;
   where: string;
 }
+
+/** Alternativa de uma questão de simulado. */
+export interface ExamOption {
+  text: string;
+  /** Por que está certa ou errada (mostrado na explicação). */
+  why: string;
+  correct: boolean;
+}
+
+export interface ExamQuestion {
+  id: string;
+  /** Domínio oficial da prova (slug de `domains` da trilha `saa`). */
+  domain: string;
+  /** Serviço cobrado. Só aparece depois da resposta, para não entregar a questão. */
+  service: string;
+  question: string;
+  options: ExamOption[];
+  /** Quantas alternativas marcar (1, ou 2 nas “Quais DUAS”). */
+  picks: number;
+  /** A regra curta para decorar. */
+  rule: string;
+  /** Página do site ou, quando o assunto ainda não tem página, a documentação da AWS. */
+  link: { title: string; href: string; external: boolean };
+}
+
+/** Um simulado: `content/_simulados/<slug>.pt.md`. */
+export interface Exam {
+  slug: string;
+  title: string;
+  focus: string;
+  questions: ExamQuestion[];
+}
+
+export interface ExamDomain {
+  slug: string;
+  name: string;
+  tone: Tone;
+  weight: number;
+}

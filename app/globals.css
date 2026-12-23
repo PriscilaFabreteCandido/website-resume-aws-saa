@@ -1108,3 +1108,586 @@
     gap: 0.5rem;
   }
 }
+
+/* Ciclo da mensagem no SQS (components/mdx/SqsCiclo.tsx), ciclo de 10s:
+   envia → recebe (a cópia fica invisível e o relógio corre) → apaga. */
+.sqc-env,
+.sqc-ghost,
+.sqc-timer,
+.sqc-timer-text,
+.sqc-done {
+  transform-box: fill-box;
+}
+.sqc-env {
+  animation: sqc-env 10s ease-in-out infinite;
+}
+.sqc-ghost,
+.sqc-timer-text {
+  animation: sqc-ghost 10s ease-in-out infinite;
+}
+.sqc-timer {
+  transform-origin: left center;
+  animation: sqc-timer 10s linear infinite;
+}
+.sqc-done {
+  animation: sqc-done 10s ease-in-out infinite;
+}
+@keyframes sqc-env {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  16%,
+  24% {
+    transform: translateX(118px);
+  }
+  34%,
+  68% {
+    transform: translateX(270px);
+    opacity: 1;
+  }
+  74%,
+  100% {
+    transform: translateX(270px);
+    opacity: 0;
+  }
+}
+@keyframes sqc-ghost {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  32%,
+  66% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sqc-timer {
+  0%,
+  28% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+  32% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  68% {
+    transform: scaleX(0.2);
+    opacity: 1;
+  }
+  72%,
+  100% {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+@keyframes sqc-done {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  78%,
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: mostra o fim do ciclo, com a mensagem processada e apagada. */
+  .sqc-env,
+  .sqc-ghost,
+  .sqc-timer,
+  .sqc-timer-text,
+  .sqc-done {
+    animation: none;
+  }
+  .sqc-env {
+    transform: translateX(270px);
+  }
+  .sqc-ghost,
+  .sqc-timer,
+  .sqc-timer-text {
+    opacity: 0;
+  }
+}
+
+/* Cache-aside (components/mdx/CacheAside.tsx), ciclo de 12s:
+   miss → banco → grava no cache; depois hit direto no cache. */
+.ca-q1 {
+  transform-box: fill-box;
+  animation: ca-q1 12s ease-in-out infinite;
+}
+.ca-q2 {
+  transform-box: fill-box;
+  animation: ca-q2 12s ease-in-out infinite;
+}
+.ca-r2 {
+  transform-box: fill-box;
+  animation: ca-r2 12s ease-in-out infinite;
+}
+.ca-w {
+  transform-box: fill-box;
+  animation: ca-w 12s ease-in-out infinite;
+}
+.ca-q3 {
+  transform-box: fill-box;
+  animation: ca-q3 12s ease-in-out infinite;
+}
+.ca-r3 {
+  transform-box: fill-box;
+  animation: ca-r3 12s ease-in-out infinite;
+}
+.ca-miss {
+  animation: ca-miss 12s ease-in-out infinite;
+}
+.ca-hit {
+  animation: ca-hit 12s ease-in-out infinite;
+}
+.ca-cap1 {
+  animation: ca-cap1 12s ease-in-out infinite;
+}
+.ca-cap2 {
+  animation: ca-cap2 12s ease-in-out infinite;
+}
+@keyframes ca-q1 {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  10% {
+    transform: translate(172px, -50px);
+    opacity: 1;
+  }
+  12%,
+  100% {
+    transform: translate(172px, -50px);
+    opacity: 0;
+  }
+}
+@keyframes ca-q2 {
+  0%,
+  16% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  17% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(172px, 48px);
+    opacity: 1;
+  }
+  27%,
+  100% {
+    transform: translate(172px, 48px);
+    opacity: 0;
+  }
+}
+@keyframes ca-r2 {
+  0%,
+  28% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  29% {
+    opacity: 1;
+  }
+  37% {
+    transform: translate(-172px, -48px);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translate(-172px, -48px);
+    opacity: 0;
+  }
+}
+@keyframes ca-w {
+  0%,
+  40% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  41% {
+    opacity: 1;
+  }
+  48% {
+    transform: translate(172px, -50px);
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translate(172px, -50px);
+    opacity: 0;
+  }
+}
+@keyframes ca-q3 {
+  0%,
+  54% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  62% {
+    transform: translate(172px, -50px);
+    opacity: 1;
+  }
+  64%,
+  100% {
+    transform: translate(172px, -50px);
+    opacity: 0;
+  }
+}
+@keyframes ca-r3 {
+  0%,
+  64% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  65% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(-172px, 48px);
+    opacity: 1;
+  }
+  74%,
+  100% {
+    transform: translate(-172px, 48px);
+    opacity: 0;
+  }
+}
+@keyframes ca-miss {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  12%,
+  24% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ca-hit {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  64%,
+  90% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ca-cap1 {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ca-cap2 {
+  0%,
+  52% {
+    opacity: 0;
+  }
+  54%,
+  95% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: fica o resultado da 2ª leitura (hit). */
+  .ca-q1,
+  .ca-q2,
+  .ca-r2,
+  .ca-w,
+  .ca-q3,
+  .ca-r3,
+  .ca-miss,
+  .ca-hit,
+  .ca-cap1,
+  .ca-cap2 {
+    animation: none;
+  }
+  .ca-q1,
+  .ca-q2,
+  .ca-r2,
+  .ca-w,
+  .ca-q3,
+  .ca-r3,
+  .ca-miss,
+  .ca-cap1 {
+    opacity: 0;
+  }
+}
+
+/* Global Accelerator (components/mdx/GaRede.tsx), ciclo de 8s:
+   o pacote da internet pública passa por 4 saltos; o do Global Accelerator chega bem antes. */
+.ga-p1 {
+  animation: ga-p1 8s linear infinite;
+}
+.ga-p2 {
+  animation: ga-p2 8s ease-in-out infinite;
+}
+.ga-ok {
+  animation: ga-ok 8s ease-in-out infinite;
+}
+@keyframes ga-p1 {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  14% {
+    transform: translate(70px, -20px);
+  }
+  28% {
+    transform: translate(130px, 20px);
+  }
+  42% {
+    transform: translate(190px, -20px);
+  }
+  56% {
+    transform: translate(250px, 20px);
+  }
+  76%,
+  90% {
+    transform: translate(294px, 0);
+    opacity: 1;
+  }
+  94%,
+  100% {
+    transform: translate(294px, 0);
+    opacity: 0;
+  }
+}
+@keyframes ga-p2 {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  10% {
+    transform: translate(70px, 0);
+  }
+  34%,
+  90% {
+    transform: translate(294px, 0);
+    opacity: 1;
+  }
+  94%,
+  100% {
+    transform: translate(294px, 0);
+    opacity: 0;
+  }
+}
+@keyframes ga-ok {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  37%,
+  90% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: os dois pacotes já chegaram. */
+  .ga-p1,
+  .ga-p2,
+  .ga-ok {
+    animation: none;
+  }
+  .ga-p1,
+  .ga-p2 {
+    transform: translate(294px, 0);
+  }
+}
+
+/* Envelope encryption (components/mdx/EnvelopeKms.tsx), ciclo de 13s. */
+.kms-open {
+  animation: kms-open 13s ease-in-out infinite;
+}
+.kms-closed {
+  animation: kms-closed 13s ease-in-out infinite;
+}
+.kms-file {
+  animation: kms-file 13s ease-in-out infinite;
+}
+.kms-lock {
+  animation: kms-lock 13s ease-in-out infinite;
+}
+.kms-cap1 {
+  animation: kms-cap1 13s ease-in-out infinite;
+}
+.kms-cap2 {
+  animation: kms-cap2 13s ease-in-out infinite;
+}
+.kms-cap3 {
+  animation: kms-cap3 13s ease-in-out infinite;
+}
+@keyframes kms-open {
+  0% {
+    transform: translate(0px, 0);
+    opacity: 0;
+  }
+  4%,
+  10% {
+    transform: translate(0px, 0);
+    opacity: 1;
+  }
+  24%,
+  50% {
+    transform: translate(144px, 0);
+    opacity: 1;
+  }
+  56%,
+  100% {
+    transform: translate(144px, 0);
+    opacity: 0;
+  }
+}
+@keyframes kms-closed {
+  0% {
+    transform: translate(0px, 0);
+    opacity: 0;
+  }
+  4%,
+  10% {
+    transform: translate(0px, 0);
+    opacity: 1;
+  }
+  24%,
+  64% {
+    transform: translate(144px, 0);
+    opacity: 1;
+  }
+  78%,
+  95% {
+    transform: translate(288px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(288px, 0);
+    opacity: 0;
+  }
+}
+@keyframes kms-file {
+  0%,
+  64% {
+    transform: translate(0px, 0);
+    opacity: 1;
+  }
+  78%,
+  95% {
+    transform: translate(144px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(144px, 0);
+    opacity: 0;
+  }
+}
+@keyframes kms-lock {
+  0%,
+  38% {
+    opacity: 0;
+  }
+  46%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes kms-cap1 {
+  0%,
+  28% {
+    opacity: 1;
+  }
+  31%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes kms-cap2 {
+  0%,
+  31% {
+    opacity: 0;
+  }
+  34%,
+  58% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes kms-cap3 {
+  0%,
+  61% {
+    opacity: 0;
+  }
+  64%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: arquivo trancado e chave criptografada já guardados. */
+  .kms-open,
+  .kms-closed,
+  .kms-file,
+  .kms-lock,
+  .kms-cap1,
+  .kms-cap2,
+  .kms-cap3 {
+    animation: none;
+  }
+  .kms-closed {
+    transform: translate(288px, 0);
+  }
+  .kms-file {
+    transform: translate(144px, 0);
+  }
+  .kms-open,
+  .kms-cap1,
+  .kms-cap2 {
+    opacity: 0;
+  }
+}

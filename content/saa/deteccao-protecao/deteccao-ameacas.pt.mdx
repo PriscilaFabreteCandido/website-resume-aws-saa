@@ -1,0 +1,230 @@
+---
+title: "GuardDuty, Inspector, Macie, Security Hub e Detective: quem faz o quê"
+domain: security
+order: 1
+tags: [guardduty, inspector, macie, security-hub, detective, access-analyzer, seguranca]
+relatedServices: [waf-shield, inspecao-trafego, organizations-scp, s3-seguranca, iam-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon GuardDuty?"
+    url: "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+  - title: "Reagir a findings do GuardDuty com o EventBridge"
+    url: "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html"
+  - title: "GuardDuty em várias contas"
+    url: "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_accounts.html"
+  - title: "O que é o Amazon Inspector?"
+    url: "https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html"
+  - title: "O que é o Amazon Macie?"
+    url: "https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html"
+  - title: "O que é o AWS Security Hub CSPM?"
+    url: "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html"
+  - title: "O que é o Amazon Detective?"
+    url: "https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html"
+  - title: "IAM Access Analyzer"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html"
+flashcards:
+  - id: det-guardduty
+    front: "Uma EC2 começou a falar com um servidor de mineração de criptomoeda. Qual serviço avisa disso sozinho, sem agente e sem ligar logs?"
+    back: "Amazon GuardDuty: detecta ameaças analisando CloudTrail, VPC Flow Logs e logs de DNS com machine learning."
+    why: "Você não precisa ativar os Flow Logs: o GuardDuty lê a própria cópia. Ele detecta e avisa, mas não bloqueia."
+  - id: det-inspector
+    front: "Qual serviço procura falhas conhecidas de software (CVE) em EC2, imagens no ECR e funções Lambda, o tempo todo?"
+    back: "Amazon Inspector."
+    why: "Macete: Inspector olha a porta mal fechada (vulnerabilidade). GuardDuty vê o ladrão entrando (ameaça)."
+  - id: det-macie
+    front: "A empresa precisa achar CPFs, cartões e outros dados pessoais espalhados em buckets S3. O que usar?"
+    back: "Amazon Macie: encontra dados sensíveis no S3 com machine learning e padrões."
+    why: "Palavras-chave: “dados pessoais (PII)” + “S3” → Macie."
+  - id: det-security-hub
+    front: "A equipe quer um painel único com os alertas do GuardDuty, do Inspector e do Macie de todas as contas, e uma nota contra padrões como CIS e PCI DSS. O que usar?"
+    back: "AWS Security Hub: junta os findings e compara o ambiente com padrões de segurança."
+    why: "Ele não detecta ameaças sozinho: reúne o que os outros encontram. A parte de padrões hoje se chama Security Hub CSPM."
+  - id: det-detective
+    front: "O GuardDuty avisou de uma credencial suspeita. A equipe quer entender a causa e tudo o que aquela role fez antes. O que usar?"
+    back: "Amazon Detective: monta gráficos da atividade para investigar a causa raiz."
+    why: "GuardDuty avisa, Security Hub junta, Detective investiga."
+  - id: det-access-analyzer
+    front: "Como descobrir quais buckets, roles e chaves KMS estão liberados para fora da organização?"
+    back: "IAM Access Analyzer: aponta recursos compartilhados com uma entidade externa. Também mostra acessos que ninguém usa."
+  - id: det-resposta
+    front: "Quando o GuardDuty achar uma EC2 comprometida, ela deve ser isolada sozinha em poucos minutos. Como montar?"
+    back: "GuardDuty → regra do EventBridge → função Lambda que troca o security group da instância. Para só avisar, o alvo é um tópico SNS."
+  - id: det-organizacao
+    front: "Uma organização com 80 contas quer o GuardDuty ligado em todas, inclusive nas novas, vendo tudo num lugar só. Como fazer?"
+    back: "Definir uma conta como administradora delegada do GuardDuty no AWS Organizations e ativar a inclusão automática das contas."
+    why: "O mesmo modelo vale para Inspector, Macie e Security Hub."
+quiz:
+  - id: detq-credencial
+    question: "Uma access key vazou e está sendo usada de outro país para chamar APIs incomuns. Qual serviço detecta esse comportamento sem configuração de logs?"
+    answer: B
+    options:
+      - text: "Amazon Inspector."
+        why: "Procura vulnerabilidades de software, não uso suspeito de credenciais."
+      - text: "Amazon GuardDuty."
+        why: "Analisa os eventos do CloudTrail e aponta chamadas fora do padrão."
+      - text: "Amazon Macie."
+        why: "Procura dados sensíveis no S3."
+      - text: "AWS WAF."
+        why: "Filtra requisições HTTP para a sua aplicação, não chamadas às APIs da AWS."
+  - id: detq-cve
+    question: "Antes de um lançamento, a empresa quer saber se as imagens de container e as EC2 têm pacotes com vulnerabilidades conhecidas, com nova verificação sempre que surgir uma falha. O que usar?"
+    answer: D
+    options:
+      - text: "GuardDuty com Runtime Monitoring."
+        why: "Detecta ameaças em execução, não pacotes desatualizados."
+      - text: "AWS Config."
+        why: "Verifica a configuração dos recursos, não as falhas dos pacotes."
+      - text: "Shield Advanced."
+        why: "Protege contra DDoS."
+      - text: "Amazon Inspector."
+        why: "Verifica EC2, ECR e Lambda de forma contínua contra vulnerabilidades conhecidas."
+  - id: detq-painel
+    question: "Uma empresa usa GuardDuty, Inspector e Macie em 20 contas. A diretoria quer ver tudo priorizado num lugar só, com a aderência ao padrão CIS. O que acrescentar?"
+    answer: A
+    options:
+      - text: "AWS Security Hub."
+        why: "Reúne os findings dos serviços e das contas, e verifica padrões como o CIS."
+      - text: "Amazon Detective."
+        why: "Ajuda a investigar um caso, não a acompanhar padrões."
+      - text: "Um painel do CloudWatch por conta."
+        why: "Daria trabalho e não avalia o padrão CIS."
+      - text: "AWS CloudTrail da organização."
+        why: "Registra as chamadas de API, mas não prioriza alertas nem mede padrões."
+  - id: detq-auto
+    question: "A segurança quer receber um e-mail em minutos quando o GuardDuty gerar um finding de alta severidade. Qual a forma mais simples?"
+    answer: C
+    options:
+      - text: "Um cron numa EC2 que consulta o GuardDuty."
+        why: "Funciona, mas exige servidor e código."
+      - text: "Uma regra do WAF que envia e-mail."
+        why: "O WAF não recebe findings do GuardDuty."
+      - text: "Uma regra do EventBridge que filtra pela severidade e publica num tópico SNS."
+        why: "O GuardDuty já envia os findings ao EventBridge. Basta a regra e o tópico."
+      - text: "Exportar os findings para o S3 e olhar todo dia."
+        why: "Não avisa em minutos."
+  - id: detq-pii
+    question: "Uma empresa de saúde recebe milhões de arquivos num bucket S3 e precisa saber quais têm dados pessoais, sem escrever código. O que usar?"
+    answer: B
+    options:
+      - text: "Amazon Inspector no bucket."
+        why: "O Inspector não analisa objetos do S3."
+      - text: "Amazon Macie."
+        why: "Encontra e classifica dados sensíveis em objetos do S3."
+      - text: "Athena com uma consulta por arquivo."
+        why: "Exigiria escrever consultas e conhecer o formato de cada arquivo."
+      - text: "S3 Access Logs."
+        why: "Mostram quem acessou, não o que há dentro dos arquivos."
+---
+
+## Definição
+
+<Definicao>
+A AWS tem um serviço para cada pergunta de segurança. **GuardDuty**: alguém está me atacando? **Inspector**: meu software tem falhas? **Macie**: onde estão meus dados pessoais? **Security Hub**: qual é o quadro geral? **Detective**: o que aconteceu de verdade? Eles **detectam e avisam**. Quem bloqueia são outros, como o WAF e o Shield.
+</Definicao>
+
+## Pontos-chave
+
+- **GuardDuty** → ==**ameaças**== (mineração, credencial vazada, IP malicioso). Lê CloudTrail, VPC Flow Logs e DNS, sem agente.
+- **Inspector** → ==**vulnerabilidades**== de software e exposição de rede em **EC2, ECR e Lambda**.
+- **Macie** → **dados sensíveis** no **S3**.
+- **Security Hub** → painel único e **padrões** (CIS, PCI DSS, boas práticas da AWS).
+- **Detective** → **investigação** da causa raiz.
+- **IAM Access Analyzer** → recursos liberados **para fora** e acessos sem uso.
+- Reação automática: **finding → EventBridge → Lambda ou SNS**.
+- Várias contas: **administrador delegado** no AWS Organizations.
+
+## Explicação
+
+Na prova, os cinco nomes aparecem juntos nas alternativas. O segredo é achar **o que o enunciado quer descobrir**:
+
+| O enunciado fala de…                                        | Serviço              |
+| ----------------------------------------------------------- | -------------------- |
+| Comportamento suspeito, mineração, credencial roubada       | GuardDuty            |
+| CVE, pacote desatualizado, imagem de container              | Inspector            |
+| Dados pessoais, cartões, PII em buckets                     | Macie                |
+| Painel central, nota de conformidade, padrão CIS            | Security Hub         |
+| Investigar, causa raiz, ligar os eventos                    | Detective            |
+| Recurso compartilhado com conta externa                     | IAM Access Analyzer  |
+
+<Analogia>
+Pense na segurança de um prédio. O Inspector é o vistoriador que acha a fechadura quebrada. O GuardDuty é a câmera que percebe alguém estranho no corredor. O Macie procura documentos sigilosos esquecidos nas mesas. O Security Hub é a central com todas as telas. O Detective é o investigador que reconstrói a noite do crime.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use para">
+
+- GuardDuty: ligar em todas as contas, como alarme básico
+- Inspector: verificação contínua de EC2, containers e Lambda
+- Macie: leis de dados pessoais, com dados no S3
+- Security Hub: muitas contas e muitos alertas
+
+</Usar>
+<Evitar titulo="Não espere que">
+
+- O GuardDuty bloqueie o ataque: ele avisa, e o Lambda ou a equipe age
+- O Inspector ache dados pessoais → Macie
+- O Macie analise o RDS ou o EBS: ele trabalha com o S3
+- O Security Hub detecte sozinho: ele reúne o que os outros acham
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="GuardDuty vs Inspector vs Macie">
+
+|              | GuardDuty                          | Inspector                     | Macie                      |
+| ------------ | ---------------------------------- | ----------------------------- | -------------------------- |
+| Procura      | Ameaças em andamento               | Falhas que podem ser exploradas | Dados sensíveis          |
+| Olha para    | CloudTrail, Flow Logs, DNS e mais  | EC2, ECR, Lambda              | Objetos no S3              |
+| Exemplo      | EC2 falando com servidor malicioso | Biblioteca com CVE crítica    | Planilha com CPFs          |
+| Momento      | Durante o ataque                   | Antes do ataque               | Antes do vazamento         |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  G[GuardDuty · ameaças]:::coral --> H[Security Hub · painel]:::destaque
+  I[Inspector · falhas]:::amarelo --> H
+  M[Macie · dados no S3]:::lilas --> H
+  H --> E[EventBridge]:::cinza
+  E --> L([Lambda isola · SNS avisa]):::menta
+  G -.->|investigar| D[Detective]:::azul
+```
+
+```mermaid-en
+flowchart TD
+  G[GuardDuty · threats]:::coral --> H[Security Hub · dashboard]:::destaque
+  I[Inspector · flaws]:::amarelo --> H
+  M[Macie · data in S3]:::lilas --> H
+  H --> E[EventBridge]:::cinza
+  E --> L([Lambda isolates · SNS alerts]):::menta
+  G -.->|investigate| D[Detective]:::azul
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Vulnerabilidade” → **Inspector**. “Ameaça” ou “atividade maliciosa” → **GuardDuty**. É a troca mais comum entre as alternativas.
+</Atencao>
+
+<Atencao>
+A alternativa em que o GuardDuty **bloqueia** sozinho o tráfego está errada. Ele gera o finding. O bloqueio vem de um EventBridge + Lambda.
+</Atencao>
+
+<Atencao>
+“Quem mudou este recurso?” é **CloudTrail**. “A configuração está dentro da regra?” é **AWS Config**. Nenhum dos dois detecta ameaças.
+</Atencao>
+
+<Dica>
+Macete: **G**uarda vê o ladrão, **I**nspetor vê a falha, **M**acie vê os dados, **H**ub junta, **D**etetive investiga.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>GuardDuty acha ameaças, Inspector acha falhas, Macie acha dados pessoais no S3, Security Hub junta tudo e Detective investiga; para reagir, EventBridge + Lambda.</Resumo>

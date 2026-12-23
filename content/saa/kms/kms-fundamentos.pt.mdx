@@ -1,0 +1,253 @@
+---
+title: "KMS: tipos de chave, key policy, envelope, rotação e CloudHSM"
+domain: security
+order: 1
+tags: [kms, criptografia, chave, key-policy, cloudhsm, seguranca]
+relatedServices: [segredos-certificados, s3-criptografia, ebs-volumes, iam-policy, cloudfront-seguranca]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Conceitos do AWS KMS (tipos de chave)"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+  - title: "Key policies"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+  - title: "Permitir que outra conta use uma chave"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html"
+  - title: "Data keys"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/data-keys.html"
+  - title: "Rotação de chaves"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+  - title: "Chaves multi-Region"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html"
+  - title: "Excluir chaves (espera de 7 a 30 dias)"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html"
+  - title: "Importar material de chave (BYOK)"
+    url: "https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html"
+  - title: "O que é o AWS CloudHSM?"
+    url: "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html"
+flashcards:
+  - id: kms-tipos-chave
+    front: "Volumes EBS usam a chave aws/ebs. A empresa agora quer editar a key policy, desativar a chave e escolher o período de rotação. O que fazer?"
+    back: "Usar uma customer managed key. Nas chaves aws/… (AWS managed), quem define policy e rotação é a AWS."
+    why: "Macete: quer mandar na chave → customer managed. Só quer criptografar sem trabalho → chave da AWS."
+  - id: kms-envelope
+    front: "Uma aplicação precisa criptografar arquivos de vários GB com o KMS. Dá para mandar o arquivo para o KMS?"
+    back: "Não: o KMS só criptografa até 4 KB direto. Peça uma data key (GenerateDataKey), criptografe o arquivo localmente e guarde a data key criptografada junto dele."
+    why: "Isso é envelope encryption: a chave do KMS protege a data key, e a data key protege o arquivo."
+  - id: kms-rotacao
+    front: "Depois da rotação automática de uma customer managed key, é preciso recriptografar os dados antigos ou mudar a aplicação?"
+    back: "Não. O ID da chave continua o mesmo, e o KMS guarda o material antigo para abrir os dados antigos."
+    why: "Por padrão, a rotação automática é a cada 365 dias. Chaves assimétricas e com material importado não têm rotação automática."
+  - id: kms-multi-region
+    front: "Uma aplicação criptografa dados numa região e precisa abri-los em outra, sem chamar o KMS da região de origem. O que usar?"
+    back: "Chaves multi-Region do KMS: mesma chave (mesmo ID e material) replicada nas regiões escolhidas."
+    why: "Uma chave comum só existe na região em que foi criada."
+  - id: kms-exclusao
+    front: "Um administrador mandou excluir uma chave do KMS por engano há 2 dias. Os dados estão perdidos?"
+    back: "Não: a exclusão espera de 7 a 30 dias, e dá para cancelar nesse período. Depois disso, os dados ficam ilegíveis para sempre."
+    why: "Na dúvida se a chave ainda é usada, desative em vez de excluir. Desativar é reversível."
+  - id: kms-snapshot-conta
+    front: "Um snapshot de EBS criptografado com a chave aws/ebs precisa ir para outra conta. Como fazer?"
+    back: "Copiar o snapshot com uma customer managed key, liberar a outra conta na key policy e compartilhar o snapshot."
+    why: "A key policy das chaves AWS managed não pode ser editada, então não dá para liberar outra conta nela."
+  - id: kms-cloudhsm
+    front: "Por norma, as chaves precisam ficar em hardware dedicado (single-tenant), e nem a AWS pode ter acesso a elas. KMS ou CloudHSM?"
+    back: "AWS CloudHSM: módulos de hardware só seus, em que só você controla as chaves e os usuários."
+    why: "O KMS é gerenciado e compartilhado (multi-tenant). Se a norma não pede hardware dedicado, KMS dá menos trabalho."
+  - id: kms-assimetrica
+    front: "Um parceiro sem conta na AWS precisa criptografar arquivos que só a sua empresa pode abrir. Que chave do KMS usar?"
+    back: "Uma chave assimétrica: o parceiro criptografa com a chave pública, que pode ser baixada, e a chave privada nunca sai do KMS."
+  - id: kms-byok
+    front: "A empresa é obrigada a gerar as próprias chaves fora da AWS, mas quer usá-las no S3 e no EBS. O que fazer?"
+    back: "Importar o material da chave para uma chave do KMS (BYOK, bring your own key)."
+    why: "Você passa a cuidar da cópia de segurança e da validade do material. Não há rotação automática."
+quiz:
+  - id: kmsq-auditoria
+    question: "Uma empresa criptografa RDS, EBS e S3. A auditoria quer saber quem usou cada chave e exige poder bloquear o uso de uma chave na hora. O que atende com menos esforço?"
+    answer: C
+    options:
+      - text: "Chaves AWS owned, que são o padrão de vários serviços."
+        why: "Elas ficam em contas da AWS. Você não vê o uso nem pode bloquear."
+      - text: "Um cluster do CloudHSM."
+        why: "Dá controle, mas exige cuidar do cluster e dos usuários. É muito mais esforço."
+      - text: "Customer managed keys no KMS, com os registros do CloudTrail."
+        why: "Você pode desativar a chave na hora, e o CloudTrail registra cada chamada ao KMS."
+      - text: "Criptografar os dados na aplicação, com uma chave salva no código."
+        why: "Chave no código é uma falha de segurança, e não há auditoria."
+  - id: kmsq-conta
+    question: "Uma role da conta B precisa usar uma customer managed key da conta A. Quais permissões são necessárias?"
+    answer: A
+    options:
+      - text: "A key policy na conta A liberando a conta B, e uma policy do IAM na conta B liberando a role."
+        why: "Entre contas, os dois lados precisam permitir."
+      - text: "Só a policy do IAM na conta B."
+        why: "A chave é da conta A. Sem a key policy, o pedido é negado."
+      - text: "Só a key policy na conta A."
+        why: "A role da conta B também precisa de permissão no IAM da própria conta."
+      - text: "Uma cópia da chave na conta B."
+        why: "O material de uma chave criada no KMS não pode ser exportado."
+  - id: kmsq-hsm
+    question: "Um banco precisa guardar chaves em hardware exclusivo e gerenciar os usuários do equipamento, sem acesso da AWS às chaves. O que usar?"
+    answer: D
+    options:
+      - text: "KMS com customer managed key."
+        why: "Você controla a permissão, mas o hardware é compartilhado e gerenciado pela AWS."
+      - text: "KMS com material importado."
+        why: "A chave vem de fora, mas continua no hardware compartilhado do KMS."
+      - text: "Secrets Manager."
+        why: "Guarda senhas e segredos. Não é um hardware de chaves."
+      - text: "AWS CloudHSM, com HSMs em mais de uma AZ."
+        why: "É hardware dedicado, com chaves e usuários só seus. Mais de uma AZ dá alta disponibilidade."
+  - id: kmsq-regiao
+    question: "Uma aplicação criptografa dados no cliente em us-east-1 e grava numa DynamoDB global table. A aplicação em eu-west-1 precisa ler os dados com baixa latência, mesmo se us-east-1 cair. Qual chave usar?"
+    answer: B
+    options:
+      - text: "Uma chave de uma região só, em us-east-1."
+        why: "A leitura na Europa dependeria do KMS de us-east-1."
+      - text: "Uma chave multi-Region, com réplica em eu-west-1."
+        why: "A réplica tem o mesmo material, então abre os dados localmente."
+      - text: "Duas chaves diferentes, uma em cada região."
+        why: "Uma chave não abre o que a outra criptografou."
+      - text: "A chave AWS managed do DynamoDB."
+        why: "Ela serve para a criptografia do serviço, não para a criptografia feita no cliente."
+  - id: kmsq-exclusao
+    question: "A equipe quer remover uma chave antiga do KMS, mas não tem certeza se algum dado ainda depende dela. Qual a ação mais segura?"
+    answer: B
+    options:
+      - text: "Agendar a exclusão com 7 dias de espera."
+        why: "Se ninguém notar o problema em 7 dias, os dados ficam ilegíveis para sempre."
+      - text: "Desativar a chave e acompanhar erros de uso antes de decidir."
+        why: "Desativar é reversível. Se algo falhar, basta ativar de novo."
+      - text: "Apagar a key policy."
+        why: "Toda chave precisa de uma key policy, e isso não mostra quem depende dela."
+      - text: "Girar a chave."
+        why: "A rotação troca o material, mas não diz se a chave ainda é usada."
+---
+
+## Definição
+
+<Definicao>
+O **AWS KMS** (Key Management Service) cria e guarda **chaves de criptografia** e controla **quem pode usá-las**. A chave não sai do KMS: os serviços (S3, EBS, RDS, SQS…) pedem para ele criptografar ou abrir os dados. Cada uso fica registrado no **CloudTrail**.
+</Definicao>
+
+## Pontos-chave
+
+- **Customer managed key**: você cria, define a **key policy**, a rotação, e pode desativar ou excluir.
+- **AWS managed key** (aws/s3, aws/ebs…): criada pela AWS na sua conta. Você vê, mas não edita.
+- Toda chave tem uma ==**key policy**==. É o controle principal, e as policies do IAM completam.
+- **Outra conta**: key policy na conta dona **e** policy do IAM na conta que usa.
+- **Envelope encryption**: o KMS protege a **data key**, e a data key protege o arquivo. Direto no KMS, só até 4 KB.
+- **Rotação automática**: a cada 365 dias por padrão, com o mesmo ID de chave e sem recriptografar nada.
+- Chaves são **regionais**. Para usar a mesma chave em várias regiões → **multi-Region**.
+- **Exclusão**: espera de **7 a 30 dias**. Na dúvida, **desative**.
+- **CloudHSM**: hardware **dedicado**, com chaves que só você controla.
+
+## Explicação
+
+Criptografar é fácil. O difícil é cuidar da chave: onde guardar, quem pode usar e quando trocar. Se a chave fica ao lado dos dados, quem rouba um leva o outro. O KMS separa as duas coisas: os dados ficam no S3 ou no EBS, e a chave fica no KMS, com permissão própria.
+
+Por isso, com uma customer managed key, ter acesso ao arquivo **não basta**. É preciso também ter permissão na chave.
+
+<Analogia>
+O KMS é o cofre de chaves da recepção de um prédio. A chave-mestra nunca sai do cofre. A key policy é a lista de quem pode pedir para usá-la, e o CloudTrail é o livro de assinaturas. O CloudHSM é ter um cofre só seu, que nem o dono do prédio consegue abrir.
+</Analogia>
+
+## Envelope encryption
+
+<EnvelopeKms />
+
+Mandar um arquivo de 5 GB pela rede até o KMS seria lento. Então só a chave viaja. É assim que S3, EBS e RDS usam o KMS por baixo dos panos.
+
+## Tipos de chave
+
+<Comparacao titulo="Quem manda na chave">
+
+|                       | AWS owned                  | AWS managed (aws/…)          | Customer managed             |
+| --------------------- | -------------------------- | ---------------------------- | ---------------------------- |
+| Fica em               | Conta da AWS               | Sua conta                    | Sua conta                    |
+| Edita a key policy?   | Não                        | Não                          | Sim                          |
+| Rotação               | A AWS decide               | Automática, definida pela AWS | Você liga e escolhe o período |
+| Usar em outra conta   | Não                        | Não                          | Sim, pela key policy         |
+| Custo                 | Grátis                     | Paga pelo uso                | Mensalidade + uso            |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use KMS para">
+
+- Criptografar dados em repouso nos serviços da AWS
+- Controlar e auditar quem usa cada chave
+- Compartilhar dados criptografados entre contas (customer managed key)
+- Assinar ou criptografar com chave pública e privada (assimétrica)
+
+</Usar>
+<Evitar titulo="Não use KMS para">
+
+- Guardar senhas e tokens → Secrets Manager
+- Norma que exige hardware dedicado → CloudHSM
+- Certificados HTTPS → ACM
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="KMS vs CloudHSM">
+
+|                       | KMS                                  | CloudHSM                                  |
+| --------------------- | ------------------------------------ | ----------------------------------------- |
+| Hardware              | Compartilhado, gerenciado pela AWS   | Dedicado (single-tenant)                  |
+| Quem controla a chave | Você, por key policy e IAM           | Só você, com usuários do próprio HSM      |
+| Alta disponibilidade  | Pronta                               | Você coloca HSMs em mais de uma AZ        |
+| Integração com a AWS  | Quase todos os serviços              | Pela aplicação, ou ligado ao KMS          |
+| Esforço               | Baixo                                | Alto                                      |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  R([Role na conta B]):::azul --> I{IAM da conta B permite?}:::amarelo
+  I -->|não| N[Acesso negado]:::coral
+  I -->|sim| K{Key policy da conta A permite?}:::amarelo
+  K -->|não| N
+  K -->|sim| D[Dados abertos]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  R([Role in account B]):::azul --> I{Account B IAM allows?}:::amarelo
+  I -->|no| N[Access denied]:::coral
+  I -->|yes| K{Account A key policy allows?}:::amarelo
+  K -->|no| N
+  K -->|yes| D[Data decrypted]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Compartilhar snapshot ou objeto criptografado com outra conta” → **customer managed key**. A alternativa que edita a key policy da chave aws/… está errada, porque ela não pode ser editada.
+</Atencao>
+
+<Atencao>
+“Hardware dedicado”, “single-tenant”, “só a empresa controla as chaves” → **CloudHSM**. Sem essas palavras, a resposta costuma ser **KMS**, com menos esforço.
+</Atencao>
+
+<Atencao>
+A alternativa que manda **recriptografar tudo** depois da rotação automática está errada. O KMS guarda o material antigo.
+</Atencao>
+
+<Dica>
+“Auditar o uso da chave” → KMS + CloudTrail. “Abrir em outra região” → chave multi-Region. “Trazer a própria chave” → material importado.
+</Dica>
+
+<Dica>
+O EBS ganhou uma opção mais nova: associar uma customer managed key ao snapshot sem copiá-lo antes. Materiais antigos, e a prova, usam o caminho clássico: copiar com a nova chave e compartilhar.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>KMS guarda as chaves e a key policy diz quem usa: customer managed para ter controle e compartilhar, data key para arquivos grandes, multi-Region para várias regiões e CloudHSM para hardware só seu.</Resumo>

@@ -1,0 +1,247 @@
+---
+title: "ElastiCache: cache em memória, Valkey/Redis vs Memcached e estratégias"
+domain: performance
+order: 1
+tags: [elasticache, cache, valkey, redis, memcached, sessao, memorydb]
+relatedServices: [dynamodb-recursos, dynamodb-fundamentos, rds-aurora, ec2-auto-scaling]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon ElastiCache?"
+    url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
+  - title: "Comparar Valkey, Memcached e Redis OSS"
+    url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html"
+  - title: "Estratégias de cache: lazy loading, write-through e TTL"
+    url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+  - title: "Multi-AZ e failover automático (Valkey e Redis OSS)"
+    url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/AutoFailover.html"
+  - title: "Componentes e ElastiCache Serverless"
+    url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.corecomponents.html"
+  - title: "O que é o Amazon MemoryDB?"
+    url: "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+flashcards:
+  - id: ec-quando
+    front: "A página inicial de uma loja repete as mesmas consultas num RDS, os dados mudam pouco e o banco está sobrecarregado. O que mais alivia o banco?"
+    back: "Um cache no ElastiCache: as leituras repetidas saem da memória, e o banco só recebe o que não está no cache."
+    why: "Read replica ajuda quando as leituras são muitas e variadas. Cache é para as mesmas leituras repetidas."
+  - id: ec-sessao
+    front: "Num Auto Scaling group, o usuário perde o login quando a instância que guardava a sessão dele é removida. Como resolver?"
+    back: "Guardar as sessões fora das instâncias, no ElastiCache (ou no DynamoDB). Qualquer instância passa a atender qualquer usuário."
+    why: "Sticky sessions prendem o usuário a uma instância. Quando ela sai, a sessão sai junto."
+  - id: ec-engine
+    front: "Quando escolher Valkey/Redis OSS e quando escolher Memcached no ElastiCache?"
+    back: "Valkey ou Redis OSS: réplicas, failover Multi-AZ, backup, persistência, pub/sub e estruturas como sorted sets. Memcached: cache simples, multithread, sem réplicas nem backup."
+    why: "Na dúvida, a prova quase sempre quer Valkey/Redis. Memcached só quando pede “o mais simples” ou “multithread”, e perder o cache não é problema."
+  - id: ec-ranking
+    front: "Um jogo precisa de um ranking dos jogadores atualizado em tempo real. O que usar?"
+    back: "ElastiCache for Valkey ou Redis OSS, com sorted sets: cada pontuação nova já entra na posição certa."
+  - id: ec-estrategias
+    front: "Qual a diferença entre lazy loading e write-through?"
+    back: "Lazy loading: só grava no cache o que foi lido (o primeiro acesso é um miss e o dado pode ficar velho). Write-through: grava no cache toda vez que grava no banco (sempre atualizado, mas guarda até o que ninguém lê)."
+    why: "Os dois combinam com TTL, que apaga do cache o que venceu."
+  - id: ec-dado-velho
+    front: "Depois de mudar o preço de um produto no banco, os clientes continuam vendo o preço antigo por horas. O cache usa lazy loading. O que ajustar?"
+    back: "Atualizar ou apagar a chave no cache quando o banco muda (write-through ou invalidação) e usar um TTL menor."
+  - id: ec-ha
+    front: "Se um nó do cache cair, a aplicação não pode ficar sem cache nem perder os dados dele. Como configurar?"
+    back: "ElastiCache for Valkey ou Redis OSS com réplicas em outras AZs e Multi-AZ com failover automático."
+    why: "O Memcached não tem réplicas: se o nó cai, os dados dele somem."
+  - id: ec-memorydb
+    front: "Uma aplicação quer um banco em memória compatível com Redis como banco principal, sem risco de perder dados. Qual serviço?"
+    back: "Amazon MemoryDB: em memória, com os dados gravados de forma durável em várias AZs."
+    why: "O ElastiCache é pensado como cache, na frente de outro banco. O MemoryDB é o próprio banco."
+quiz:
+  - id: ecq-engine
+    question: "Um cache guarda dados caros de calcular. Se um nó falhar, outro deve assumir sozinho, e a equipe quer backups diários do cache. Qual opção atende?"
+    answer: B
+    options:
+      - text: "ElastiCache for Memcached com vários nós."
+        why: "Vários nós dividem os dados, mas o Memcached não tem réplicas, failover nem backup."
+      - text: "ElastiCache for Valkey com réplicas e Multi-AZ."
+        why: "Tem failover automático para uma réplica e backups."
+      - text: "DAX na frente do banco."
+        why: "O DAX só funciona com o DynamoDB."
+      - text: "Guardar o cache no instance store das EC2."
+        why: "O disco local some com a instância e não é compartilhado."
+  - id: ecq-dado-velho
+    question: "Uma loja usa lazy loading com TTL de 24 horas no ElastiCache. Depois de uma promoção, os clientes continuam vendo o preço antigo. Qual a melhor correção?"
+    answer: D
+    options:
+      - text: "Desligar o cache durante as promoções."
+        why: "O banco voltaria a receber toda a carga justo no pico."
+      - text: "Trocar o engine para Memcached."
+        why: "O engine não muda quando o dado do cache é atualizado."
+      - text: "Aumentar o TTL para 7 dias."
+        why: "Deixaria o preço antigo por ainda mais tempo."
+      - text: "Atualizar o cache quando o preço muda no banco (write-through) e reduzir o TTL."
+        why: "O cache passa a receber o valor novo na hora, e o TTL limita quanto tempo um dado esquecido pode ficar."
+  - id: ecq-replica-vs-cache
+    question: "Analistas rodam centenas de consultas diferentes e pouco repetidas sobre um RDS for PostgreSQL, e isso deixa a aplicação lenta. O que resolve melhor?"
+    answer: A
+    options:
+      - text: "Criar uma read replica e mandar as consultas dos analistas para ela."
+        why: "A réplica recebe qualquer consulta de leitura e tira essa carga do banco principal."
+      - text: "Colocar um ElastiCache na frente do banco."
+        why: "O cache só ajuda quando a mesma consulta se repete. Aqui quase nada se repete."
+      - text: "Ativar o Multi-AZ."
+        why: "O standby do Multi-AZ não atende leituras."
+      - text: "Usar DAX."
+        why: "O DAX só funciona com o DynamoDB."
+  - id: ecq-memorydb
+    question: "Uma empresa quer usar um banco em memória compatível com Redis como banco principal de um app de pagamentos. Perder dados não é aceitável. O que usar?"
+    answer: C
+    options:
+      - text: "ElastiCache for Memcached."
+        why: "Não tem replicação nem persistência."
+      - text: "ElastiCache for Redis OSS sem réplicas."
+        why: "Sem réplica, a falha do nó pode levar os dados. E o ElastiCache é pensado como cache."
+      - text: "Amazon MemoryDB."
+        why: "Guarda os dados de forma durável em várias AZs, com a velocidade da memória."
+      - text: "DynamoDB com DAX."
+        why: "É uma boa dupla para performance, mas não é compatível com Redis como o enunciado pede."
+  - id: ecq-ranking
+    question: "Um app de corrida precisa mostrar o ranking dos 100 melhores tempos, atualizado a cada nova corrida, com milhões de usuários. Qual a solução mais simples e rápida?"
+    answer: A
+    options:
+      - text: "Sorted sets no ElastiCache for Valkey ou Redis OSS."
+        why: "A estrutura já mantém os itens ordenados pela pontuação, em memória."
+      - text: "Um SELECT com ORDER BY no RDS a cada abertura de tela."
+        why: "Funciona, mas sobrecarrega o banco com milhões de acessos."
+      - text: "Um Scan no DynamoDB ordenado no app."
+        why: "O Scan lê a tabela inteira a cada vez."
+      - text: "ElastiCache for Memcached."
+        why: "O Memcached só guarda valores simples, sem estrutura ordenada."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon ElastiCache** é um **cache em memória** gerenciado, compatível com **Valkey**, **Redis OSS** e **Memcached**. Ele fica na frente de um banco (RDS, Aurora, DynamoDB) ou de uma API lenta e devolve em microssegundos o que já foi buscado antes. Também serve para guardar **sessões** e montar **rankings** em tempo real.
+</Definicao>
+
+## Pontos-chave
+
+- Para **leituras repetidas**: alivia o banco e baixa a latência.
+- Guarda **sessões** fora das EC2: a aplicação fica **stateless** e o Auto Scaling pode remover instâncias sem derrubar ninguém.
+- **Valkey / Redis OSS**: réplicas, ==**Multi-AZ com failover automático**==, backup, persistência, pub/sub, **sorted sets** (rankings).
+- **Memcached**: simples e **multithread**, mas **sem réplicas, backup ou persistência**.
+- **Lazy loading** (cache-aside): grava no cache depois de um miss. **Write-through**: grava no cache junto com o banco. Os dois usam **TTL**.
+- **ElastiCache Serverless**: sem escolher nós nem capacidade.
+- Mudança no código: a **aplicação** decide o que guardar e quando ler do cache (no DAX, isso é transparente).
+- Segurança: fica **dentro da VPC** (security group), com criptografia em trânsito e em repouso e autenticação.
+- Banco principal em memória, durável → **MemoryDB**, não ElastiCache.
+
+## Explicação
+
+Um site de notícias mostra a mesma manchete para milhões de leitores. Sem cache, cada visita faz a mesma consulta no banco. Com o ElastiCache, a primeira visita busca no banco e guarda a resposta na memória por alguns minutos. As visitas seguintes recebem a resposta da memória, e o banco quase não trabalha.
+
+<CacheAside />
+
+O preço disso é o **dado velho**: se a manchete mudar no banco, o cache continua com a antiga até o TTL vencer. Por isso existem duas estratégias:
+
+| Estratégia     | Como funciona                                           | Vantagem                          | Cuidado                                     |
+| -------------- | ------------------------------------------------------- | --------------------------------- | ------------------------------------------- |
+| Lazy loading   | Lê do cache; no miss, busca no banco e grava no cache   | Só guarda o que alguém pede       | 1ª leitura lenta e dado pode ficar velho    |
+| Write-through  | Toda gravação no banco também grava no cache            | Cache sempre atualizado           | Guarda até o que ninguém lê; escrita mais lenta |
+| TTL            | Cada chave vence depois de um tempo                     | Limita quanto um dado fica velho  | TTL curto demais = muitos miss              |
+
+<Analogia>
+O cache é o post-it na tela do atendente. A primeira vez que alguém pergunta o telefone da filial, ele procura no sistema (lento) e anota num post-it. Nas próximas, só olha o post-it. Se a filial mudar de número e ninguém trocar o post-it, ele passa o número errado. O TTL é jogar fora os post-its de vez em quando.
+</Analogia>
+
+## Valkey/Redis OSS ou Memcached
+
+<Comparacao titulo="Valkey / Redis OSS vs Memcached">
+
+|                         | Valkey / Redis OSS                          | Memcached                          |
+| ----------------------- | ------------------------------------------- | ---------------------------------- |
+| Réplicas e failover     | Sim (Multi-AZ com failover automático)      | Não                                |
+| Backup e persistência   | Sim                                         | Não                                |
+| Estruturas de dados     | Strings, listas, hashes, sets, sorted sets, geoespacial | Só valores simples     |
+| Pub/sub                 | Sim                                         | Não                                |
+| Multithread             | Não                                         | Sim                                |
+| Quando usar             | Quase sempre: alta disponibilidade, sessões, rankings | Cache simples que pode ser perdido |
+
+</Comparacao>
+
+<Dica>
+O Valkey é o fork open source do Redis que a AWS passou a oferecer e recomendar. Para a prova, trate Valkey e Redis OSS como a mesma escolha.
+</Dica>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use ElastiCache para">
+
+- Mesmas consultas repetidas num banco relacional ou numa API lenta
+- Sessões de usuários fora das instâncias (aplicação stateless)
+- Rankings, contadores e filas leves em tempo real (Valkey/Redis OSS)
+- Reduzir custo do banco, que precisa de instâncias menores com o cache na frente
+
+</Usar>
+<Evitar titulo="Não use ElastiCache para">
+
+- Acelerar só o DynamoDB, com o mínimo de código → DAX
+- Banco principal em memória que não pode perder dados → MemoryDB
+- Muitas consultas diferentes e pouco repetidas → read replica
+- Conteúdo estático para usuários no mundo todo → CloudFront
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="ElastiCache vs DAX vs read replica vs MemoryDB">
+
+|                  | ElastiCache                    | DAX                          | Read replica (RDS/Aurora)       | MemoryDB                       |
+| ---------------- | ------------------------------ | ---------------------------- | ------------------------------- | ------------------------------ |
+| Para quê         | Cache de qualquer banco ou API | Cache só do DynamoDB         | Mais capacidade de leitura SQL  | Banco principal em memória     |
+| Código           | A aplicação cuida do cache     | Quase nenhuma mudança        | Apontar leituras para a réplica | Clientes Redis                 |
+| Consultas        | Chave-valor                    | API do DynamoDB              | Qualquer SQL                    | Comandos Redis                 |
+| Durável          | Não é o objetivo               | Não (é cache)                | Sim                             | Sim, em várias AZs             |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Usuários]):::azul --> ALB[ALB]:::cinza
+  ALB --> E1[EC2 · AZ a]:::menta
+  ALB --> E2[EC2 · AZ b]:::menta
+  E1 --> C[(ElastiCache · Valkey · sessões e cache)]:::destaque
+  E2 --> C
+  C -.->|cache miss| DB[(RDS)]:::lilas
+```
+
+```mermaid-en
+flowchart TD
+  U([Users]):::azul --> ALB[ALB]:::cinza
+  ALB --> E1[EC2 · AZ a]:::menta
+  ALB --> E2[EC2 · AZ b]:::menta
+  E1 --> C[(ElastiCache · Valkey · sessions and cache)]:::destaque
+  E2 --> C
+  C -.->|cache miss| DB[(RDS)]:::lilas
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Mesma consulta repetida” → **cache** (ElastiCache). “Muitas consultas diferentes de leitura” → **read replica**. “DynamoDB em microssegundos” → **DAX**.
+</Atencao>
+
+<Atencao>
+“Sessão perdida quando a instância sai” → sessões no **ElastiCache ou DynamoDB**. Sticky sessions **não** resolvem: o usuário continua preso a uma instância.
+</Atencao>
+
+<Atencao>
+“Alta disponibilidade”, “failover”, “backup”, “persistência” ou “ranking” → **Valkey/Redis OSS**. Memcached perde os dados quando o nó cai.
+</Atencao>
+
+<Dica>
+“Dado velho no cache” → write-through ou invalidar na escrita + TTL menor. “Banco em memória durável” → MemoryDB.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>ElastiCache guarda na memória o que é lido de novo e de novo (e as sessões): Valkey/Redis para alta disponibilidade e rankings, Memcached só para cache simples, com TTL para o dado não ficar velho.</Resumo>

@@ -9,6 +9,10 @@ import { RdsRestaurante } from "@/components/mdx/RdsRestaurante";
 import { S3Chaves } from "@/components/mdx/S3Chaves";
 import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
 import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
+import { CacheAside } from "@/components/mdx/CacheAside";
+import { EnvelopeKms } from "@/components/mdx/EnvelopeKms";
+import { GaRede } from "@/components/mdx/GaRede";
+import { SqsCiclo } from "@/components/mdx/SqsCiclo";
 import { StatefulStateless } from "@/components/mdx/StatefulStateless";
 import { VpcArquitetura } from "@/components/mdx/VpcArquitetura";
 import { SgFlow } from "@/components/mdx/SgFlow";
@@ -63,6 +67,14 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
 
     // Desenhos e animações de VPC e S3.
     StatefulStateless: () => <StatefulStateless lang={lang} />,
+    // SQS: ciclo da mensagem (envia, recebe, fica invisível, apaga), animado.
+    SqsCiclo: () => <SqsCiclo lang={lang} />,
+    // ElastiCache: cache miss → banco → grava; depois cache hit (animado).
+    CacheAside: () => <CacheAside lang={lang} />,
+    // Global Accelerator: internet pública (muitos saltos) vs edge + rede da AWS (animado).
+    GaRede: () => <GaRede lang={lang} />,
+    // KMS: envelope encryption (animado).
+    EnvelopeKms: () => <EnvelopeKms lang={lang} />,
     VpcArquitetura: () => <VpcArquitetura lang={lang} />,
     S3Chaves: () => <S3Chaves lang={lang} />,
     S3Lifecycle: () => <S3Lifecycle lang={lang} />,

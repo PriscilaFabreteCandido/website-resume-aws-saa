@@ -48,13 +48,21 @@
       { "slug": "s3", "order": 6, "tone": "coral", "name": { "pt": "S3", "en": "S3" } },
       { "slug": "lambda", "order": 7, "tone": "yellow", "name": { "pt": "Lambda", "en": "Lambda" } },
       { "slug": "sns", "order": 8, "tone": "lilac", "name": { "pt": "SNS", "en": "SNS" } },
-      { "slug": "service-quotas", "order": 9, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
-      { "slug": "datasync", "order": 10, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
-      { "slug": "athena", "order": 11, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
-      { "slug": "glue", "order": 12, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } },
-      { "slug": "rds", "order": 13, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } },
-      { "slug": "cognito", "order": 14, "tone": "lilac", "name": { "pt": "Cognito", "en": "Cognito" } },
-      { "slug": "organizations", "order": 15, "tone": "mint", "name": { "pt": "Organizations e SCP", "en": "Organizations and SCP" } }
+      { "slug": "sqs", "order": 9, "tone": "mint", "name": { "pt": "SQS", "en": "SQS" } },
+      { "slug": "kinesis", "order": 10, "tone": "coral", "name": { "pt": "Kinesis e Firehose", "en": "Kinesis and Firehose" } },
+      { "slug": "dynamodb", "order": 11, "tone": "sky", "name": { "pt": "DynamoDB", "en": "DynamoDB" } },
+      { "slug": "elasticache", "order": 12, "tone": "lilac", "name": { "pt": "ElastiCache", "en": "ElastiCache" } },
+      { "slug": "route53", "order": 13, "tone": "mint", "name": { "pt": "Route 53", "en": "Route 53" } },
+      { "slug": "cloudfront", "order": 14, "tone": "coral", "name": { "pt": "CloudFront e Global Accelerator", "en": "CloudFront and Global Accelerator" } },
+      { "slug": "kms", "order": 15, "tone": "yellow", "name": { "pt": "KMS, senhas e certificados", "en": "KMS, secrets and certificates" } },
+      { "slug": "deteccao-protecao", "order": 16, "tone": "lilac", "name": { "pt": "Detecção de ameaças, WAF e Shield", "en": "Threat detection, WAF and Shield" } },
+      { "slug": "service-quotas", "order": 17, "tone": "sky", "name": { "pt": "Service Quotas (cotas)", "en": "Service Quotas" } },
+      { "slug": "datasync", "order": 18, "tone": "mint", "name": { "pt": "DataSync", "en": "DataSync" } },
+      { "slug": "athena", "order": 19, "tone": "coral", "name": { "pt": "Athena", "en": "Athena" } },
+      { "slug": "glue", "order": 20, "tone": "yellow", "name": { "pt": "Glue", "en": "Glue" } },
+      { "slug": "rds", "order": 21, "tone": "sky", "name": { "pt": "RDS e Aurora", "en": "RDS and Aurora" } },
+      { "slug": "cognito", "order": 22, "tone": "lilac", "name": { "pt": "Cognito", "en": "Cognito" } },
+      { "slug": "organizations", "order": 23, "tone": "mint", "name": { "pt": "Organizations e SCP", "en": "Organizations and SCP" } }
     ],
     "domains": [
       {

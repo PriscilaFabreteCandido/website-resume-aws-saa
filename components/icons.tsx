@@ -83,6 +83,14 @@ export const NoteIcon = (p: IconProps) => (
     <path d="M15 3v5h5M8 13h8M8 17h5" />
   </svg>
 );
+/** Prancheta com itens marcados: atalho para os simulados. */
+export const ExamIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2" />
+    <rect x="9" y="2.5" width="6" height="3.5" rx="1" />
+    <path d="m8.5 13.5 2.5 2.5 4.5-5" />
+  </svg>
+);
 export const DotsIcon = (p: IconProps) => (
   <svg {...base(p)} fill="currentColor" stroke="none">
     <circle cx="5" cy="12" r="2" />

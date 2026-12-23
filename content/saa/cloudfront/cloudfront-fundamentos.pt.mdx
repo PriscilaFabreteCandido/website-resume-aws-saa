@@ -1,0 +1,237 @@
+---
+title: "CloudFront: CDN, cache, origens e funções na borda"
+domain: performance
+order: 1
+tags: [cloudfront, cdn, cache, edge, ttl, lambda-edge]
+relatedServices: [cloudfront-seguranca, global-accelerator, route53-fundamentos, s3-seguranca, elb-load-balancers]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon CloudFront?"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html"
+  - title: "Por quanto tempo o conteúdo fica no cache (TTL)"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html"
+  - title: "Invalidar arquivos"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html"
+  - title: "Failover de origem com origin groups"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html"
+  - title: "CloudFront Functions ou Lambda@Edge"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+  - title: "Preços do CloudFront (price classes)"
+    url: "https://aws.amazon.com/cloudfront/pricing/"
+  - title: "VPC origins (ALB, NLB e EC2 em subnets privadas)"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html"
+flashcards:
+  - id: cf-quando
+    front: "Imagens, vídeos e arquivos de um site em São Paulo carregam devagar para usuários da Europa e da Ásia. Como resolver com pouca mudança?"
+    back: "Colocar o CloudFront na frente: os arquivos ficam em cache nos edge locations perto dos usuários."
+    why: "Também tira carga da origem e reduz o custo de saída de dados dela."
+  - id: cf-invalidacao
+    front: "Um arquivo foi corrigido na origem, mas os usuários continuam recebendo a versão antiga pelo CloudFront. O que fazer?"
+    back: "Criar uma invalidação do caminho (ex.: /css/site.css). Para evitar o problema, use nomes com versão (site.v2.css)."
+    why: "O CloudFront entrega do cache até o TTL vencer. Por padrão, o TTL é de 24 horas."
+  - id: cf-origin-failover
+    front: "Se a origem principal do CloudFront falhar, os usuários devem continuar recebendo o conteúdo de uma origem reserva. O que configurar?"
+    back: "Um origin group com origem primária e secundária: em erro ou queda da primária, o CloudFront busca na secundária."
+    why: "Só vale para GET, HEAD e OPTIONS. Escritas (POST, PUT) não fazem failover."
+  - id: cf-behaviors
+    front: "Uma distribuição deve servir /api/* de um ALB, sem cache, e todo o resto de um bucket S3, com cache longo. Como configurar?"
+    back: "Duas origens e dois cache behaviors: /api/* aponta para o ALB com cache desligado, e o padrão (*) aponta para o S3."
+  - id: cf-functions-edge
+    front: "Quando usar CloudFront Functions e quando usar Lambda@Edge?"
+    back: "CloudFront Functions: lógica leve e muito rápida no pedido ou na resposta ao usuário (cabeçalhos, redirecionamentos, reescrita de URL). Lambda@Edge: lógica mais pesada, com acesso à rede, ao corpo da requisição ou na ida à origem."
+  - id: cf-dinamico
+    front: "O CloudFront só ajuda em conteúdo estático?"
+    back: "Não. Conteúdo dinâmico (APIs) também fica mais rápido: a conexão até o edge é curta e o resto do caminho vai pela rede da AWS, com conexões reaproveitadas."
+  - id: cf-price-class
+    front: "Os usuários de um site estão quase todos nos EUA e na Europa, e a empresa quer baixar o custo do CloudFront. O que ajustar?"
+    back: "Escolher uma price class menor, que usa só os edge locations das regiões mais baratas."
+    why: "Usuários de fora dessas regiões continuam sendo atendidos, só que de um edge mais longe."
+  - id: cf-vpc-origin
+    front: "O ALB de uma aplicação deve receber tráfego só do CloudFront, sem ficar exposto na internet. Qual a opção mais nova e direta?"
+    back: "CloudFront VPC origins: o ALB (ou NLB ou EC2) fica numa subnet privada, e o CloudFront é a única entrada."
+    why: "A forma clássica é ALB público com security group liberando só a prefix list do CloudFront."
+quiz:
+  - id: cfq-global
+    question: "Um site de notícias hospedado num bucket S3 em us-east-1 tem leitores no mundo todo e reclamações de lentidão fora dos EUA. O que melhora mais com menos esforço?"
+    answer: C
+    options:
+      - text: "Replicar o bucket para outras regiões com Cross-Region Replication."
+        why: "Melhoraria a velocidade, mas exige roteamento por região e paga armazenamento em dobro."
+      - text: "Ativar o S3 Transfer Acceleration."
+        why: "Acelera uploads e downloads de longe, mas não guarda os arquivos em cache perto dos leitores."
+      - text: "Colocar uma distribuição do CloudFront na frente do bucket."
+        why: "Os arquivos ficam em cache nos edge locations perto dos leitores."
+      - text: "Usar o Global Accelerator na frente do bucket."
+        why: "O Global Accelerator não tem cache e não usa bucket S3 como endpoint."
+  - id: cfq-versao
+    question: "Depois de cada deploy, os usuários veem o CSS antigo por horas. A equipe faz várias publicações por dia e quer evitar invalidações. Qual a melhor prática?"
+    answer: A
+    options:
+      - text: "Usar nomes de arquivo com versão (site.v42.css) a cada deploy."
+        why: "O nome novo não está no cache, então os usuários recebem a versão nova na hora."
+      - text: "Desligar o cache do CloudFront."
+        why: "Perde o benefício do CDN."
+      - text: "Aumentar o TTL padrão."
+        why: "A versão antiga ficaria ainda mais tempo."
+      - text: "Criar uma distribuição nova a cada deploy."
+        why: "Exagero: muda o domínio e demora."
+  - id: cfq-failover
+    question: "Uma distribuição serve imagens de um bucket S3 em us-east-1. A empresa quer que as imagens continuem disponíveis se o bucket ficar inacessível. O que fazer?"
+    answer: D
+    options:
+      - text: "Política de failover do Route 53 entre dois buckets."
+        why: "O DNS aponta para o CloudFront, não para os buckets."
+      - text: "Ativar o versionamento do bucket."
+        why: "Protege contra exclusão, não contra o bucket ficar inacessível."
+      - text: "Aumentar o TTL para o cache durar mais."
+        why: "Ajuda um pouco, mas arquivos fora do cache continuariam falhando."
+      - text: "Replicar o bucket para outra região e criar um origin group com os dois buckets."
+        why: "Se a origem primária falha, o CloudFront busca a mesma imagem na secundária."
+  - id: cfq-funcao
+    question: "Um site precisa redirecionar usuários para /pt ou /en conforme o cabeçalho de idioma, em todas as requisições, com o menor custo e latência. O que usar?"
+    answer: B
+    options:
+      - text: "Lambda@Edge no origin request."
+        why: "Funciona, mas é mais caro e mais lento para uma lógica tão simples."
+      - text: "CloudFront Functions no viewer request."
+        why: "Feitas para lógica leve, como redirecionar e reescrever URLs, em cada requisição."
+      - text: "Um Lambda atrás do API Gateway."
+        why: "Adiciona um salto e uma região, perdendo a vantagem da borda."
+      - text: "Uma regra do Route 53 por idioma."
+        why: "O DNS não lê cabeçalhos HTTP."
+  - id: cfq-api
+    question: "Uma API REST num ALB em us-east-1 tem respostas diferentes para cada usuário e clientes no mundo todo. A empresa quer reduzir a latência sem mudar o código. O que usar?"
+    answer: A
+    options:
+      - text: "CloudFront com cache desligado para a API."
+        why: "Mesmo sem cache, o usuário conecta num edge perto, e o resto vai pela rede da AWS."
+      - text: "ElastiCache na frente do ALB."
+        why: "Exige mudar o código e não aproxima a conexão do usuário."
+      - text: "Mais instâncias no Auto Scaling group."
+        why: "Ajuda a capacidade, não a distância até os usuários."
+      - text: "S3 Transfer Acceleration."
+        why: "Serve para o S3, não para uma API num ALB."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon CloudFront** é a **CDN** (rede de entrega de conteúdo) da AWS. Ele guarda cópias do seu conteúdo em **centenas de edge locations** pelo mundo e entrega ao usuário a partir do mais perto. A **origem** (S3, ALB, EC2, API Gateway ou qualquer servidor HTTP) só é consultada quando o arquivo não está no cache ou venceu.
+</Definicao>
+
+## Pontos-chave
+
+- **Distribuição** = a configuração do CloudFront, com um domínio (d123.cloudfront.net) ou o seu próprio (alias no Route 53).
+- **Origens**: S3, ALB, NLB, EC2, API Gateway, MediaStore ou servidor HTTP fora da AWS.
+- **Cache behaviors**: regras por caminho (/api/*, /img/*), cada uma com origem e cache próprios.
+- **TTL** padrão de ==**24 horas**== (ajustável, ou definido pela origem com `Cache-Control`).
+- Arquivo velho no cache → **invalidação** ou **nome com versão**.
+- **Origin group**: failover para uma origem reserva, só para **GET, HEAD e OPTIONS**.
+- **CloudFront Functions**: leve e rápida, no pedido ou na resposta ao usuário. **Lambda@Edge**: mais poder, acesso à rede e à origem.
+- Também acelera **conteúdo dinâmico**: conexão curta até o edge e o resto pela rede da AWS.
+- **Price class**: usa menos edge locations para pagar menos.
+- Transferência da origem da AWS para o CloudFront é **grátis**. Paga-se a saída do CloudFront para o usuário.
+
+## Explicação
+
+Sem CDN, um leitor no Japão baixa cada imagem de um bucket nos EUA, atravessando o oceano a cada clique. Com o CloudFront, o primeiro leitor japonês busca a imagem nos EUA e ela fica guardada no edge de Tóquio. Os próximos leitores recebem de Tóquio, em milissegundos.
+
+Entre o edge e a origem, há os **regional edge caches**: caches maiores que guardam o que já saiu dos edges menores, para a origem ser consultada ainda menos.
+
+<Analogia>
+O CloudFront é uma rede de bancas de jornal. A gráfica (a origem) fica numa cidade só. As bancas (edge locations) ficam em cada bairro, com os jornais mais pedidos. Quem compra vai à banca da esquina. Se a banca não tem, ela pede à distribuidora regional (regional edge cache) e, só em último caso, à gráfica. O TTL é a data do jornal: depois dela, a banca busca a edição nova.
+</Analogia>
+
+## Funções na borda
+
+<Comparacao titulo="CloudFront Functions vs Lambda@Edge">
+
+|                     | CloudFront Functions                  | Lambda@Edge                                 |
+| ------------------- | ------------------------------------- | ------------------------------------------- |
+| Onde roda           | Edge locations                        | Regional edge caches                        |
+| Quando roda         | Pedido e resposta do usuário (viewer) | Viewer e também na ida e volta da origem    |
+| Duração             | Menos de 1 milissegundo               | Até 30 segundos                             |
+| Acesso à rede       | Limitado                              | Sim, qualquer destino                       |
+| Uso típico          | Cabeçalhos, redirecionar, reescrever URL, validar token | Autenticação mais complexa, gerar resposta, chamar outros serviços |
+| Custo               | Mais barato                           | Mais caro                                   |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use CloudFront para">
+
+- Site estático no S3 com usuários espalhados
+- Vídeos, imagens e downloads pesados
+- APIs e sites dinâmicos com usuários longe da região
+- Proteger a origem: HTTPS, WAF, Shield e acesso só pelo CloudFront (ver `cloudfront-seguranca`)
+- Reduzir o custo de saída de dados da origem
+
+</Usar>
+<Evitar titulo="Não use CloudFront para">
+
+- Tráfego que não é HTTP/HTTPS (UDP, jogos, VoIP, TCP genérico) → Global Accelerator
+- IPs fixos para liberar em firewall de clientes → Global Accelerator
+- Acelerar o envio de arquivos grandes para um bucket → S3 Transfer Acceleration (ou upload em várias partes)
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="CloudFront vs replicar a origem em várias regiões">
+
+|                      | CloudFront                           | Origem em várias regiões                        |
+| -------------------- | ------------------------------------ | ----------------------------------------------- |
+| Esforço              | Uma distribuição                     | Replicar dados e rotear (Route 53)              |
+| Conteúdo             | Cache, com TTL                       | Cópias completas e atualizadas                  |
+| Escrita              | Repassada para a origem              | Local em cada região                            |
+| Melhor para          | Leitura de conteúdo repetido         | Escrita local ou resiliência a queda de região  |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U1([Leitor · Tóquio]):::azul --> E1[Edge · Tóquio]:::lilas
+  U2([Leitor · Paris]):::azul --> E2[Edge · Paris]:::lilas
+  E1 -->|miss| RC[Regional edge cache]:::cinza
+  E2 -->|miss| RC
+  RC -->|/img/* · cache longo| S3[(S3 · us-east-1)]:::destaque
+  RC -->|/api/* · sem cache| ALB[ALB · us-east-1]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  U1([Reader · Tokyo]):::azul --> E1[Edge · Tokyo]:::lilas
+  U2([Reader · Paris]):::azul --> E2[Edge · Paris]:::lilas
+  E1 -->|miss| RC[Regional edge cache]:::cinza
+  E2 -->|miss| RC
+  RC -->|/img/* · long cache| S3[(S3 · us-east-1)]:::destaque
+  RC -->|/api/* · no cache| ALB[ALB · us-east-1]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Conteúdo estático para usuários no mundo todo” → **CloudFront**. Replicar o bucket para outras regiões funciona, mas custa mais e dá mais trabalho.
+</Atencao>
+
+<Atencao>
+“UDP”, “IP fixo” ou “não é HTTP” → **Global Accelerator**, não CloudFront.
+</Atencao>
+
+<Atencao>
+O failover de origem só cobre **GET, HEAD e OPTIONS**. Um enunciado com escrita (POST) não é resolvido pelo origin group.
+</Atencao>
+
+<Dica>
+“Arquivo antigo no cache” → invalidação ou nome com versão. “Lógica leve na borda” → CloudFront Functions. “Lógica pesada na borda” → Lambda@Edge. “Custo menor com público concentrado” → price class.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>CloudFront é a CDN da AWS: cacheia nos edges perto do usuário, busca na origem só no miss, troca de origem no failover, roda funções na borda e acelera até APIs sem cache.</Resumo>

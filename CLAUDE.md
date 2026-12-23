@@ -42,7 +42,7 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `sns`, `service-quotas`, `datasync`, `athena`, `glue`; o domínio da prova
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `sns`, `sqs`, `kinesis`, `dynamodb`, `elasticache`, `route53`, `cloudfront`, `kms`, `deteccao-protecao`, `service-quotas`, `datasync`, `athena`, `glue`; o domínio da prova
 vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)
@@ -151,6 +151,17 @@ vem do campo `domain` de cada conceito).
   e `options` (4 itens com `text` e `why`). O `why` de cada alternativa explica por que ela está certa ou errada.
 - Cenário de prova com distratores plausíveis (o que “funciona, mas não é o melhor”). Varie a letra da certa.
 - Mesmas restrições dos flashcards: só o que a prova cobra, nada de CLI/console/números que não caem.
+
+### Simulados (`content/_simulados/`)
+
+- Pedido do usuário (21/12/2026): 3 simulados com foco em passar e decorar, com o porquê do erro e o conteúdo ligado.
+  Ícone de prancheta no header, ao lado dos flashcards. Rotas `/simulados/` e `/simulados/<slug>/`.
+- Um arquivo por prova (`<slug>.pt.md`, só frontmatter), 25 questões na proporção dos domínios: 8 segurança, 6 resiliência,
+  6 performance, 5 custo. `ok` = certas (1, ou 2 em “Quais DUAS”), `no` = 3 erradas, sempre `[texto, porquê]`.
+  A letra da certa é sorteada no build (`lib/exam-content.ts`): não cite letras nos textos.
+- `rule` = regra curta para decorar. `ref` = chave do conceito (`saa/s3/s3-classes`) ou, sem página no site, link da
+  documentação da AWS. **Criou a página do assunto? Troque o `ref` para ela.** Referência errada quebra o build.
+- **Nunca mude o `id`** de uma questão: a prova em andamento é salva por ele (`lib/exams.ts`).
 
 ### Revisão contra a documentação (agente `revisor-aws`)
 

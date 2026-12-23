@@ -1,0 +1,241 @@
+---
+title: "Kinesis: Data Streams, Firehose e análise em tempo real"
+domain: performance
+order: 1
+tags: [kinesis, streaming, firehose, tempo-real, flink, msk]
+relatedServices: [sqs-fundamentos, sns-fundamentos, glue-fundamentos, athena-fundamentos, lambda-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Kinesis Data Streams?"
+    url: "https://docs.aws.amazon.com/streams/latest/dev/introduction.html"
+  - title: "Modos de capacidade: on-demand e provisionado"
+    url: "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html"
+  - title: "Cotas e limites do Kinesis Data Streams"
+    url: "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+  - title: "Retenção de dados (até 365 dias)"
+    url: "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html"
+  - title: "Enhanced fan-out (consumidores com vazão dedicada)"
+    url: "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+  - title: "O que é o Amazon Data Firehose?"
+    url: "https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html"
+  - title: "Firehose: conversão para Parquet e ORC"
+    url: "https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html"
+  - title: "Firehose: transformar dados com Lambda"
+    url: "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
+  - title: "O que é o Managed Service for Apache Flink?"
+    url: "https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html"
+  - title: "O que é o Amazon MSK?"
+    url: "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+flashcards:
+  - id: kds-quando
+    front: "Milhares de sensores mandam dados sem parar. Três aplicações precisam ler os mesmos dados em tempo real e poder reler as últimas horas. O que usar?"
+    back: "Kinesis Data Streams: guarda os dados por um período e deixa vários consumidores lerem (e relerem) o mesmo fluxo."
+    why: "No SQS, a mensagem é apagada depois de processada e vai para um consumidor só. O SNS não guarda nada para reler."
+  - id: kds-ordem
+    front: "Os eventos de cada usuário precisam ser processados na ordem em que aconteceram. Como garantir no Kinesis Data Streams?"
+    back: "Usar o ID do usuário como partition key: todos os eventos dele vão para o mesmo shard, e a ordem vale dentro do shard."
+  - id: kds-hot-shard
+    front: "Um stream dá erro de vazão (ProvisionedThroughputExceeded) num shard, enquanto os outros estão quase parados. Qual a causa e a correção?"
+    back: "Partition key mal distribuída (hot shard). Use uma chave com muitos valores diferentes, como o ID do usuário ou do pedido, em vez do país ou da data."
+    why: "Mais shards só ajudam se a chave espalhar os dados entre eles."
+  - id: kds-on-demand
+    front: "Um stream novo tem tráfego imprevisível e a equipe não quer calcular quantos shards precisa. Qual modo usar?"
+    back: "On-demand: o Kinesis ajusta a capacidade sozinho. No provisionado, você escolhe o número de shards (cada um aceita 1 MB/s ou 1.000 registros/s de escrita)."
+  - id: kds-retencao
+    front: "Um bug corrompeu o processamento, e a equipe quer reprocessar a última semana de dados do stream. O que precisava estar configurado?"
+    back: "Retenção maior: o padrão é 24 horas, e dá para estender até 365 dias. Com os dados no stream, é só ler de novo a partir de um ponto no tempo."
+  - id: kds-efo
+    front: "Cinco aplicações leem o mesmo stream e ficam lentas porque dividem a leitura de cada shard. O que usar?"
+    back: "Enhanced fan-out: cada consumidor recebe 2 MB/s por shard só para ele, com os dados empurrados pelo Kinesis."
+    why: "Sem ele, todos os consumidores dividem 2 MB/s por shard."
+  - id: kfh-entrega
+    front: "Uma empresa quer levar um fluxo de eventos para o S3 (ou Redshift, OpenSearch, Splunk), já em Parquet, sem escrever nem manter consumidores. O que usar?"
+    back: "Amazon Data Firehose (antigo Kinesis Data Firehose): junta os dados em lotes, transforma (com Lambda), converte e entrega. É quase em tempo real, não instantâneo."
+    why: "Firehose não guarda os dados para reler e não tem vários consumidores: ele só entrega no destino."
+  - id: kfa-flink
+    front: "É preciso calcular em tempo real a média de vendas por minuto e detectar valores fora do normal num stream. Qual serviço usar?"
+    back: "Amazon Managed Service for Apache Flink (antigo Kinesis Data Analytics), que analisa o fluxo com SQL, Java, Scala ou Python."
+  - id: msk-kafka
+    front: "Uma empresa já usa Apache Kafka e quer levá-lo para a AWS sem reescrever produtores e consumidores. O que usar?"
+    back: "Amazon MSK (Managed Streaming for Apache Kafka): Kafka gerenciado pela AWS, compatível com as aplicações atuais."
+quiz:
+  - id: kinq-firehose
+    question: "Uma empresa quer guardar no S3 os logs de clique de um site, em formato colunar, para consultar com Athena. Um atraso de alguns minutos é aceitável, e a equipe quer o mínimo de operação. O que usar?"
+    answer: B
+    options:
+      - text: "Kinesis Data Streams com uma aplicação consumidora em EC2 que grava no S3."
+        why: "Funciona, mas a equipe teria que escrever e manter o consumidor e os servidores."
+      - text: "Amazon Data Firehose, convertendo para Parquet e entregando no S3."
+        why: "É sem servidor, junta em lotes, converte e entrega sozinho. Alguns minutos de atraso cabem no buffer."
+      - text: "Uma fila SQS lida por funções Lambda que gravam cada clique no S3."
+        why: "Um objeto por clique é caro e ruim para o Athena, e ainda falta converter para colunar."
+      - text: "Amazon SNS com o S3 como assinante."
+        why: "O S3 não é um tipo de assinante do SNS."
+  - id: kinq-hot-shard
+    question: "Um stream com 10 shards recebe eventos de compras com o país como partition key. Quase todas as compras são do Brasil, e um shard dá erro de vazão enquanto os outros ficam parados. O que resolve?"
+    answer: D
+    options:
+      - text: "Dobrar o número de shards."
+        why: "Todas as compras do Brasil continuariam no mesmo shard."
+      - text: "Aumentar a retenção do stream."
+        why: "Retenção é quanto tempo o dado fica guardado, não quanto entra por segundo."
+      - text: "Trocar o stream por uma fila SQS FIFO."
+        why: "Muda a arquitetura inteira e não resolve uma escolha de chave."
+      - text: "Usar como partition key o ID do pedido, que tem muitos valores diferentes."
+        why: "Uma chave com muitos valores espalha os eventos por todos os shards."
+  - id: kinq-replay
+    question: "Uma aplicação lê um Kinesis Data Stream com a retenção padrão. A equipe quer, no futuro, poder reprocessar até 7 dias de dados se um consumidor tiver um bug. O que fazer?"
+    answer: A
+    options:
+      - text: "Aumentar a retenção do stream para 7 dias."
+        why: "A retenção vai de 24 horas até 365 dias. Com os dados guardados, o consumidor pode reler a partir de uma data."
+      - text: "Ativar enhanced fan-out."
+        why: "Dá vazão de leitura dedicada, mas não guarda os dados por mais tempo."
+      - text: "Mudar o stream para o modo on-demand."
+        why: "Muda como a capacidade é ajustada, não a retenção."
+      - text: "Colocar uma DLQ do SQS no stream."
+        why: "Só guardaria registros que falharam, não todos os dados para reprocessar."
+  - id: kinq-flink
+    question: "Um banco quer detectar, em segundos, transações suspeitas olhando a média de gastos de cada cliente numa janela de 5 minutos, direto no fluxo do Kinesis. O que usar?"
+    answer: C
+    options:
+      - text: "Amazon Athena consultando o S3 a cada 5 minutos."
+        why: "O Athena consulta dados já guardados. Chega tarde e repete a consulta inteira toda vez."
+      - text: "Amazon Data Firehose."
+        why: "Entrega o fluxo num destino, mas não faz análise em janelas de tempo."
+      - text: "Amazon Managed Service for Apache Flink lendo o stream."
+        why: "Foi feito para análise contínua do fluxo: janelas de tempo, agregações e detecção de anomalias."
+      - text: "AWS Glue com um job em lote de hora em hora."
+        why: "Em lote, de hora em hora, a detecção chegaria tarde demais."
+  - id: kinq-vs-sqs
+    question: "Um sistema gera tarefas de envio de nota fiscal. Cada tarefa deve ser feita por um único worker, e os workers crescem e diminuem conforme o volume. Qual serviço é o mais simples?"
+    answer: B
+    options:
+      - text: "Kinesis Data Streams, com um consumidor por shard."
+        why: "Funciona, mas exige pensar em shards e no controle de leitura. É para fluxos com vários leitores."
+      - text: "Amazon SQS."
+        why: "A fila entrega cada tarefa para um worker, que apaga depois de processar. Dá para escalar os workers pelo tamanho da fila."
+      - text: "Amazon SNS."
+        why: "Entregaria a tarefa para todos os assinantes, não para um só."
+      - text: "Amazon Data Firehose."
+        why: "Só entrega dados em destinos como o S3. Não distribui tarefas."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon Kinesis** é a família de serviços da AWS para **dados em streaming**: dados que chegam sem parar, como cliques, telemetria, logs e eventos de sensores. Os dois mais cobrados são o **Kinesis Data Streams**, que guarda o fluxo para várias aplicações lerem em tempo real, e o **Amazon Data Firehose**, que entrega o fluxo pronto em destinos como S3 e Redshift.
+</Definicao>
+
+## Pontos-chave
+
+- **Data Streams** = fluxo **guardado**: vários consumidores leem os mesmos dados e podem **reler**.
+- Os dados ficam em **shards**. A **partition key** decide o shard, e a **ordem vale dentro do shard**.
+- Provisionado: cada shard aceita **1 MB/s ou 1.000 registros/s** de escrita e entrega **2 MB/s** de leitura. **On-demand**: sem escolher shards.
+- Retenção: **24 horas** por padrão, até **365 dias**.
+- **Enhanced fan-out**: **2 MB/s por shard para cada consumidor**, sem dividir.
+- Registro de até **10 MiB** (materiais antigos dizem 1 MB).
+- **Firehose** = **entrega** sem código, quase em tempo real: junta em lotes, transforma com Lambda, converte para **Parquet/ORC** e grava em **S3, Redshift, OpenSearch, Splunk**, HTTP e outros. Não guarda para reler.
+- **Managed Service for Apache Flink** (antigo Kinesis Data Analytics) = **análise** contínua do fluxo (janelas, médias, anomalias).
+- **MSK** = **Kafka** gerenciado, para quem já usa Kafka.
+
+## Explicação
+
+Um app de entregas recebe a posição de cada entregador a cada 5 segundos. Esses dados interessam a várias equipes ao mesmo tempo: o mapa ao vivo, o cálculo do tempo de entrega e a detecção de fraude. Uma fila não serve, porque cada mensagem iria para um consumidor só e seria apagada. No **Kinesis Data Streams**, o fluxo fica guardado, e cada aplicação lê no seu ritmo, do ponto onde parou.
+
+Agora, se o objetivo é só **guardar tudo no S3** para analisar depois, ninguém precisa escrever um consumidor. O **Firehose** recebe o fluxo, junta em arquivos maiores, converte para Parquet e entrega no bucket.
+
+<Analogia>
+O Data Streams é a gravação de uma câmera de segurança: fica guardada por um tempo, e várias pessoas podem assistir, voltar e rever o mesmo trecho. O Firehose é o caminhão da mudança: pega as caixas, junta numa carga só e entrega no endereço. Não dá para pedir para ele mostrar de novo uma caixa que já entregou.
+</Analogia>
+
+## Shards e partition key
+
+O stream é dividido em **shards**, que são como pistas de uma estrada. Cada registro leva uma **partition key**, e o Kinesis usa essa chave para escolher a pista. A mesma chave sempre cai no mesmo shard, por isso a **ordem é garantida por chave**.
+
+A escolha da chave decide o desempenho. Uma chave com poucos valores, como o país, joga quase tudo num shard só: é o **hot shard**, que dá erro de vazão mesmo com os outros parados. Uma chave com muitos valores, como o ID do usuário ou do pedido, espalha o trabalho.
+
+| Modo          | Como funciona                                     | Quando usar                                   |
+| ------------- | ------------------------------------------------- | --------------------------------------------- |
+| Provisionado  | Você escolhe quantos shards (1 MB/s de escrita cada) | Tráfego previsível, controle fino de custo |
+| On-demand     | O Kinesis ajusta a capacidade sozinho             | Tráfego imprevisível ou stream novo           |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use Kinesis para">
+
+- Vários sistemas lendo o mesmo fluxo em tempo real (Data Streams)
+- Reprocessar dados recentes depois de um erro (Data Streams com retenção maior)
+- Levar logs, cliques e eventos para S3, Redshift ou OpenSearch sem código (Firehose)
+- Métricas e alertas sobre o fluxo em segundos (Managed Service for Apache Flink)
+
+</Usar>
+<Evitar titulo="Não use Kinesis para">
+
+- Distribuir tarefas, uma para cada worker → SQS
+- Notificar vários sistemas ou pessoas sobre um evento → SNS
+- Já ter aplicações em Kafka → MSK
+- Analisar dados já guardados no S3 → Athena
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Data Streams vs Firehose vs Flink vs MSK">
+
+|                    | Data Streams                        | Data Firehose                          | Managed Flink                    | MSK                          |
+| ------------------ | ----------------------------------- | -------------------------------------- | -------------------------------- | ---------------------------- |
+| Para quê           | Guardar o fluxo para vários leitores | Entregar o fluxo num destino           | Analisar o fluxo continuamente   | Kafka gerenciado             |
+| Tempo              | Tempo real                          | Quase em tempo real (buffer)           | Tempo real                       | Tempo real                   |
+| Reler os dados     | Sim, durante a retenção             | Não                                    | Lê de um stream                  | Sim, durante a retenção      |
+| Código             | Você escreve os consumidores        | Nenhum (Lambda opcional para transformar) | A aplicação de análise        | Produtores e consumidores Kafka |
+| Capacidade         | Shards ou on-demand                 | Escala sozinho                         | Escala sozinho                   | Brokers ou serverless        |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  P([Apps e sensores]):::azul --> K[Kinesis Data Streams · shards]:::destaque
+  K --> C1[Mapa ao vivo · Lambda]:::menta
+  K --> C2[Detecção de fraude · Flink]:::lilas
+  K --> F[Data Firehose]:::amarelo
+  F -->|Parquet, em lotes| S[(S3 · data lake)]:::cinza
+  S --> A([Athena]):::azul
+```
+
+```mermaid-en
+flowchart TD
+  P([Apps and sensors]):::azul --> K[Kinesis Data Streams · shards]:::destaque
+  K --> C1[Live map · Lambda]:::menta
+  K --> C2[Fraud detection · Flink]:::lilas
+  K --> F[Data Firehose]:::amarelo
+  F -->|Parquet, in batches| S[(S3 · data lake)]:::cinza
+  S --> A([Athena]):::azul
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Tempo real, vários consumidores, reler” → **Data Streams**. “Entregar no S3/Redshift/OpenSearch com o mínimo de esforço” → **Firehose**. O Firehose é **quase** em tempo real: se a questão pede milissegundos, ele está errado.
+</Atencao>
+
+<Atencao>
+Erro de vazão num shard só → **partition key** ruim (hot shard). Aumentar a retenção não tem nada a ver, e aumentar shards não resolve se a chave não mudar.
+</Atencao>
+
+<Atencao>
+Nomes antigos ainda aparecem: **Kinesis Data Firehose** agora é **Amazon Data Firehose**, e **Kinesis Data Analytics** agora é **Managed Service for Apache Flink**.
+</Atencao>
+
+<Dica>
+Fila de tarefas → SQS. Um evento para vários → SNS. Fluxo para vários leitores → Data Streams. Fluxo direto para o destino → Firehose. Análise no fluxo → Flink. Já usa Kafka → MSK.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Data Streams guarda o fluxo para vários leitores relerem (ordem por partition key), Firehose entrega o fluxo pronto no destino, e Flink analisa o fluxo em tempo real.</Resumo>

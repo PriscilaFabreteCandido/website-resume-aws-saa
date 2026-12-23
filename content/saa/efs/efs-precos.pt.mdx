@@ -1,0 +1,202 @@
+---
+title: "EFS: modelo de preço, classes e lifecycle"
+topic: EFS
+domain: cost
+order: 2
+tags: [efs, custo, preco, lifecycle, infrequent-access, archive, one-zone, throughput]
+relatedServices: [efs-fundamentos, s3-classes, custos-transferencia, ebs-volumes]
+status: estudando
+updatedAt: 2026-12-20
+references:
+  - title: "Preços do Amazon EFS"
+    url: "https://aws.amazon.com/efs/pricing/"
+  - title: "Classes de armazenamento do EFS"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/storage-classes.html"
+  - title: "Lifecycle management do EFS"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+  - title: "Performance do EFS (modos de throughput e cobrança)"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/performance.html"
+flashcards:
+  - id: efs-ia-cenario
+    front: "Um EFS tem muitos arquivos que quase ninguém abre depois de um mês, mas precisam continuar no mesmo caminho. Como reduzir o custo?"
+    back: "Lifecycle management para mover os arquivos para EFS IA (e Archive para os mais antigos). O caminho e a aplicação não mudam."
+    why: "Não precisa copiar para o S3 nem mudar a aplicação: o arquivo continua no mesmo diretório, só muda a classe."
+  - id: efs-volta-standard
+    front: "Um arquivo foi para o EFS IA e volta a ser muito lido. Como ele volta para o Standard?"
+    back: "Ligando a política “transition into Standard: on first access”: no primeiro acesso, o arquivo volta para o Standard."
+    why: "Sem essa opção ele fica no IA e cada leitura é cobrada."
+  - id: efs-one-zone
+    front: "Quando usar o EFS One Zone?"
+    back: "Quando os dados podem ser recriados ou já têm cópia (dev/teste, cache) e o custo importa mais que a disponibilidade: ele guarda os dados numa AZ só e custa menos."
+    why: "Se a AZ cair, o file system One Zone fica indisponível. Para produção que precisa resistir a falha de AZ, use o tipo Regional."
+  - id: efsp-mesma-az
+    front: "As EC2 montam o EFS pelo mount target de outra AZ e a conta de transferência subiu. O que fazer?"
+    back: "Montar sempre pelo mount target da mesma AZ da instância (crie um mount target em cada AZ usada)."
+    why: "Na mesma AZ o acesso não paga transferência; entre AZs, paga a tarifa de transferência entre AZs nos dois sentidos."
+quiz:
+  - id: efspq-lifecycle
+    question: "Um EFS guarda 20 TB de documentos. Depois de 30 dias, quase nenhum é aberto, mas a aplicação precisa achá-los no mesmo caminho. Como reduzir o custo com o menor esforço?"
+    answer: A
+    options:
+      - text: "Ativar lifecycle management para mover os arquivos sem acesso para EFS IA (e Archive)."
+        why: "O arquivo muda de classe, mas continua no mesmo caminho. A aplicação não percebe."
+      - text: "Copiar os arquivos antigos para o S3 Glacier com um script."
+        why: "Funciona, mas muda o caminho dos arquivos e exige script e mudança na aplicação."
+      - text: "Trocar o EFS por volumes EBS st1."
+        why: "EBS não é compartilhado entre várias instâncias e AZs, e daria muito trabalho migrar."
+      - text: "Mudar o modo de throughput para Provisioned."
+        why: "Throughput não muda o preço do armazenamento, que é o custo principal aqui."
+  - id: efspq-one-zone
+    question: "Uma equipe usa um EFS para ambientes de teste. Os dados são recriados toda noite a partir de um repositório. Qual opção reduz o custo de armazenamento?"
+    answer: B
+    options:
+      - text: "EFS Regional com Standard e AWS Backup diário."
+        why: "Paga a redundância em várias AZs e ainda o backup, para dados que podem ser recriados."
+      - text: "Um file system EFS One Zone."
+        why: "Guarda numa AZ só e custa menos. Se a AZ cair, basta recriar os dados."
+      - text: "EFS Regional com Replication para outra região."
+        why: "Dobra o custo de armazenamento para proteger dados descartáveis."
+      - text: "Ligar a criptografia em repouso."
+        why: "Criptografia não muda o preço por GB."
+  - id: efspq-mesma-az
+    question: "Instâncias em três AZs montam o mesmo EFS, mas todas usam o mount target da AZ A. A fatura mostra cobrança alta de transferência de dados. O que reduz esse custo?"
+    answer: C
+    options:
+      - text: "Mudar para o modo de throughput Bursting."
+        why: "O modo de throughput não muda a cobrança de transferência entre AZs."
+      - text: "Mover os arquivos para EFS IA."
+        why: "Muda o preço de armazenamento, não a transferência entre AZs."
+      - text: "Criar mount targets nas três AZs e montar cada instância pelo da própria AZ."
+        why: "Acesso na mesma AZ não paga transferência entre AZs, e ainda tem menos latência."
+      - text: "Trocar o EFS por um bucket S3 montado nas instâncias."
+        why: "Muda a aplicação inteira e não é o que o problema pede."
+  - id: efspq-on-first-access
+    question: "Arquivos de um EFS foram para o IA pelo lifecycle. Agora um projeto voltou a ler esses arquivos várias vezes por dia, e a cobrança de leitura disparou. O que fazer?"
+    answer: D
+    options:
+      - text: "Desligar o lifecycle management."
+        why: "Impede novas transições, mas os arquivos que já estão no IA continuam lá, cobrando cada leitura."
+      - text: "Copiar os arquivos para outro EFS só Standard."
+        why: "Dá trabalho e cria uma segunda cópia para pagar."
+      - text: "Aumentar o throughput provisionado."
+        why: "Não muda a cobrança por GB lido do IA."
+      - text: "Ligar a política de transição para Standard no primeiro acesso."
+        why: "No primeiro acesso, o arquivo volta para o Standard e deixa de pagar por leitura."
+  - id: efspq-throughput
+    question: "Um EFS recebe picos imprevisíveis de leitura algumas vezes por semana e fica quase parado no resto do tempo. Qual modo de throughput é mais econômico?"
+    answer: A
+    options:
+      - text: "Elastic: escala sozinho e cobra pelo que é lido e gravado."
+        why: "Paga só quando há tráfego, e os picos não precisam ser previstos."
+      - text: "Provisioned, configurado para o tamanho do pico."
+        why: "Paga o pico o mês inteiro, mesmo com o sistema parado."
+      - text: "Bursting, aumentando o tamanho do file system com arquivos falsos."
+        why: "Paga armazenamento só para ganhar créditos de burst. É um truque antigo e caro."
+      - text: "Max I/O."
+        why: "É modo de performance (geração anterior), não de throughput, e não reduz custo."
+---
+
+## Definição
+
+<Definicao>
+No EFS você **não paga por tamanho reservado**: paga pelo que **guarda** (por GB-mês, conforme a **classe** de cada arquivo), pelo **acesso** em algumas classes e modos, e por extras como backup e replicação.
+</Definicao>
+
+## Pontos-chave
+
+- **Armazenamento por GB-mês**, com preço diferente por classe: Standard (caro), IA, Archive (mais barato).
+- **IA e Archive cobram por GB lido** (e pela movimentação entre classes). Arquivo muito lido no IA sai caro.
+- Modo **Elastic** cobra **por GB lido e gravado**. **Provisioned** cobra a vazão que você reserva. **Bursting** não tem cobrança extra.
+- **One Zone** guarda numa AZ só e custa cerca de metade do Regional.
+- Acessar o mount target de **outra AZ** paga **transferência entre AZs**. Na mesma AZ, não paga.
+- **Lifecycle management** move sozinho os arquivos parados para IA e Archive, **sem mudar o caminho**.
+
+## Explicação
+
+A conta do EFS tem quatro partes:
+
+1. **Armazenamento**: quantos GB ficaram em cada classe durante o mês. É a parte maior.
+2. **Acesso**: leituras no IA e no Archive, e leituras e gravações no modo Elastic.
+3. **Throughput**: só no Provisioned, pela vazão reservada acima do que o armazenamento já dá.
+4. **Extras**: AWS Backup (armazenamento do backup e dados restaurados), Replication (armazenamento e acesso nas duas pontas, mais a transferência entre elas) e transferência entre AZs ou regiões.
+
+<Analogia>
+É um guarda-móveis com três andares. No térreo (Standard) o aluguel é caro, mas você pega a caixa quando quiser sem pagar nada. No porão (IA) e no depósito do fundo (Archive) o aluguel é bem mais barato, mas cada vez que você pede uma caixa paga uma taxa de busca. O lifecycle é o funcionário que desce para o porão as caixas que ninguém abre há um mês, e sobe de volta as que voltam a ser usadas.
+</Analogia>
+
+## Classes de armazenamento
+
+<Comparacao titulo="Classes do EFS (preços aproximados de us-east-1, só para comparar)">
+
+| Classe               | Onde ficam os dados | Para que serve                                | Leitura         | Preço por GB/mês |
+| -------------------- | ------------------- | --------------------------------------------- | --------------- | ---------------- |
+| Standard             | Várias AZs          | Arquivos usados todo dia                      | Sem cobrança extra | ≈ US$ 0,30   |
+| Infrequent Access (IA) | Várias AZs        | Arquivos abertos poucas vezes por trimestre   | Cobra por GB lido | ≈ US$ 0,016   |
+| Archive              | Várias AZs          | Arquivos abertos poucas vezes por ano         | Cobra por GB lido (mais caro) | ≈ US$ 0,008 |
+| One Zone             | Uma AZ              | Dados que podem ser recriados, uso frequente  | Sem cobrança extra | ≈ US$ 0,16   |
+| One Zone-IA          | Uma AZ              | Dados que podem ser recriados, uso raro       | Cobra por GB lido | ≈ US$ 0,0133  |
+
+</Comparacao>
+
+A ideia é a mesma das classes do S3, mas **o arquivo continua no mesmo caminho**: a aplicação não muda nada, só o preço e o custo de leitura. Os valores mudam com o tempo e com a região: confira na página de preços da AWS.
+
+### Lifecycle management
+
+O EFS acompanha quando cada arquivo foi acessado pela última vez e move os que ficam parados:
+
+1. Sem acesso por **N dias** (no console, 30) → vai para **IA**.
+2. Sem acesso por mais tempo (no console, 90) → vai para **Archive**.
+3. Com a política **“on first access”**, um arquivo lido volta para o **Standard**.
+
+<EfsClasses />
+
+## Throughput e custo
+
+<Comparacao titulo="Modo de throughput: como cada um cobra">
+
+| Modo        | Como cobra                                         | Mais barato quando                          |
+| ----------- | -------------------------------------------------- | ------------------------------------------- |
+| Elastic     | Por GB lido e gravado                              | Carga com picos, imprevisível ou parada boa parte do tempo |
+| Provisioned | Pela vazão reservada (acima da base do armazenamento) | Vazão alta, constante e previsível       |
+| Bursting    | Sem cobrança extra; a vazão cresce com os GB guardados | Pouco tráfego e muito dado guardado     |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Para gastar menos">
+
+- **Lifecycle** para IA/Archive em arquivos que ficam parados
+- **On first access** para trazer de volta o que voltou a ser usado
+- **One Zone** para dev, teste e dados que podem ser recriados
+- Mount target **em cada AZ** usada, e cada instância montando o da própria AZ
+
+</Usar>
+<Evitar titulo="Cuidado com">
+
+- Arquivos lidos todo dia parados no IA ou no Archive (cada leitura é cobrada)
+- **One Zone** para produção que precisa resistir à queda de uma AZ
+- **Provisioned** dimensionado para um pico que acontece pouco
+- Copiar arquivos para o S3 só para baratear, quando o lifecycle resolve sem mudar a aplicação
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Reduzir custo de arquivos pouco acessados no EFS” não é copiar para o S3: é **lifecycle management** para IA/Archive. A aplicação continua no mesmo caminho.
+</Atencao>
+
+<Atencao>
+Alternativa que coloca dados de produção críticos em **One Zone** “para economizar” está errada quando o enunciado pede alta disponibilidade.
+</Atencao>
+
+<Dica>
+“Muitos arquivos no EFS que quase ninguém abre, reduzir custo sem mudar a aplicação” → **lifecycle management para EFS IA** (e Archive). “Dados de teste que podem ser recriados, menor custo” → **One Zone** (ou One Zone-IA). “Picos imprevisíveis” → **Elastic**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>No EFS você paga pelos GB guardados em cada classe, pelas leituras no IA/Archive e no Elastic, e pela vazão no Provisioned; lifecycle, On first access, One Zone e mount target na mesma AZ são as formas de baratear.</Resumo>

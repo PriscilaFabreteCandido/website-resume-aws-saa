@@ -1,0 +1,243 @@
+---
+title: "Route 53: políticas de roteamento (failover, latência, geolocalização…)"
+domain: resilience
+order: 2
+tags: [route53, dns, roteamento, failover, latencia, geolocalizacao, weighted]
+relatedServices: [route53-fundamentos, global-accelerator, cloudfront-fundamentos, rds-aurora, dynamodb-recursos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Escolher uma política de roteamento"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html"
+  - title: "Failover routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html"
+  - title: "Latency-based routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-latency.html"
+  - title: "Geolocation routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html"
+  - title: "Geoproximity routing (bias)"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geoproximity.html"
+  - title: "Weighted routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html"
+  - title: "Multivalue answer routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-multivalue.html"
+  - title: "IP-based routing"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-ipbased.html"
+flashcards:
+  - id: r53p-failover
+    front: "Se o site principal cair, os usuários devem ir sozinhos para um site reserva em outra região (ativo-passivo). Qual política do Route 53?"
+    back: "Failover: registro primário com health check e registro secundário. Quando o primário fica não saudável, o Route 53 responde com o secundário."
+    why: "O secundário pode ser uma página estática no S3 (“estamos em manutenção”)."
+  - id: r53p-latencia
+    front: "A aplicação roda em várias regiões e cada usuário deve ir para a região com menor tempo de resposta para ele. Qual política?"
+    back: "Latency-based routing: o Route 53 escolhe a região com menor latência medida para a rede do usuário."
+    why: "Latência não é distância: a região mais próxima no mapa nem sempre é a mais rápida."
+  - id: r53p-geolocalizacao
+    front: "Por lei, usuários da Alemanha só podem ser atendidos pelos servidores na Europa, e o conteúdo muda por país. Qual política?"
+    back: "Geolocation: escolhe o destino pelo país ou continente de onde vem a consulta."
+    why: "Crie também um registro padrão (default) para quem não se encaixa em nenhum local. Sem ele, essas pessoas não recebem resposta."
+  - id: r53p-geoproximidade
+    front: "O tráfego vai para a região mais perto do usuário, mas a equipe quer puxar mais usuários para uma região nova, aumentando a área dela no mapa. Qual política?"
+    back: "Geoproximity, com bias: um bias positivo aumenta a área atendida por aquele recurso, e um negativo diminui."
+  - id: r53p-weighted
+    front: "A equipe quer mandar 10% dos usuários para a versão nova da aplicação e 90% para a atual (canary). Qual política do Route 53?"
+    back: "Weighted: cada registro recebe um peso, e o tráfego é dividido na proporção dos pesos."
+    why: "Peso 0 tira o registro do ar sem apagá-lo."
+  - id: r53p-multivalue
+    front: "Uma aplicação sem load balancer tem vários servidores, e o DNS deve devolver só os IPs dos que estão saudáveis. Qual política?"
+    back: "Multivalue answer com health check: devolve até 8 registros saudáveis, sorteados, em cada resposta."
+    why: "Não substitui um ELB: é só uma divisão simples feita pelo DNS."
+  - id: r53p-ip
+    front: "Um provedor de internet parceiro deve ser mandado sempre para um endpoint específico, com base nos blocos de IP dos clientes dele. Qual política?"
+    back: "IP-based routing: você cadastra os CIDRs de origem e escolhe o destino para cada um."
+  - id: r53p-ativo-ativo
+    front: "Qual a diferença entre failover ativo-ativo e ativo-passivo no Route 53?"
+    back: "Ativo-ativo: todos os recursos atendem ao mesmo tempo, e o health check tira do ar o que cair (latência, weighted, multivalue). Ativo-passivo: o reserva só atende quando o principal cai (política failover)."
+quiz:
+  - id: r53pq-pagina-erro
+    question: "Um site em EC2 atrás de um ALB precisa mostrar uma página estática de manutenção sempre que o ALB ficar fora do ar, sem intervenção manual. O que configurar?"
+    answer: B
+    options:
+      - text: "Política weighted, com peso 0 na página estática."
+        why: "Com peso 0 a página nunca recebe tráfego, nem quando o ALB cai."
+      - text: "Política failover: ALB como primário com health check e site estático no S3 como secundário."
+        why: "Quando o health check do primário falha, o Route 53 passa a responder com o secundário."
+      - text: "Política de latência entre o ALB e o S3."
+        why: "Mandaria parte dos usuários para a página de manutenção mesmo com o site no ar."
+      - text: "Um TTL de 0 segundos no registro do ALB."
+        why: "Não troca o destino quando o ALB cai."
+  - id: r53pq-lei
+    question: "Uma plataforma de streaming só pode mostrar certo catálogo para usuários do Brasil, por contrato. Outros países veem o catálogo internacional. Qual política usar?"
+    answer: D
+    options:
+      - text: "Latency-based routing."
+        why: "Escolhe pela velocidade, não pelo país. Um usuário do Brasil poderia ir para outra região."
+      - text: "Geoproximity com bias."
+        why: "Trabalha com distância e área no mapa, não com a fronteira de um país."
+      - text: "Weighted, com 50% para cada catálogo."
+        why: "Divide por sorteio, ignorando o país."
+      - text: "Geolocation, com um registro para o Brasil e um registro padrão."
+        why: "Decide pelo país da consulta, e o registro padrão atende todo o resto."
+  - id: r53pq-blue-green
+    question: "Uma equipe quer liberar a nova versão de uma aplicação para 5% dos usuários e ir aumentando aos poucos, voltando atrás rápido se der erro. Qual política do Route 53 usar?"
+    answer: A
+    options:
+      - text: "Weighted, mudando os pesos aos poucos."
+        why: "Os pesos controlam a porcentagem, e zerar o peso da versão nova desfaz a liberação."
+      - text: "Failover."
+        why: "A versão nova só receberia tráfego se a atual caísse."
+      - text: "Multivalue answer."
+        why: "Divide de forma aleatória, sem controlar a porcentagem."
+      - text: "Geolocation."
+        why: "Divide por país, não por porcentagem."
+  - id: r53pq-latencia
+    question: "Uma API roda em us-east-1, eu-west-1 e ap-southeast-1. Usuários devem ser atendidos pela região mais rápida para eles e, se uma região cair, ir para outra. O que configurar?"
+    answer: C
+    options:
+      - text: "Geolocation por continente, sem health checks."
+        why: "Escolhe pelo local, não pela velocidade, e sem health check não sai da região que caiu."
+      - text: "Simple routing com os três IPs."
+        why: "A política simple não usa health check e devolve os valores sem critério."
+      - text: "Latency-based routing com health check em cada registro."
+        why: "Escolhe a região com menor latência e ignora as que estão não saudáveis."
+      - text: "Failover com três registros primários."
+        why: "O failover tem um primário e um secundário, não escolhe por velocidade."
+  - id: r53pq-sem-default
+    question: "Uma empresa configurou geolocation com registros para a América do Sul e a Europa. Usuários da Ásia reclamam que o site não abre. Qual a correção?"
+    answer: B
+    options:
+      - text: "Trocar para latency-based routing."
+        why: "Mudaria a lógica de roteamento por país, que a empresa quer manter."
+      - text: "Criar um registro de geolocation padrão (default)."
+        why: "Sem o padrão, quem vem de um local sem registro recebe uma resposta vazia."
+      - text: "Aumentar o TTL dos registros."
+        why: "O TTL não cria uma resposta para a Ásia."
+      - text: "Adicionar health checks nos dois registros."
+        why: "Os registros estão saudáveis. Falta um registro para os outros locais."
+---
+
+## Definição
+
+<Definicao>
+A **política de roteamento** de um registro decide **como o Route 53 responde** quando há mais de um destino possível: pelo mais saudável, pelo mais rápido, pelo país, pela distância, por porcentagem ou pelo IP de quem pergunta. Junto com **health checks**, as políticas fazem failover entre regiões **pelo DNS**.
+</Definicao>
+
+## Pontos-chave
+
+- **Simple**: um destino (ou vários, sem critério), **sem health check**.
+- **Failover**: ==**ativo-passivo**==, primário com health check e secundário de reserva.
+- **Latency**: a região **mais rápida** para o usuário.
+- **Geolocation**: pelo **país ou continente** (lei, idioma, conteúdo licenciado). Crie um registro **padrão**.
+- **Geoproximity**: pela **distância**, com **bias** para aumentar ou diminuir a área de cada recurso.
+- **Weighted**: por **porcentagem** (canary, blue/green, testes A/B). Peso 0 = fora do ar.
+- **Multivalue answer**: até **8** registros **saudáveis**, sorteados. Não é um load balancer.
+- **IP-based**: pelo **bloco de IP (CIDR)** de quem pergunta.
+- Todas, menos a simple, aceitam health check. O failover depende do **TTL** e do cache dos resolvers.
+
+## Explicação
+
+Imagine uma loja com servidores em três regiões. Cada política responde a uma pergunta diferente:
+
+| Pergunta do enunciado                             | Política          |
+| ------------------------------------------------- | ----------------- |
+| “Se cair, vá para o reserva”                      | Failover          |
+| “Menor latência”, “melhor desempenho”             | Latency           |
+| “Usuários do país X”, “lei”, “idioma”             | Geolocation       |
+| “Mais perto”, “mover tráfego entre regiões” + bias | Geoproximity     |
+| “10% para a versão nova”, “A/B”, “aos poucos”     | Weighted          |
+| “Devolver vários IPs saudáveis”                   | Multivalue answer |
+| “Pelos IPs do provedor / da rede de origem”       | IP-based          |
+| “Um destino só”                                   | Simple            |
+
+<Analogia>
+O Route 53 é o porteiro que indica qual elevador pegar. Failover: “o elevador A quebrou, use o B”. Latency: “o elevador que chega mais rápido”. Geolocation: “visitantes estrangeiros, elevador C”. Geoproximity: “o elevador mais perto de você, mas o D está vazio, então mais gente vai para ele”. Weighted: “1 em cada 10 pessoas vai no elevador novo”. Multivalue: “qualquer um destes que esteja funcionando”.
+</Analogia>
+
+## Failover: ativo-passivo e ativo-ativo
+
+<Comparacao titulo="Ativo-passivo vs ativo-ativo">
+
+|                   | Ativo-passivo                         | Ativo-ativo                                     |
+| ----------------- | ------------------------------------- | ----------------------------------------------- |
+| Política          | Failover                              | Latency, weighted, geolocation ou multivalue    |
+| Reserva           | Parado até o principal cair           | Todos atendem ao mesmo tempo                    |
+| Custo             | Menor (o reserva pode ser pequeno ou só S3) | Maior (tudo ligado)                       |
+| Quando cai        | O Route 53 passa a responder com o secundário | O health check tira o destino da resposta |
+
+</Comparacao>
+
+<Dica>
+Em recuperação de desastre, o failover do Route 53 aparece junto com **pilot light** e **warm standby**: o DNS manda os usuários para a região reserva quando o health check da principal falha.
+</Dica>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use as políticas para">
+
+- Failover entre regiões ou para uma página estática no S3
+- Atender cada usuário pela região mais rápida ou pela região exigida por lei
+- Liberar versões aos poucos (weighted)
+- Dividir tráfego simples entre servidores saudáveis sem load balancer (multivalue)
+
+</Usar>
+<Evitar titulo="Não use DNS quando">
+
+- O failover precisa ser em segundos e não pode esperar o cache do DNS → Global Accelerator
+- A divisão de carga precisa ser por requisição, dentro da região → ELB
+- A regra é por caminho da URL (/api, /imagens) → regras do ALB ou cache behaviors do CloudFront
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Geolocation vs geoproximity vs latency">
+
+|                  | Geolocation                     | Geoproximity                           | Latency                         |
+| ---------------- | ------------------------------- | -------------------------------------- | ------------------------------- |
+| Decide por       | País, continente ou estado (EUA) | Distância até o recurso, com bias     | Tempo de resposta medido        |
+| Uso típico       | Lei, idioma, licença de conteúdo | Mover tráfego entre regiões           | Melhor desempenho               |
+| Cuidado          | Precisa de registro padrão      | O bias muda a área de cada recurso     | A mais perto nem sempre é a mais rápida |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Usuário]):::azul --> R53{Route 53 · política failover}:::amarelo
+  R53 -->|primário saudável| P[ALB · us-east-1]:::menta
+  R53 -.->|primário caiu| S[(Site estático · S3)]:::lilas
+  HC[Health check]:::cinza -.-> P
+```
+
+```mermaid-en
+flowchart TD
+  U([User]):::azul --> R53{Route 53 · failover policy}:::amarelo
+  R53 -->|primary healthy| P[ALB · us-east-1]:::menta
+  R53 -.->|primary down| S[(Static site · S3)]:::lilas
+  HC[Health check]:::cinza -.-> P
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Usuários de um país”, “conformidade”, “idioma” → **geolocation**, não latency. “Mais rápido” → **latency**, não geolocation.
+</Atencao>
+
+<Atencao>
+A política **simple não tem health check**. Se o enunciado pede para tirar do ar o destino que caiu, a resposta é outra política com health check.
+</Atencao>
+
+<Atencao>
+Multivalue answer **não substitui um ELB**: ele só devolve até 8 IPs saudáveis. Para balancear carga de verdade, use um load balancer.
+</Atencao>
+
+<Dica>
+“Canary / A-B / porcentagem” → weighted. “Bias” → geoproximity. “Ativo-passivo” → failover. “Sem registro padrão, alguns usuários não abrem o site” → geolocation sem default.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Failover para o reserva, latency para o mais rápido, geolocation para o país, geoproximity para a distância com bias, weighted para porcentagem, multivalue para vários IPs saudáveis e IP-based para a rede de origem.</Resumo>

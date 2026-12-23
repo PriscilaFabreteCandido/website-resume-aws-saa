@@ -1,0 +1,214 @@
+---
+title: "CloudFront: OAC, URLs e cookies assinados, HTTPS e restrição geográfica"
+domain: security
+order: 2
+tags: [cloudfront, oac, signed-url, signed-cookie, https, acm, waf, geo-restriction]
+relatedServices: [cloudfront-fundamentos, s3-seguranca, s3-criptografia, security-groups, global-accelerator]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Restringir o acesso a uma origem S3 (OAC)"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+  - title: "Signed URLs ou signed cookies"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html"
+  - title: "Requisitos de HTTPS e certificados (us-east-1)"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
+  - title: "Restrição geográfica"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/georestrictions.html"
+  - title: "Field-level encryption"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/field-level-encryption.html"
+  - title: "Proteção com AWS WAF"
+    url: "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-web-awswaf.html"
+flashcards:
+  - id: cf-oac
+    front: "Os arquivos de um bucket S3 só podem ser abertos pelo CloudFront, nunca direto pela URL do S3. O que configurar?"
+    back: "Bucket privado + origin access control (OAC) na distribuição + bucket policy que só aceita aquela distribuição."
+    why: "OAI é a forma antiga. O OAC é o recomendado e funciona com SSE-KMS e com PUT e DELETE."
+  - id: cf-signed-url-cookie
+    front: "Quando usar signed URL e quando usar signed cookie no CloudFront?"
+    back: "Signed URL: um arquivo por vez (um download, um instalador) ou clientes que não aceitam cookie. Signed cookie: muitos arquivos sem mudar as URLs (a área do assinante, um vídeo em vários pedaços)."
+    why: "Os dois têm validade e são assinados com uma chave sua, cadastrada num key group."
+  - id: cf-presigned-s3
+    front: "Qual a diferença entre uma signed URL do CloudFront e uma URL pré-assinada do S3?"
+    back: "Signed URL do CloudFront: acesso pela CDN, com cache e regras como prazo e IP. URL pré-assinada do S3: acesso direto ao bucket, com as permissões de quem gerou a URL."
+    why: "Com o bucket protegido por OAC, use a signed URL do CloudFront."
+  - id: cf-acm-region
+    front: "A empresa criou um certificado no ACM em sa-east-1 para usar no domínio próprio do CloudFront, mas ele não aparece na distribuição. Por quê?"
+    back: "O certificado do CloudFront precisa estar no ACM em us-east-1 (Norte da Virgínia)."
+    why: "Para HTTPS entre o CloudFront e um ALB, o certificado do ALB fica na região do ALB."
+  - id: cf-geo
+    front: "Por contrato, um vídeo não pode ser exibido em certos países. Como bloquear no CloudFront?"
+    back: "Restrição geográfica (geo restriction): lista de países permitidos ou bloqueados. Quem está fora recebe erro 403."
+    why: "Para regras por cidade, por usuário ou mais complexas, use um serviço de geolocalização ou o WAF."
+  - id: cf-field-level
+    front: "Um formulário envia o número do cartão por HTTPS, e só um serviço específico, lá no fundo da arquitetura, pode ler esse campo. O que usar?"
+    back: "Field-level encryption do CloudFront: o edge criptografa aquele campo com uma chave pública, e só quem tem a chave privada abre."
+  - id: cf-https
+    front: "Os usuários devem usar sempre HTTPS, e o tráfego entre o CloudFront e o ALB também precisa ser criptografado. O que configurar?"
+    back: "Viewer protocol policy “Redirect HTTP to HTTPS” (ou só HTTPS) e origin protocol policy “HTTPS only”, com certificado válido no ALB."
+  - id: cf-oac-kms
+    front: "Depois de ligar SSE-KMS no bucket, o CloudFront com OAC passou a receber 403 ao buscar os arquivos. O que falta?"
+    back: "Permitir na key policy do KMS que o CloudFront (a distribuição) use a chave para descriptografar (kms:Decrypt)."
+    why: "A bucket policy libera a leitura do objeto, mas a chave KMS tem permissões próprias."
+quiz:
+  - id: cfsq-oac
+    question: "Um site estático num bucket S3 é distribuído pelo CloudFront. A auditoria descobriu que os arquivos também abrem direto pela URL do bucket. Qual a correção recomendada?"
+    answer: B
+    options:
+      - text: "Ativar o S3 Block Public Access e mais nada."
+        why: "O CloudFront também perderia o acesso, porque não teria permissão para ler o bucket."
+      - text: "Bloquear o acesso público e usar OAC, com uma bucket policy que só permite a distribuição."
+        why: "O CloudFront assina as requisições, e a policy recusa qualquer outro caminho."
+      - text: "Criar uma origin access identity (OAI) nova."
+        why: "Funciona, mas é a forma antiga. O recomendado hoje é o OAC."
+      - text: "Usar uma URL pré-assinada do S3 no site."
+        why: "Daria acesso direto ao bucket, o oposto do que se quer."
+  - id: cfsq-cookie
+    question: "Uma plataforma de cursos entrega vídeos em centenas de pedaços pelo CloudFront. Só alunos logados podem assistir, e o player usa URLs fixas. O que usar?"
+    answer: C
+    options:
+      - text: "Uma signed URL para cada pedaço do vídeo."
+        why: "Exigiria gerar centenas de URLs e mudar as URLs do player."
+      - text: "Bucket público com URLs difíceis de adivinhar."
+        why: "Esconder não é controlar acesso."
+      - text: "Signed cookies, emitidos no login."
+        why: "Um cookie libera muitos arquivos sem mudar as URLs."
+      - text: "Restrição geográfica para o país dos alunos."
+        why: "Libera qualquer pessoa daquele país, logada ou não."
+  - id: cfsq-acm
+    question: "Uma empresa quer usar www.empresa.com.br com HTTPS numa distribuição do CloudFront. A aplicação roda em sa-east-1. Onde emitir o certificado no ACM?"
+    answer: A
+    options:
+      - text: "Em us-east-1."
+        why: "O CloudFront só usa certificados do ACM de us-east-1."
+      - text: "Em sa-east-1, a região da aplicação."
+        why: "Serve para o ALB, mas não aparece para o CloudFront."
+      - text: "Em todas as regiões com edge locations."
+        why: "Não é preciso. Um certificado em us-east-1 vale para a distribuição inteira."
+      - text: "Não dá para usar ACM com CloudFront; é preciso comprar um certificado."
+        why: "O ACM funciona com o CloudFront e é grátis para certificados públicos."
+  - id: cfsq-geo
+    question: "Uma empresa de streaming tem licença de um filme só para o Brasil e Portugal. Como impedir com o menor esforço que outros países vejam o filme pelo CloudFront?"
+    answer: D
+    options:
+      - text: "Política de geolocation no Route 53."
+        why: "Muda a resposta do DNS, mas não impede o acesso direto ao domínio do CloudFront."
+      - text: "Security group com os IPs dos dois países."
+        why: "O CloudFront não tem security group, e a lista de IPs mudaria sempre."
+      - text: "Lambda@Edge consultando um banco de IPs."
+        why: "Funciona, mas é bem mais trabalho que a opção pronta."
+      - text: "Restrição geográfica da distribuição, com lista de países permitidos."
+        why: "É um recurso pronto do CloudFront: os outros países recebem 403."
+  - id: cfsq-field
+    question: "Um e-commerce quer que o CPF e o cartão enviados no checkout fiquem criptografados até chegar ao serviço de pagamento, mesmo que outros serviços da origem vejam a requisição. O que usar?"
+    answer: B
+    options:
+      - text: "HTTPS entre o usuário e o CloudFront."
+        why: "Protege só o trajeto. Na origem, todos os serviços leriam os dados."
+      - text: "Field-level encryption no CloudFront."
+        why: "Criptografa só esses campos no edge, e apenas o serviço com a chave privada consegue abrir."
+      - text: "SSE-KMS no bucket de logs."
+        why: "Criptografa arquivos em repouso, não campos de uma requisição."
+      - text: "AWS WAF com regra de SQL injection."
+        why: "Bloqueia ataques, mas não criptografa dados."
+---
+
+## Definição
+
+<Definicao>
+O CloudFront é também a **porta de entrada segura** da aplicação. Ele pode **fechar a origem** para que só ele a alcance (**OAC** no S3), **liberar conteúdo pago** só para quem tem permissão (**signed URLs e cookies**), exigir **HTTPS**, **bloquear países** e filtrar ataques na borda com **WAF** e **Shield**.
+</Definicao>
+
+## Pontos-chave
+
+- ==**OAC**== (origin access control): o bucket S3 fica **privado** e só aceita a sua distribuição. O **OAI** é a forma antiga.
+- **Signed URL**: libera **um arquivo**. **Signed cookie**: libera **muitos arquivos** sem mudar as URLs.
+- Certificado do domínio próprio no CloudFront: **ACM em us-east-1**.
+- **Viewer protocol policy**: redirecionar HTTP para HTTPS ou aceitar só HTTPS.
+- **Geo restriction**: lista de países permitidos ou bloqueados (erro 403).
+- **Field-level encryption**: criptografa **campos específicos** de um formulário no edge.
+- **WAF** na distribuição (SQL injection, XSS, limite de requisições). **Shield Standard** grátis; **Shield Advanced** para DDoS grandes, com suporte da AWS.
+- Origem ALB só pelo CloudFront: **VPC origins** (ALB privado) ou security group com a **prefix list** do CloudFront, mais um cabeçalho secreto.
+
+## Explicação
+
+Sem o CloudFront protegendo a origem, um atacante pode simplesmente pular a CDN e ir direto no bucket ou no ALB, escapando do WAF e das regras de acesso. Por isso o primeiro passo é **fechar a origem**: OAC para o S3, VPC origins ou security group para o ALB.
+
+Depois vem quem pode ver o quê. Para conteúdo pago, a aplicação confere o login e entrega ao usuário uma **assinatura** com prazo de validade. O CloudFront confere essa assinatura em cada pedido, sem consultar a aplicação.
+
+<Analogia>
+O CloudFront é a portaria do prédio. O OAC é a porta dos fundos trancada: só o porteiro tem a chave. A signed URL é um ingresso para uma sala só; o signed cookie é a pulseira que libera todas as salas do evento. A restrição geográfica é a lista de quem nem entra no prédio. O WAF é o segurança que revista as bolsas.
+</Analogia>
+
+## Signed URL, signed cookie e URL pré-assinada do S3
+
+<Comparacao titulo="Qual usar">
+
+|                     | Signed URL (CloudFront)       | Signed cookie (CloudFront)          | URL pré-assinada (S3)                |
+| ------------------- | ----------------------------- | ----------------------------------- | ------------------------------------ |
+| Libera              | Um arquivo                    | Muitos arquivos                     | Um objeto                            |
+| Muda a URL?         | Sim                           | Não                                 | Sim                                  |
+| Passa pela CDN?     | Sim, com cache                | Sim, com cache                      | Não, direto no bucket                |
+| Uso típico          | Download de um instalador     | Área do assinante, vídeo em pedaços | Upload ou download pontual de um app |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use estes recursos para">
+
+- OAC: todo site ou arquivo no S3 servido pelo CloudFront
+- Signed URL ou cookie: conteúdo pago, de assinantes ou com prazo
+- Geo restriction: licenças por país
+- Field-level encryption: dados sensíveis que só um serviço pode ler
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Bucket público “porque está atrás do CloudFront”: feche a origem com OAC
+- Geo restriction para controlar usuários logados: é por país, não por pessoa
+- Certificado do ACM fora de us-east-1 para o CloudFront: não aparece
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Assinante com signed cookie]):::azul --> CF[CloudFront · WAF · geo restriction · HTTPS]:::destaque
+  X([Acesso direto ao bucket]):::coral -.->|negado| S3
+  CF -->|OAC| S3[(Bucket S3 privado)]:::lilas
+  CF -->|VPC origin| ALB[ALB em subnet privada]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  U([Subscriber with signed cookie]):::azul --> CF[CloudFront · WAF · geo restriction · HTTPS]:::destaque
+  X([Direct access to the bucket]):::coral -.->|denied| S3
+  CF -->|OAC| S3[(Private S3 bucket)]:::lilas
+  CF -->|VPC origin| ALB[ALB in a private subnet]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Só pelo CloudFront, nunca direto no S3” → **OAC** + bucket privado. Alternativas com bucket público ou security group no bucket estão erradas (bucket não tem security group).
+</Atencao>
+
+<Atencao>
+“Muitos arquivos” ou “sem mudar as URLs” → **signed cookie**. “Um arquivo” ou “cliente sem cookies” → **signed URL**.
+</Atencao>
+
+<Atencao>
+Certificado para o CloudFront → **us-east-1**. Certificado para o ALB → a região do ALB. Essa diferença aparece muito.
+</Atencao>
+
+<Dica>
+“Países” → geo restriction. “Um campo sensível” → field-level encryption. “SQL injection na borda” → WAF na distribuição. “DDoS grande com suporte da AWS” → Shield Advanced.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Feche a origem (OAC ou VPC origin), libere conteúdo pago com signed URL (um arquivo) ou signed cookie (muitos), use certificado do ACM em us-east-1, bloqueie países com geo restriction e filtre ataques com WAF.</Resumo>

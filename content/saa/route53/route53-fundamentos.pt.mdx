@@ -1,0 +1,222 @@
+---
+title: "Route 53: hosted zones, registros, alias e health checks"
+domain: resilience
+order: 1
+tags: [route53, dns, alias, cname, hosted-zone, health-check]
+relatedServices: [route53-roteamento, route53-resolver, cloudfront-fundamentos, elb-load-balancers, global-accelerator]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon Route 53?"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html"
+  - title: "Hosted zones públicas e privadas"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zones-working-with.html"
+  - title: "Alias ou CNAME: como escolher"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html"
+  - title: "Tipos de health check"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html"
+  - title: "Failover em private hosted zones"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-private-hosted-zones.html"
+  - title: "Registrar um domínio no Route 53"
+    url: "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-register.html"
+flashcards:
+  - id: r53-alias-apex
+    front: "O domínio raiz empresa.com (sem www) precisa apontar para um ALB. Que tipo de registro criar?"
+    back: "Um registro alias do tipo A apontando para o ALB."
+    why: "CNAME não pode ficar no domínio raiz (zone apex). O alias pode, segue o IP do ALB sozinho e as consultas a recursos da AWS são grátis."
+  - id: r53-alias-alvos
+    front: "Para quais destinos um registro alias pode apontar, e para qual ele não pode?"
+    back: "Pode: ELB, CloudFront, API Gateway, S3 com site estático, Global Accelerator, Elastic Beanstalk, VPC endpoint e outro registro da mesma zona. Não pode: o nome DNS de uma EC2."
+    why: "Para uma EC2, use um registro A com o Elastic IP dela."
+  - id: r53-zona-privada
+    front: "Servidores dentro da VPC devem resolver db.app.internal para o IP privado do banco, sem que o nome exista na internet. O que criar?"
+    back: "Uma private hosted zone associada à VPC."
+    why: "A public hosted zone responde para a internet toda. A privada só responde dentro das VPCs associadas."
+  - id: r53-split
+    front: "O nome api.empresa.com deve apontar para o IP público para quem está na internet e para o IP privado para quem está dentro da VPC. Como fazer?"
+    back: "Criar uma public hosted zone e uma private hosted zone com o mesmo nome de domínio (split-horizon). De dentro da VPC associada, vale a resposta da privada."
+  - id: r53-ttl
+    front: "A equipe vai trocar o IP de um servidor amanhã e quer que todos vejam o novo IP rápido. O que fazer com o TTL do registro hoje?"
+    back: "Baixar o TTL antes da troca (ex.: para 60 segundos). Os resolvers guardam a resposta pelo tempo do TTL."
+    why: "TTL alto = menos consultas (mais barato), mas a mudança demora a chegar. TTL baixo = mudanças rápidas, mais consultas."
+  - id: r53-health-check-privado
+    front: "O Route 53 precisa fazer failover de um recurso que só tem IP privado numa VPC. Como monitorar a saúde dele?"
+    back: "Um health check ligado a um alarme do CloudWatch que acompanha o recurso."
+    why: "Os verificadores do Route 53 ficam fora da VPC e não alcançam IPs privados. Há também um health check novo para endpoints privados, mas o alarme é a resposta clássica da prova."
+  - id: r53-calculated
+    front: "O site só deve ser considerado no ar se o servidor web, a API e o banco estiverem saudáveis. Que tipo de health check usar?"
+    back: "Um calculated health check: ele combina o resultado de outros health checks (ex.: saudável se todos estiverem bem)."
+  - id: r53-dominio-outro
+    front: "O domínio foi registrado em outra empresa, mas o DNS deve ficar no Route 53. O que fazer?"
+    back: "Criar uma public hosted zone no Route 53 e trocar, no registrador, os name servers do domínio pelos 4 da hosted zone."
+quiz:
+  - id: r53q-apex
+    question: "Uma empresa quer que empresa.com e www.empresa.com abram o site servido por uma distribuição do CloudFront, com o menor custo de consultas DNS. Qual configuração usar?"
+    answer: C
+    options:
+      - text: "Um CNAME para cada nome, apontando para o domínio do CloudFront."
+        why: "O CNAME não pode ficar no domínio raiz (empresa.com), e as consultas a CNAME são cobradas."
+      - text: "Registros A com os IPs atuais do CloudFront."
+        why: "Os IPs do CloudFront mudam. O site quebraria."
+      - text: "Registros alias apontando para a distribuição, nos dois nomes."
+        why: "O alias funciona no domínio raiz e as consultas para recursos da AWS são grátis."
+      - text: "Um registro MX apontando para o CloudFront."
+        why: "MX é para e-mail."
+  - id: r53q-privada
+    question: "Microsserviços em várias EC2 de uma VPC querem se encontrar por nomes como pedidos.interno, sem expor esses nomes na internet. O que usar?"
+    answer: A
+    options:
+      - text: "Uma private hosted zone associada à VPC."
+        why: "Ela responde só dentro das VPCs associadas."
+      - text: "Uma public hosted zone com IPs privados."
+        why: "Funcionaria, mas publicaria os nomes internos para a internet."
+      - text: "Editar o arquivo hosts de cada instância."
+        why: "Funciona, mas cada mudança exige alterar todas as instâncias."
+      - text: "Um Route 53 Resolver outbound endpoint."
+        why: "Ele serve para encaminhar consultas da VPC a um DNS fora da AWS."
+  - id: r53q-ec2-alias
+    question: "Um administrador tenta criar um alias apontando para o nome DNS público de uma EC2 e não consegue. Qual a forma correta de dar um nome a essa instância?"
+    answer: D
+    options:
+      - text: "Criar um alias para o IP público da instância."
+        why: "O alias não aponta para IPs nem para instâncias."
+      - text: "Criar um CNAME no domínio raiz."
+        why: "O CNAME não pode ficar no domínio raiz."
+      - text: "Usar uma private hosted zone."
+        why: "Não muda o problema: o alias continua sem aceitar EC2 como destino."
+      - text: "Associar um Elastic IP à instância e criar um registro A com esse IP."
+        why: "O Elastic IP não muda quando a instância para e liga, e o registro A aponta direto para ele."
+  - id: r53q-ttl
+    question: "Depois de mudar um registro A para o IP de um servidor novo, parte dos usuários continua indo para o servidor antigo por horas. O registro tem TTL de 24 horas. Qual a causa?"
+    answer: B
+    options:
+      - text: "O Route 53 demora 24 horas para propagar mudanças entre os seus servidores."
+        why: "As mudanças chegam aos servidores do Route 53 em cerca de um minuto."
+      - text: "Os resolvers guardaram a resposta antiga pelo tempo do TTL."
+        why: "O cache dos resolvers só expira depois do TTL. Baixe o TTL antes de uma troca planejada."
+      - text: "Falta um health check no registro."
+        why: "O health check não apaga o cache dos resolvers."
+      - text: "O registro deveria ser um CNAME."
+        why: "CNAME também tem TTL e passa pelo mesmo cache."
+  - id: r53q-calculated
+    question: "Uma aplicação depende de três componentes. O Route 53 só deve mandar usuários para a região se pelo menos dois componentes estiverem saudáveis. Como configurar?"
+    answer: A
+    options:
+      - text: "Um calculated health check que combina os três health checks, com limite de dois saudáveis."
+        why: "O calculated health check decide a saúde a partir de outros health checks."
+      - text: "Três registros com multivalue answer."
+        why: "O multivalue devolve vários IPs, mas não combina a saúde de componentes."
+      - text: "Um health check só no componente mais importante."
+        why: "Ignora os outros dois componentes."
+      - text: "Um TTL menor no registro."
+        why: "O TTL não mede saúde."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon Route 53** é o **DNS** gerenciado da AWS: ele traduz nomes (empresa.com) em endereços (IPs ou recursos da AWS). Também **registra domínios**, **verifica a saúde** dos servidores (health checks) e escolhe **para onde mandar** cada usuário com as políticas de roteamento. Tem SLA de 100% de disponibilidade.
+</Definicao>
+
+## Pontos-chave
+
+- **Hosted zone** = a pasta de registros de um domínio. **Pública**: responde para a internet. **Privada**: só dentro das VPCs associadas.
+- Registros mais comuns: **A** (IPv4), **AAAA** (IPv6), **CNAME** (nome → outro nome), **MX** (e-mail), **NS** (name servers da zona).
+- ==**Alias**==: extensão do Route 53 que aponta para recursos da AWS. Funciona **no domínio raiz**, segue a mudança de IP sozinho e é **grátis** para recursos da AWS.
+- **CNAME** não pode ficar no domínio raiz (empresa.com) e é cobrado por consulta.
+- Alias **não aponta para EC2**: use Elastic IP + registro A.
+- **TTL**: por quanto tempo os resolvers guardam a resposta. Baixe antes de uma troca planejada.
+- **Health checks**: de um endpoint (HTTP, HTTPS, TCP), **calculated** (combina outros) ou de um **alarme do CloudWatch** (para recursos privados).
+- Health check + política de roteamento = **failover por DNS** (ver `route53-roteamento`).
+
+## Explicação
+
+Quando alguém digita loja.com.br, o navegador pergunta a um **resolver** (do provedor de internet) qual é o endereço. O resolver segue a cadeia do DNS até chegar aos **name servers** da hosted zone, no Route 53. O Route 53 responde com o IP, e o resolver guarda essa resposta pelo tempo do **TTL**.
+
+Na AWS, o destino quase nunca é um IP fixo: um ALB ou uma distribuição do CloudFront trocam de IP o tempo todo. Por isso existe o **alias**: você aponta para o recurso, e o Route 53 devolve os IPs atuais dele.
+
+<Analogia>
+O Route 53 é a lista telefônica com uma telefonista esperta. A hosted zone é a página da sua empresa na lista. O alias é dizer “ligue para o setor de vendas” em vez de anotar um ramal que muda toda semana. O TTL é por quanto tempo as pessoas guardam o número anotado antes de consultar de novo. O health check é a telefonista ligar de tempos em tempos para ver se o setor atende.
+</Analogia>
+
+## Alias ou CNAME
+
+<Comparacao titulo="Alias vs CNAME">
+
+|                         | Alias                                         | CNAME                                  |
+| ----------------------- | --------------------------------------------- | -------------------------------------- |
+| No domínio raiz         | Sim (empresa.com)                             | Não (só www.empresa.com, etc.)         |
+| Destino                 | Recursos da AWS e registros da mesma zona     | Qualquer nome DNS                      |
+| Preço das consultas     | Grátis para recursos da AWS                   | Cobrado                                |
+| Mudança de IP do destino | Segue sozinho                                | Segue (resolve o outro nome)           |
+| EC2                     | Não                                           | Pode apontar para o nome DNS da EC2    |
+
+</Comparacao>
+
+## Health checks
+
+| Tipo                       | O que verifica                                      | Quando usar                                      |
+| -------------------------- | --------------------------------------------------- | ------------------------------------------------ |
+| De endpoint                | Um IP ou nome por HTTP, HTTPS ou TCP                | Servidor ou ALB acessível pela internet          |
+| Calculated                 | O resultado de outros health checks                 | Saúde depende de vários componentes              |
+| De alarme do CloudWatch    | O estado de um alarme                               | Recurso privado, ou métrica (fila, erros, CPU)   |
+
+Os verificadores ficam espalhados pelo mundo e **fora da sua VPC**. Por isso, para um recurso só com IP privado, a resposta clássica é o health check de alarme do CloudWatch.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use Route 53 para">
+
+- DNS público do seu domínio, com alias para ALB, CloudFront, API Gateway e S3
+- Nomes internos entre recursos da VPC (private hosted zone)
+- Failover por DNS para outra região ou para uma página estática no S3
+- Mandar usuários para a região mais rápida, mais perto ou por porcentagem
+
+</Usar>
+<Evitar titulo="Não use só o Route 53 para">
+
+- Failover em segundos, sem depender do cache de DNS → Global Accelerator
+- Resolver nomes entre a VPC e o data center → Route 53 Resolver endpoints
+- Balancear carga entre instâncias da mesma região → ELB
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Usuário digita loja.com]):::azul --> R[Resolver do provedor]:::cinza
+  R --> Z[(Hosted zone loja.com · Route 53)]:::destaque
+  Z -->|alias| ALB[ALB · us-east-1]:::menta
+  Z -.->|health check| ALB
+  R -.->|guarda pelo TTL| R
+```
+
+```mermaid-en
+flowchart TD
+  U([User types loja.com]):::azul --> R[ISP resolver]:::cinza
+  R --> Z[(loja.com hosted zone · Route 53)]:::destaque
+  Z -->|alias| ALB[ALB · us-east-1]:::menta
+  Z -.->|health check| ALB
+  R -.->|caches for the TTL| R
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Domínio raiz” (empresa.com) apontando para ALB, CloudFront ou S3 → **alias**. A alternativa com CNAME está errada, porque o CNAME não pode ficar no domínio raiz.
+</Atencao>
+
+<Atencao>
+Alias **não** aponta para EC2 nem para RDS. EC2 → Elastic IP + registro A. RDS → CNAME para o endpoint do banco.
+</Atencao>
+
+<Dica>
+“Nomes só dentro da VPC” → private hosted zone. “Health check de recurso privado” → alarme do CloudWatch. “Mudança de DNS demora a chegar” → TTL alto.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Route 53 é o DNS da AWS: hosted zone pública ou privada, alias (grátis e no domínio raiz) para recursos da AWS, TTL para o cache e health checks para tirar do ar o que caiu.</Resumo>

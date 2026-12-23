@@ -1,0 +1,229 @@
+---
+title: "WAF e Shield: ataques web, DDoS e onde colocar a proteção"
+domain: security
+order: 2
+tags: [waf, shield, ddos, sql-injection, rate-limit, firewall-manager, seguranca]
+relatedServices: [deteccao-ameacas, inspecao-trafego, cloudfront-seguranca, elb-load-balancers, network-acl]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Recursos que o AWS WAF protege"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html"
+  - title: "Regras rate-based"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+  - title: "Regras por país (geo match)"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-geo-match.html"
+  - title: "Shield Standard e Shield Advanced"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html"
+  - title: "O que o Shield Advanced oferece"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-capabilities.html"
+  - title: "Recursos que o Shield Advanced protege"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-advanced-summary-protected-resources.html"
+  - title: "AWS Firewall Manager"
+    url: "https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html"
+flashcards:
+  - id: waf-onde
+    front: "Uma aplicação web atrás de um NLB precisa do AWS WAF. Dá para associar o WAF ao NLB?"
+    back: "Não. O WAF protege recursos HTTP: CloudFront, ALB, API Gateway (REST), AppSync, Cognito e outros. Troque o NLB por um ALB ou coloque o CloudFront na frente."
+    why: "O WAF lê o conteúdo da requisição (camada 7). O NLB trabalha na camada 4."
+  - id: waf-rate
+    front: "Alguns IPs mandam milhares de requisições por minuto para a página de login. Como barrar só quem exagera, sem listar IPs à mão?"
+    back: "Uma regra rate-based no WAF: ela conta as requisições por IP e bloqueia quem passa do limite."
+  - id: waf-ip-cloudfront
+    front: "Um IP ataca um site atrás de CloudFront e ALB. A equipe bloqueou esse IP na NACL da subnet do ALB, e o ataque continua. Por quê?"
+    back: "A NACL vê o IP do CloudFront, não o do atacante. Bloqueie o IP no WAF associado à distribuição do CloudFront."
+    why: "Regra geral: bloqueie no primeiro ponto que vê o IP real do cliente."
+  - id: waf-geo-alb
+    front: "Uma aplicação atrás de um ALB, sem CloudFront, precisa bloquear alguns países. O que usar?"
+    back: "AWS WAF no ALB, com uma regra por país (geo match)."
+    why: "Security group e NACL não conhecem países. Com CloudFront, a restrição geográfica dele também resolve."
+  - id: waf-managed-rules
+    front: "Uma equipe pequena quer proteção contra os ataques web mais comuns, sem escrever regras. Como usar o WAF?"
+    back: "Com as AWS Managed Rules: grupos de regras prontos, atualizados pela AWS (SQL injection, XSS, IPs de má reputação)."
+  - id: shield-std-adv
+    front: "Quando a resposta é Shield Advanced, e não o Shield Standard?"
+    back: "Quando o enunciado pede ajuda de especialistas durante o ataque (Shield Response Team), proteção contra o aumento da fatura ou visibilidade detalhada dos ataques."
+    why: "O Standard já vem ligado, sem custo, e cobre os DDoS comuns de rede. O Advanced é uma assinatura cara."
+  - id: shield-ec2
+    front: "Um servidor de jogos em EC2 com Elastic IP, em UDP, sofre DDoS grandes. O WAF ajuda? O que usar?"
+    back: "O WAF não ajuda, porque só entende HTTP. Use o Shield Advanced no Elastic IP."
+    why: "O Shield Advanced protege Elastic IP (EC2 e NLB), ALB, CloudFront, Global Accelerator e hosted zones do Route 53."
+  - id: ddos-arquitetura
+    front: "Qual arquitetura aguenta melhor um DDoS num site, antes de pagar pelo Shield Advanced?"
+    back: "Route 53 + CloudFront com WAF na borda, ALB e EC2 em subnets privadas com Auto Scaling."
+    why: "A borda absorve o volume, o WAF filtra as requisições e a origem fica escondida."
+quiz:
+  - id: wafq-nlb
+    question: "Uma API HTTP atrás de um NLB sofre tentativas de SQL injection. A empresa quer bloqueá-las com o mínimo de mudança na aplicação. O que fazer?"
+    answer: D
+    options:
+      - text: "Associar o WAF ao NLB."
+        why: "O WAF não se associa ao NLB."
+      - text: "Bloquear a porta 443 no security group."
+        why: "Tiraria a API do ar para todos."
+      - text: "Contratar o Shield Advanced para o NLB."
+        why: "Protege contra DDoS. SQL injection é trabalho do WAF."
+      - text: "Trocar o NLB por um ALB e associar o WAF, com regras contra SQL injection."
+        why: "O ALB entende HTTP e aceita o WAF. A aplicação não muda."
+  - id: wafq-login
+    question: "Robôs testam senhas na página de login de um site atrás de um ALB, com milhares de tentativas por IP. Os IPs mudam todo dia. O que resolve com menos manutenção?"
+    answer: B
+    options:
+      - text: "Uma lista de IPs na NACL, atualizada todo dia."
+        why: "Dá trabalho, e os IPs mudam."
+      - text: "Uma regra rate-based do WAF para o caminho de login."
+        why: "Bloqueia sozinha qualquer IP que passe do limite, sem lista fixa."
+      - text: "Um security group negando os IPs dos robôs."
+        why: "Security group não tem regra de negação."
+      - text: "Mais instâncias no Auto Scaling group."
+        why: "Aguenta a carga, mas os robôs continuam testando senhas."
+  - id: wafq-fatura
+    question: "Uma loja sofreu um DDoS que fez o Auto Scaling crescer muito, e a conta explodiu. Ela quer suporte especializado durante ataques e proteção contra esse custo. O que usar?"
+    answer: C
+    options:
+      - text: "Shield Standard."
+        why: "Já está ligado e não inclui equipe de resposta nem proteção de custo."
+      - text: "WAF com regra rate-based."
+        why: "Ajuda contra excesso de requisições, mas não dá suporte nem crédito na fatura."
+      - text: "Shield Advanced."
+        why: "Inclui a Shield Response Team e proteção contra o custo de escala causado por DDoS."
+      - text: "AWS Budgets com alerta."
+        why: "Avisa do gasto, mas não protege do ataque."
+  - id: wafq-nacl
+    question: "Um site usa CloudFront na frente de um ALB. Um único IP faz scraping agressivo. Onde bloqueá-lo?"
+    answer: A
+    options:
+      - text: "No WAF associado à distribuição do CloudFront, com um IP set."
+        why: "Na borda, o WAF vê o IP real e bloqueia antes de chegar à origem."
+      - text: "Na NACL da subnet do ALB."
+        why: "A NACL só vê os IPs do CloudFront."
+      - text: "No security group do ALB."
+        why: "Não tem regra de negação e também só vê o CloudFront."
+      - text: "No Route 53, com geolocation."
+        why: "Geolocation escolhe o destino pelo país. Não bloqueia um IP."
+  - id: wafq-varias-contas
+    question: "Uma empresa com 60 contas no AWS Organizations quer as mesmas regras do WAF em todos os ALBs, inclusive nos que forem criados depois. O que usar?"
+    answer: C
+    options:
+      - text: "Um script que copia as regras para cada conta."
+        why: "Precisa de manutenção e deixa passar recursos novos até a próxima execução."
+      - text: "Uma SCP que exige o WAF."
+        why: "A SCP limita permissões. Não cria nem associa regras do WAF."
+      - text: "AWS Firewall Manager, com uma política do WAF."
+        why: "Aplica as regras em todas as contas e nos recursos novos sozinho."
+      - text: "GuardDuty com administrador delegado."
+        why: "Detecta ameaças, mas não distribui regras de firewall."
+---
+
+## Definição
+
+<Definicao>
+O **AWS WAF** é um firewall para **requisições web** (HTTP): bloqueia SQL injection, XSS, robôs e excesso de acessos. O **AWS Shield** protege contra **DDoS**, o ataque que tenta derrubar o site com um volume enorme de tráfego. O **Shield Standard** já vem ligado e sem custo. O **Shield Advanced** é pago e inclui especialistas de plantão.
+</Definicao>
+
+## Pontos-chave
+
+- **WAF** = camada 7 (HTTP). Associe a ==**CloudFront, ALB, API Gateway**==, AppSync ou Cognito. **Não** ao NLB.
+- Regras do WAF: IP, **país**, texto da requisição, SQL injection, XSS e **rate-based** (limite por IP).
+- **AWS Managed Rules**: regras prontas, mantidas pela AWS.
+- **Shield Standard**: automático, sem custo, contra DDoS comuns de rede e transporte (camadas 3 e 4).
+- **Shield Advanced**: **Shield Response Team**, **proteção de custo**, detecção melhor e WAF básico incluído nos recursos protegidos.
+- Shield Advanced protege **Elastic IP** (EC2, NLB), **ALB, CloudFront, Global Accelerator e Route 53**.
+- **Firewall Manager**: aplica WAF e Shield Advanced em **todas as contas** da organização.
+- Atrás do CloudFront, bloqueie IPs **no WAF do CloudFront**, não na NACL.
+
+## Explicação
+
+São dois problemas diferentes. No **DDoS**, o atacante manda tanto tráfego que o site não consegue atender ninguém: o problema é o **volume**. No **ataque web**, poucas requisições já bastam, porque o perigo está no **conteúdo**, como um comando SQL escondido num formulário.
+
+Existe um meio-termo: a **inundação de HTTP**, com milhares de requisições válidas por segundo. Aí a regra **rate-based** do WAF resolve, porque conta quantas vezes cada IP aparece.
+
+<Analogia>
+O Shield é a barreira na rua que impede uma multidão de bloquear a entrada da loja. O WAF é o segurança na porta, que olha a bolsa de cada pessoa. A regra rate-based é o aviso “você já entrou 500 vezes hoje, chega”.
+</Analogia>
+
+## Onde cada proteção atua
+
+| Camada                 | Ferramenta            | Bloqueia                               |
+| ---------------------- | --------------------- | -------------------------------------- |
+| Borda (CloudFront)     | WAF + Shield          | Ataques web, países, IPs, volume       |
+| Entrada da VPC (ALB)   | WAF                   | Ataques web                            |
+| Subnet                 | NACL                  | IPs e portas                           |
+| Instância              | Security group        | Tudo o que não foi liberado            |
+| Tráfego da VPC         | Network Firewall      | Conteúdo dos pacotes, domínios         |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- WAF: qualquer site ou API HTTP pública
+- Rate-based: login atacado por robôs, inundação de HTTP
+- Shield Advanced: negócio crítico, ataques grandes, suporte especializado
+- Firewall Manager: as mesmas regras em muitas contas
+
+</Usar>
+<Evitar titulo="Não use">
+
+- WAF para TCP ou UDP que não é HTTP → Shield Advanced e Network Firewall
+- Shield Advanced só para cobrir DDoS comum: o Standard já faz isso
+- NACL para bloquear um IP que chega pelo CloudFront
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Shield Standard vs Shield Advanced">
+
+|                              | Standard                   | Advanced                                  |
+| ---------------------------- | -------------------------- | ----------------------------------------- |
+| Custo                        | Incluído                   | Assinatura mensal alta                    |
+| Ativação                     | Automática                 | Você assina e escolhe os recursos         |
+| Camadas                      | 3 e 4                      | 3, 4 e 7 (com o WAF)                      |
+| Equipe de resposta (SRT)     | Não                        | Sim, com plano Business ou Enterprise     |
+| Proteção de custo            | Não                        | Sim                                       |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Usuários]):::azul --> CF[CloudFront · WAF · Shield]:::destaque
+  X([Atacante]):::coral -.->|bloqueado na borda| CF
+  CF --> ALB[ALB]:::lilas
+  ALB --> E1[EC2 · subnet privada]:::menta
+  ALB --> E2[EC2 · subnet privada]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  U([Users]):::azul --> CF[CloudFront · WAF · Shield]:::destaque
+  X([Attacker]):::coral -.->|blocked at the edge| CF
+  CF --> ALB[ALB]:::lilas
+  ALB --> E1[EC2 · private subnet]:::menta
+  ALB --> E2[EC2 · private subnet]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“WAF associado ao NLB” ou “WAF na EC2” → alternativa **errada**. Use ALB, CloudFront ou API Gateway.
+</Atencao>
+
+<Atencao>
+“SQL injection” ou “XSS” → **WAF**. “DDoS” → **Shield**. A alternativa que usa Shield contra SQL injection está errada.
+</Atencao>
+
+<Atencao>
+“Bloquear um IP” com CloudFront na frente → **WAF no CloudFront**. Sem CloudFront e sem balanceador, a **NACL** resolve. Security group **nunca** nega.
+</Atencao>
+
+<Dica>
+“Shield Response Team”, “proteção da fatura”, “suporte durante o ataque” → Shield Advanced. “Muitas requisições por IP” → regra rate-based.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>WAF filtra o conteúdo das requisições HTTP no CloudFront, ALB e API Gateway; Shield segura o volume do DDoS, de graça no Standard e com especialistas e proteção de custo no Advanced.</Resumo>

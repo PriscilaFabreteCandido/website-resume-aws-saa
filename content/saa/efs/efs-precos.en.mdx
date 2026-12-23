@@ -1,0 +1,76 @@
+---
+title: "EFS: pricing model, classes and lifecycle"
+topic: EFS
+domain: cost
+order: 2
+tags: [efs, cost, pricing, lifecycle, infrequent-access, archive, one-zone, throughput]
+relatedServices: [efs-fundamentos, s3-classes, custos-transferencia, ebs-volumes]
+status: estudando
+updatedAt: 2026-12-20
+references:
+  - title: "EFS storage classes"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/storage-classes.html"
+  - title: "EFS lifecycle management"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
+  - title: "Amazon EFS pricing"
+    url: "https://aws.amazon.com/efs/pricing/"
+flashcards:
+  - id: efs-volta-standard
+    front: "A file went to EFS IA and is now read a lot again. How does it go back to Standard?"
+    back: "By turning on the “transition into Standard: on first access” policy: on the first access, the file moves back to Standard."
+    why: "Without that option it stays in IA and every read is charged."
+  - id: efs-ia-cenario
+    front: "An EFS file system has many files almost nobody opens after a month, but they must stay at the same path. How do you cut cost?"
+    back: "Lifecycle management to move the files to EFS IA (and Archive for the oldest). The path and the application don't change."
+    why: "No need to copy to S3 or change the application: the file stays in the same directory, only the class changes."
+  - id: efs-one-zone
+    front: "When do you use EFS One Zone?"
+    back: "When the data can be recreated or already has a copy (dev/test, cache) and cost matters more than availability: it keeps data in one AZ and costs less."
+    why: "If the AZ goes down, the One Zone file system is unavailable. For production that must survive an AZ failure, use the Regional type."
+---
+
+## Definition
+
+<Definicao>
+With EFS you **don't pay for reserved size**: you pay for what you **store** (per GB-month, by each file's **class**), for **access** in some classes and modes, and for extras such as backup and replication.
+</Definicao>
+
+## Storage classes
+
+<Comparacao titulo="EFS classes (approximate us-east-1 prices, just for comparison)">
+
+| Class                  | Where the data lives | What it's for                          | Reads          | Price per GB/month |
+| ---------------------- | -------------------- | -------------------------------------- | -------------- | ------------------ |
+| Standard               | Several AZs          | Files used every day                   | No extra charge | ≈ US$ 0.30        |
+| Infrequent Access (IA) | Several AZs          | Files opened a few times a quarter     | Charged per GB read | ≈ US$ 0.016   |
+| Archive                | Several AZs          | Files opened a few times a year        | Charged per GB read (more) | ≈ US$ 0.008 |
+| One Zone               | One AZ               | Recreatable data, frequent use         | No extra charge | ≈ US$ 0.16        |
+| One Zone-IA            | One AZ               | Recreatable data, rare use             | Charged per GB read | ≈ US$ 0.0133  |
+
+</Comparacao>
+
+The idea is the same as the S3 classes, but **the file stays at the same path**: the application changes nothing, only the price and the read cost.
+
+### Lifecycle management
+
+EFS tracks when each file was last accessed and moves the idle ones:
+
+1. No access for **N days** (30 in the console) → moves to **IA**.
+2. No access for longer (90 in the console) → moves to **Archive**.
+3. With the **“on first access”** policy, a file that is read moves back to **Standard**.
+
+<EfsClasses />
+
+## Exam traps
+
+<Atencao>
+“Cut the cost of rarely accessed files on EFS” is not copying them to S3: it's **lifecycle management** to IA/Archive. The application keeps the same path.
+</Atencao>
+
+<Dica>
+“Many files on EFS that almost nobody opens, cut cost without changing the application” → **lifecycle management to EFS IA** (and Archive). “Test data that can be recreated, lowest cost” → **One Zone** (or One Zone-IA).
+</Dica>
+
+## One-line summary
+
+<Resumo>On EFS you pay for GB stored in each class, for reads in IA/Archive and in Elastic mode, and for throughput in Provisioned; lifecycle, On first access and One Zone are the ways to make it cheaper.</Resumo>

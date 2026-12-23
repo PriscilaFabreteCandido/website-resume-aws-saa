@@ -1,0 +1,230 @@
+---
+title: "Secrets Manager, Parameter Store e ACM: senhas e certificados"
+domain: security
+order: 2
+tags: [secrets-manager, parameter-store, acm, certificado, rotacao, https, seguranca]
+relatedServices: [kms-fundamentos, rds-aurora, lambda-fundamentos, elb-load-balancers, cloudfront-seguranca]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o AWS Secrets Manager?"
+    url: "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html"
+  - title: "Rotação de segredos"
+    url: "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+  - title: "Acessar segredos de outra conta"
+    url: "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
+  - title: "Replicar segredos em outras regiões"
+    url: "https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html"
+  - title: "Systems Manager Parameter Store"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html"
+  - title: "Renovação gerenciada de certificados no ACM"
+    url: "https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html"
+  - title: "Serviços integrados ao ACM"
+    url: "https://docs.aws.amazon.com/acm/latest/userguide/acm-services.html"
+  - title: "Certificados públicos exportáveis do ACM"
+    url: "https://docs.aws.amazon.com/acm/latest/userguide/acm-exportable-certificates.html"
+flashcards:
+  - id: seg-rotacao
+    front: "A senha de um banco RDS precisa ser trocada sozinha todo mês, sem escrever a rotina de troca. Secrets Manager ou Parameter Store?"
+    back: "Secrets Manager: ele tem rotação automática e troca a senha no banco e no segredo."
+    why: "O Parameter Store não tem rotação própria. Palavra-chave “rotação automática” → Secrets Manager."
+  - id: seg-parameter-store
+    front: "A aplicação precisa guardar URLs, IDs de AMI e outras configurações num lugar central, com o menor custo e sem rotação. O que usar?"
+    back: "Systems Manager Parameter Store: os parâmetros standard não têm custo extra. Valores sensíveis podem ir como SecureString, criptografados com o KMS."
+  - id: seg-lambda
+    front: "Uma função Lambda tem a senha do banco escrita no código. Qual a correção recomendada?"
+    back: "Guardar a senha no Secrets Manager e ler em tempo de execução, com a execution role liberando só aquele segredo."
+    why: "Variável de ambiente é melhor que código, mas não gira a senha nem controla o acesso por segredo."
+  - id: seg-outra-conta
+    front: "Uma aplicação da conta B precisa ler um segredo da conta A no Secrets Manager. O que configurar?"
+    back: "Na conta A: resource policy no segredo e uma customer managed key que libere a conta B. Na conta B: policy do IAM na role."
+    why: "A chave padrão aws/secretsmanager não funciona entre contas."
+  - id: seg-multi-regiao
+    front: "A região de recuperação de desastre precisa ter as mesmas senhas, sempre atualizadas. Como fazer sem scripts?"
+    back: "Replicar o segredo do Secrets Manager para a outra região. No desastre, a réplica pode ser promovida a segredo independente."
+  - id: acm-validacao
+    front: "Para o ACM renovar um certificado público sozinho, sem ninguém agir, qual validação escolher?"
+    back: "Validação por DNS: enquanto o registro CNAME de validação existir e o certificado estiver em uso, a renovação é automática."
+    why: "Na validação por e-mail, alguém precisa aprovar a renovação."
+  - id: acm-importado
+    front: "Um certificado comprado de outra empresa foi importado no ACM. Ele é renovado sozinho? Como não deixar vencer?"
+    back: "Não. O ACM não renova certificados importados. Crie um aviso de vencimento (EventBridge + SNS ou regra do AWS Config) e importe o novo, ou troque por um emitido pelo ACM."
+  - id: acm-privada
+    front: "Microsserviços internos precisam de certificados TLS para nomes que não existem na internet (ex.: api.interno). O que usar?"
+    back: "AWS Private CA: uma autoridade certificadora privada, integrada ao ACM."
+    why: "O certificado público do ACM exige provar que você é dono de um domínio público."
+quiz:
+  - id: segq-aurora
+    question: "Uma aplicação em EC2 acessa um Aurora com usuário e senha num arquivo de configuração. A política exige troca a cada 30 dias, sem parada e com o menor esforço. O que fazer?"
+    answer: B
+    options:
+      - text: "Guardar a senha no Parameter Store como SecureString e trocar à mão."
+        why: "Fica criptografada, mas a troca continua manual."
+      - text: "Guardar no Secrets Manager com rotação a cada 30 dias e ler o segredo pela role da EC2."
+        why: "A rotação é automática, e a aplicação sempre busca a senha atual."
+      - text: "Guardar o arquivo num bucket S3 com SSE-KMS."
+        why: "Protege o arquivo, mas ninguém troca a senha."
+      - text: "Criptografar o volume EBS que guarda o arquivo."
+        why: "A senha continua fixa e visível para quem entra na instância."
+  - id: segq-config
+    question: "Dezenas de aplicações precisam ler configurações simples, como nomes de filas e flags, com histórico de versões e o menor custo. Nada precisa de rotação. O que usar?"
+    answer: D
+    options:
+      - text: "Secrets Manager, um segredo por configuração."
+        why: "Funciona, mas cobra por segredo, para recursos que aqui não são usados."
+      - text: "Uma tabela DynamoDB."
+        why: "Funciona, mas exige criar e manter o que o Parameter Store já entrega."
+      - text: "Variáveis no código de cada aplicação."
+        why: "Cada mudança exigiria um novo deploy de todas."
+      - text: "Parameter Store, com parâmetros standard."
+        why: "Guarda configurações com versões, sem custo extra."
+  - id: segq-certificado
+    question: "Um certificado importado no ACM venceu e derrubou o site atrás de um ALB. Como evitar que isso se repita com o menor trabalho?"
+    answer: A
+    options:
+      - text: "Emitir um certificado público no ACM com validação por DNS e usá-lo no ALB."
+        why: "O ACM renova sozinho os certificados que ele mesmo emite."
+      - text: "Importar o certificado novo com validade maior."
+        why: "Ele vai vencer de novo, e alguém terá que lembrar."
+      - text: "Guardar o certificado no Secrets Manager."
+        why: "O ALB usa certificados do ACM ou do IAM, e o Secrets Manager não renovaria o importado."
+      - text: "Trocar o ALB por um NLB."
+        why: "O NLB com TLS também precisa de certificado."
+  - id: segq-desastre
+    question: "Uma aplicação tem uma cópia em outra região para desastre. As senhas giram toda semana na região principal, e a cópia sempre fica com a senha velha. O que resolve?"
+    answer: C
+    options:
+      - text: "Copiar a senha à mão depois de cada rotação."
+        why: "É lento e fácil de esquecer."
+      - text: "Desligar a rotação."
+        why: "Resolve a diferença, mas quebra a política de segurança."
+      - text: "Replicar o segredo do Secrets Manager para a região de desastre."
+        why: "A réplica recebe o valor novo depois de cada rotação."
+      - text: "Usar uma chave multi-Region do KMS."
+        why: "Replica a chave, não o segredo."
+  - id: segq-conta
+    question: "Uma equipe liberou a conta B na resource policy de um segredo, mas a conta B recebe erro do KMS ao lê-lo. O segredo usa a chave padrão. Qual a causa?"
+    answer: A
+    options:
+      - text: "A chave aws/secretsmanager não pode ser usada por outra conta."
+        why: "É preciso criptografar o segredo com uma customer managed key e liberar a conta B na key policy."
+      - text: "O Secrets Manager não permite acesso entre contas."
+        why: "Permite, com resource policy, IAM e a chave certa."
+      - text: "Falta replicar o segredo para a conta B."
+        why: "A replicação é entre regiões da mesma conta."
+      - text: "Falta ligar a rotação."
+        why: "A rotação não tem relação com a permissão."
+---
+
+## Definição
+
+<Definicao>
+O **Secrets Manager** guarda **senhas, tokens e chaves de API** e troca essas senhas sozinho (**rotação automática**). O **Parameter Store**, do Systems Manager, guarda **configurações**, com ou sem criptografia. O **ACM** (AWS Certificate Manager) emite e renova **certificados HTTPS** para usar com ALB, CloudFront e API Gateway.
+</Definicao>
+
+## Pontos-chave
+
+- **Rotação automática** → ==**Secrets Manager**==. Para RDS e Aurora, a troca já vem pronta.
+- **Configuração barata, sem rotação** → **Parameter Store**. Dado sensível vai como **SecureString** (KMS).
+- **Replicar segredos entre regiões** → Secrets Manager.
+- Segredo para **outra conta**: resource policy + **customer managed key** + IAM na outra conta.
+- A aplicação lê o segredo com a **role** dela. Nada de senha no código.
+- **ACM**: renova sozinho os certificados que **ele emite**, com validação por **DNS**.
+- Certificado **importado** no ACM: você renova.
+- Certificados do ACM são **regionais**. Para o CloudFront, us-east-1.
+- **AWS Private CA**: certificados para nomes internos.
+
+## Explicação
+
+Senha no código é o erro clássico: ela vai para o Git, todo mundo vê e ninguém tem coragem de trocar. Com o Secrets Manager, o código guarda só o **nome** do segredo. Na hora de conectar, a aplicação pede o valor atual. Se a senha mudou ontem, ela já recebe a nova.
+
+Na rotação, o Secrets Manager gera uma senha, troca no banco e atualiza o segredo. Em bancos com senha gerenciada pelo RDS, isso é automático. Nos outros casos, uma função Lambda faz a troca.
+
+<Analogia>
+O Secrets Manager é o cofre do hotel que troca a senha sozinho e avisa quem tem direito. O Parameter Store é o quadro de avisos da equipe, com uma gaveta trancada para o que é sensível. O ACM é o cartório que emite a identidade do seu site e renova antes de vencer.
+</Analogia>
+
+## Comparação
+
+<Comparacao titulo="Secrets Manager vs Parameter Store">
+
+|                       | Secrets Manager                    | Parameter Store                          |
+| --------------------- | ---------------------------------- | ---------------------------------------- |
+| Feito para            | Senhas, tokens, chaves de API      | Configurações, IDs, URLs, flags          |
+| Rotação automática    | Sim                                | Não                                      |
+| Criptografia          | Sempre, com KMS                    | Opcional (SecureString)                  |
+| Replica entre regiões | Sim                                | Não                                      |
+| Custo                 | Por segredo e por chamada          | Standard sem custo extra                 |
+
+</Comparacao>
+
+<Comparacao titulo="Certificado emitido pelo ACM vs importado">
+
+|                    | Emitido pelo ACM                          | Importado                      |
+| ------------------ | ----------------------------------------- | ------------------------------ |
+| Renovação          | Automática, com validação por DNS         | Você renova e importa de novo  |
+| Custo              | Grátis nos serviços integrados            | O que a outra empresa cobrar   |
+| Uso típico         | ALB, NLB, CloudFront, API Gateway         | Certificado exigido de um emissor específico |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Secrets Manager: senha de banco, token de API, qualquer segredo com rotação
+- Parameter Store: configuração central, barata e com versões
+- ACM: HTTPS no ALB, no CloudFront e no API Gateway
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Parameter Store quando o enunciado pede rotação automática
+- Secrets Manager para configuração comum: paga por segredo sem precisar
+- Senha fixa quando a aplicação pode usar uma role do IAM (S3, DynamoDB…)
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A([App · Lambda ou EC2]):::azul -->|1 · pede o segredo com a role| S[Secrets Manager]:::destaque
+  S -->|2 · senha atual| A
+  A -->|3 · conecta| DB[(RDS)]:::menta
+  S -.->|troca a senha no prazo| DB
+  K[KMS]:::lilas -.->|criptografa| S
+```
+
+```mermaid-en
+flowchart TD
+  A([App · Lambda or EC2]):::azul -->|1 · asks for the secret with its role| S[Secrets Manager]:::destaque
+  S -->|2 · current password| A
+  A -->|3 · connects| DB[(RDS)]:::menta
+  S -.->|rotates the password on schedule| DB
+  K[KMS]:::lilas -.->|encrypts| S
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Rotação automática” → **Secrets Manager**. A alternativa com Parameter Store + Lambda feita por você funciona, mas dá mais trabalho.
+</Atencao>
+
+<Atencao>
+“Certificado importado” **não** é renovado pelo ACM. A alternativa que diz que ele renova sozinho está errada.
+</Atencao>
+
+<Dica>
+“Menor custo” + “configuração” + sem rotação → Parameter Store. “Senha em outra região” → replicar o segredo.
+</Dica>
+
+<Dica>
+Materiais antigos dizem que certificado público do ACM não pode ir para uma EC2. Hoje existem certificados **exportáveis**, pagos, que podem. Na prova, a resposta comum continua: termine o HTTPS no **ALB** ou no **CloudFront**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Senha com rotação vai no Secrets Manager, configuração barata vai no Parameter Store, e certificado HTTPS vai no ACM, que renova sozinho o que ele mesmo emitiu.</Resumo>

@@ -7,7 +7,7 @@ import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
 import { ProgressActions } from "@/components/ProgressActions";
 import { SearchDialog } from "@/components/layout/SearchDialog";
-import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
+import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, ExamIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
 import { fmt, href, swapLocale } from "@/lib/i18n";
 import { isDueToday, useProgress } from "@/lib/progress";
 import { today } from "@/lib/srs";
@@ -33,7 +33,8 @@ export function AppShell({
 
   const isHome = pathname.replace(/\/$/, "") === `/${lang}`;
   const isCards = pathname.startsWith(`/${lang}/flashcards`);
-  const showSidebar = !isHome && !isCards;
+  const isExams = pathname.startsWith(`/${lang}/simulados`);
+  const showSidebar = !isHome && !isCards && !isExams;
   const iconBtn = `grid size-10 shrink-0 place-items-center rounded-full text-ink no-underline sm:size-11 ${isHome ? "bg-surface" : "bg-sunken"}`;
 
   // "/" ou Ctrl/⌘+K abrem a busca, exceto enquanto se digita em um campo.
@@ -93,8 +94,11 @@ export function AppShell({
           </button>
         )}
 
-        <nav aria-label="Atalhos" className="ml-auto flex items-center gap-1.5 sm:gap-2 md:justify-self-end">
+        <nav aria-label="Atalhos" className="ml-auto flex items-center gap-1 min-[375px]:gap-1.5 sm:gap-2 md:justify-self-end">
           <FlashcardsButton cardKeys={cardKeys} className={iconBtn} />
+          <Link href={href(lang, "/simulados/")} aria-label={dict.nav.exams} title={dict.nav.exams} className={iconBtn}>
+            <ExamIcon size={20} />
+          </Link>
           <LangButton pathname={pathname} onHero={isHome} />
           <ThemeToggle className={iconBtn} />
           <TopicsMenu nav={nav} pathname={pathname} className={iconBtn} />

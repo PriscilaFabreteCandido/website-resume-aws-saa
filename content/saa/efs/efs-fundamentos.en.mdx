@@ -1,23 +1,17 @@
 ---
-title: "EFS: shared files and storage classes"
+title: "EFS: what it is, mount targets, security and performance"
 topic: EFS
 domain: performance
 order: 1
 tags: [efs, nfs, storage, ec2, lifecycle]
-relatedServices: [ebs-volumes, s3-classes, security-groups]
+relatedServices: [efs-precos, ebs-volumes, s3-classes, security-groups]
 status: estudando
-updatedAt: 2026-12-07
+updatedAt: 2026-12-20
 references:
   - title: "What is Amazon EFS?"
     url: "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
-  - title: "EFS storage classes"
-    url: "https://docs.aws.amazon.com/efs/latest/ug/storage-classes.html"
-  - title: "EFS lifecycle management"
-    url: "https://docs.aws.amazon.com/efs/latest/ug/lifecycle-management-efs.html"
   - title: "EFS performance (throughput modes)"
     url: "https://docs.aws.amazon.com/efs/latest/ug/performance.html"
-  - title: "Amazon EFS pricing"
-    url: "https://aws.amazon.com/efs/pricing/"
 flashcards:
   - id: efs-vs-ebs
     front: "What is the difference between EBS and EFS?"
@@ -30,18 +24,6 @@ flashcards:
     front: "The EC2 instance can't mount EFS (timeout). Which security group rule is missing?"
     back: "On the mount target's security group: inbound TCP 2049 (NFS) with the EC2 instances' security group as source."
     why: "Same logic as the database: the rule lives on whoever receives the connection (EFS), and the source is the caller (EC2)."
-  - id: efs-volta-standard
-    front: "A file went to EFS IA and is now read a lot again. How does it go back to Standard?"
-    back: "By turning on the “transition into Standard: on first access” policy: on the first access, the file moves back to Standard."
-    why: "Without that option it stays in IA and every read is charged."
-  - id: efs-ia-cenario
-    front: "An EFS file system has many files almost nobody opens after a month, but they must stay at the same path. How do you cut cost?"
-    back: "Lifecycle management to move the files to EFS IA (and Archive for the oldest). The path and the application don't change."
-    why: "No need to copy to S3 or change the application: the file stays in the same directory, only the class changes."
-  - id: efs-one-zone
-    front: "When do you use EFS One Zone?"
-    back: "When the data can be recreated or already has a copy (dev/test, cache) and cost matters more than availability: it keeps data in one AZ and costs less."
-    why: "If the AZ goes down, the One Zone file system is unavailable. For production that must survive an AZ failure, use the Regional type."
   - id: efs-throughput
     front: "What are the EFS throughput modes and which should you pick?"
     back: "Elastic (recommended: scales on its own and you pay per use), Provisioned (you set the throughput) and Bursting (throughput grows with the stored size)."
@@ -71,7 +53,7 @@ flashcards:
 - Each AZ has a **mount target** (an EFS ENI in a subnet). Access is controlled by the **security group** on it.
 - No size to provision: **scales to petabytes** and charges per GB stored.
 - Works with **EC2, Lambda, ECS, EKS** and on-premises servers (over Direct Connect or VPN).
-- Costs **much more per GB than EBS and S3** in Standard. That's why the cheaper classes and lifecycle matter.
+- Costs **much more per GB than EBS and S3** in Standard. That's why the cheaper classes and lifecycle matter (see the pricing page).
 
 <Analogia>
 EFS is the company file server: everyone, on any floor (AZ), opens the same network folder. EBS is your computer's hard drive: only you use it, and only on that floor.
@@ -79,35 +61,9 @@ EFS is the company file server: everyone, on any floor (AZ), opens the same netw
 
 <EfsMultiAz />
 
-## Storage classes
+## Pricing and storage classes
 
-<Comparacao titulo="EFS classes (approximate us-east-1 prices, just for comparison)">
-
-| Class                  | Where the data lives | What it's for                          | Reads          | Price per GB/month |
-| ---------------------- | -------------------- | -------------------------------------- | -------------- | ------------------ |
-| Standard               | Several AZs          | Files used every day                   | No extra charge | ≈ US$ 0.30        |
-| Infrequent Access (IA) | Several AZs          | Files opened a few times a quarter     | Charged per GB read | ≈ US$ 0.016   |
-| Archive                | Several AZs          | Files opened a few times a year        | Charged per GB read (more) | ≈ US$ 0.008 |
-| One Zone               | One AZ               | Recreatable data, frequent use         | No extra charge | ≈ US$ 0.16        |
-| One Zone-IA            | One AZ               | Recreatable data, rare use             | Charged per GB read | ≈ US$ 0.0133  |
-
-</Comparacao>
-
-The idea is the same as the S3 classes, but **the file stays at the same path**: the application changes nothing, only the price and the read cost.
-
-### Lifecycle management
-
-EFS tracks when each file was last accessed and moves the idle ones:
-
-1. No access for **N days** (30 in the console) → moves to **IA**.
-2. No access for longer (90 in the console) → moves to **Archive**.
-3. With the **“on first access”** policy, a file that is read moves back to **Standard**.
-
-<EfsClasses />
-
-<Dica>
-“Many files on EFS that almost nobody opens, cut cost without changing the application” → **lifecycle management to EFS IA** (and Archive). “Test data that can be recreated, lowest cost” → **One Zone** (or One Zone-IA).
-</Dica>
+Classes (Standard, IA, Archive, One Zone), lifecycle and what goes into the EFS bill are on the [EFS pricing, classes and lifecycle](/en/saa/efs/efs-precos/) page.
 
 ## Performance
 
@@ -166,10 +122,6 @@ Can't mount EFS? The **inbound 2049** rule is missing on the **mount target's** 
 Encryption at rest can only be turned on **at creation**. To encrypt an existing EFS: create a new encrypted one and copy the data (DataSync).
 </Atencao>
 
-<Atencao>
-“Cut the cost of rarely accessed files on EFS” is not copying them to S3: it's **lifecycle management** to IA/Archive. The application keeps the same path.
-</Atencao>
-
 ## One-line summary
 
-<Resumo>EFS is the shared NFS folder for Linux across AZs: it grows on its own, uses mount targets with a security group on 2049, and lifecycle moves idle files to IA and Archive to make it cheaper.</Resumo>
+<Resumo>EFS is the shared NFS folder for Linux across AZs: it grows on its own, uses mount targets with a security group on 2049, encryption only at creation, and Elastic mode for unpredictable load.</Resumo>

@@ -1,0 +1,222 @@
+---
+title: "Global Accelerator: IPs anycast fixos, rede da AWS e failover rápido"
+domain: performance
+order: 3
+tags: [global-accelerator, anycast, udp, tcp, failover, rede, transfer-acceleration]
+relatedServices: [cloudfront-fundamentos, route53-roteamento, elb-load-balancers, s3-classes, custos-transferencia]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o AWS Global Accelerator?"
+    url: "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html"
+  - title: "Como o Global Accelerator funciona"
+    url: "https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html"
+  - title: "Traffic dials por endpoint group"
+    url: "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-traffic-dial.html"
+  - title: "Endpoints (ALB, NLB, EC2 e Elastic IP)"
+    url: "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoints.html"
+  - title: "Custom routing accelerators"
+    url: "https://docs.aws.amazon.com/global-accelerator/latest/dg/work-with-custom-routing-accelerators.html"
+  - title: "S3 Transfer Acceleration"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+flashcards:
+  - id: ga-quando
+    front: "Um jogo online usa UDP, tem jogadores no mundo todo e precisa de baixa latência até a região da AWS. O que usar?"
+    back: "AWS Global Accelerator: o jogador entra no edge mais perto e segue pela rede da AWS até a região."
+    why: "O CloudFront só trabalha com HTTP e HTTPS. O Global Accelerator aceita TCP e UDP."
+  - id: ga-ip-fixo
+    front: "Clientes corporativos precisam liberar no firewall os IPs da sua aplicação, que roda em ALBs em duas regiões. Os IPs não podem mudar. O que usar?"
+    back: "Global Accelerator: dá 2 IPs fixos (anycast) para a aplicação inteira, na frente dos ALBs das duas regiões."
+    why: "O ALB não tem IP fixo. Um NLB tem IP fixo, mas só numa região."
+  - id: ga-failover
+    front: "Uma aplicação multirregião precisa trocar de região em segundos quando uma cai, sem depender do cache de DNS dos clientes. Route 53 ou Global Accelerator?"
+    back: "Global Accelerator: os IPs não mudam, e ele manda as conexões novas para outra região saudável assim que o health check falha."
+    why: "No failover do Route 53, os clientes continuam com a resposta antiga até o TTL vencer."
+  - id: ga-traffic-dial
+    front: "A equipe quer tirar 100% do tráfego de uma região para fazer manutenção, sem mudar DNS. Como fazer no Global Accelerator?"
+    back: "Baixar o traffic dial daquele endpoint group (região) para 0%. Dá para usar valores menores também, para liberar uma região aos poucos."
+    why: "Dentro da região, os pesos dos endpoints dividem o tráfego entre ALBs, NLBs ou instâncias."
+  - id: ga-vs-cloudfront
+    front: "CloudFront ou Global Accelerator: como decidir?"
+    back: "CloudFront: conteúdo HTTP(S), com cache nos edges. Global Accelerator: qualquer TCP/UDP, sem cache, com IPs fixos e failover rápido entre regiões."
+    why: "Os dois usam os edges e a rede da AWS. Só o CloudFront guarda cópias do conteúdo."
+  - id: ga-transfer-acceleration
+    front: "Usuários de vários continentes enviam arquivos grandes para um bucket S3 numa região só, e o envio é lento. Como acelerar sem criar buckets em outras regiões?"
+    back: "S3 Transfer Acceleration: o upload entra no edge mais perto e segue pela rede da AWS até o bucket."
+    why: "Junte com multipart upload para arquivos grandes. Não é Global Accelerator: ele não usa bucket S3 como endpoint."
+  - id: ga-ip-origem
+    front: "A aplicação atrás do Global Accelerator precisa ver o IP real do cliente para registrar acessos. Isso é possível?"
+    back: "Sim. Com ALB ou EC2 como endpoint, o Global Accelerator preserva o IP de origem do cliente."
+  - id: ga-custom-routing
+    front: "Num jogo, cada grupo de jogadores deve cair numa sessão específica, numa instância e porta exatas. Qual tipo de accelerator?"
+    back: "Custom routing accelerator: mapeia cada porta do accelerator para uma instância e porta específicas, numa subnet."
+    why: "O standard accelerator escolhe o endpoint saudável mais próximo sozinho."
+quiz:
+  - id: gaq-udp
+    question: "Uma empresa de VoIP usa UDP e quer reduzir a latência e a variação (jitter) para clientes no mundo todo, com failover entre duas regiões. O que usar?"
+    answer: C
+    options:
+      - text: "CloudFront com duas origens num origin group."
+        why: "O CloudFront não trabalha com UDP."
+      - text: "Route 53 com política de latência."
+        why: "Escolhe a região, mas o tráfego continua pela internet pública e o failover depende do TTL."
+      - text: "Global Accelerator com um endpoint group em cada região."
+        why: "Aceita UDP, usa a rede da AWS a partir do edge e troca de região em segundos."
+      - text: "Um NLB em cada região com Elastic IP."
+        why: "Dá IP fixo por região, mas não leva o tráfego pela rede da AWS nem faz failover entre regiões."
+  - id: gaq-firewall
+    question: "Um banco parceiro só libera conexões para IPs cadastrados no firewall dele. A API roda em ALBs em us-east-1 e eu-west-1. Como entregar uma lista fixa e curta de IPs?"
+    answer: A
+    options:
+      - text: "Colocar o Global Accelerator na frente dos dois ALBs e passar os 2 IPs dele."
+        why: "Os IPs anycast são fixos, valem para as duas regiões e não mudam se um ALB trocar de IP."
+      - text: "Passar os IPs atuais dos ALBs."
+        why: "Os IPs do ALB mudam com o tempo."
+      - text: "Passar a lista de IPs do CloudFront."
+        why: "É uma lista grande e que muda, publicada pela AWS."
+      - text: "Associar Elastic IPs aos ALBs."
+        why: "ALB não aceita Elastic IP."
+  - id: gaq-dns-cache
+    question: "Uma aplicação multirregião usa failover do Route 53 com TTL de 60 segundos. Mesmo assim, alguns clientes demoram minutos para sair da região que caiu, porque guardam o DNS. Como acelerar o failover?"
+    answer: D
+    options:
+      - text: "Baixar o TTL para 0."
+        why: "Muitos clientes e resolvers ignoram TTLs muito baixos e guardam a resposta mesmo assim."
+      - text: "Trocar a política para multivalue answer."
+        why: "Continua dependendo do cache de DNS."
+      - text: "Usar health checks calculated."
+        why: "Detecta a falha, mas não muda o cache dos clientes."
+      - text: "Usar o Global Accelerator, que mantém os mesmos IPs e troca a região por trás."
+        why: "O cliente não precisa consultar o DNS de novo: as conexões novas já vão para a região saudável."
+  - id: gaq-dial
+    question: "Uma empresa quer testar uma região nova mandando só 10% do tráfego que chegaria a ela, sem mexer no DNS. Já usa o Global Accelerator. O que ajustar?"
+    answer: B
+    options:
+      - text: "Criar um accelerator novo só para a região nova."
+        why: "Teria IPs diferentes e exigiria mudar os clientes."
+      - text: "Configurar o traffic dial do endpoint group da região nova em 10%."
+        why: "O traffic dial controla a porcentagem do tráfego que vai para aquela região."
+      - text: "Usar uma política weighted no Route 53."
+        why: "Funciona com DNS, mas o enunciado pede para não mexer no DNS."
+      - text: "Mudar o peso de todos os endpoints para 10."
+        why: "Os pesos dividem o tráfego dentro da região, não entre regiões."
+  - id: gaq-upload
+    question: "Fotógrafos no mundo todo enviam arquivos de vários GB para um bucket S3 em sa-east-1, e os envios de longe são lentos. Qual a solução mais simples?"
+    answer: A
+    options:
+      - text: "Ativar o S3 Transfer Acceleration e usar multipart upload."
+        why: "O envio entra no edge mais perto e segue pela rede da AWS até o bucket, em várias partes em paralelo."
+      - text: "Global Accelerator na frente do bucket."
+        why: "O Global Accelerator não usa bucket S3 como endpoint."
+      - text: "CloudFront com cache longo."
+        why: "O cache ajuda downloads, não o envio de arquivos novos."
+      - text: "Um bucket em cada continente com replicação."
+        why: "Funciona, mas é bem mais complexo e mais caro."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Global Accelerator** dá à sua aplicação **dois IPs fixos (anycast)** que valem no mundo todo. O usuário entra pelo **edge location mais perto** e, de lá, o tráfego segue pela **rede privada da AWS** até a **região saudável mais próxima**. Funciona com **TCP e UDP** e troca de região em segundos, sem depender do DNS.
+</Definicao>
+
+## Pontos-chave
+
+- ==**2 IPs anycast fixos**== (IPv4) para a aplicação inteira. Dá para trazer IPs próprios (BYOIP).
+- **TCP e UDP**: jogos, VoIP, IoT, MQTT, APIs. **Sem cache**.
+- Endpoints: **ALB, NLB, EC2 e Elastic IP**, agrupados em **endpoint groups** (um por região).
+- **Health checks** contínuos: conexões novas vão para outro endpoint saudável na hora.
+- **Traffic dial** por região (0–100%) e **pesos** por endpoint.
+- Failover **sem cache de DNS**: os IPs nunca mudam.
+- Preserva o **IP do cliente** com ALB e EC2.
+- **Custom routing**: manda cada usuário para uma instância e porta exatas (sessões de jogo).
+- Shield Standard incluso contra DDoS.
+- **S3 Transfer Acceleration** é outra coisa: acelera **uploads para o S3** usando os edges.
+
+## Explicação
+
+Pela internet pública, o pacote de um usuário em Sydney até us-east-1 passa por vários provedores. Cada um escolhe a rota que achar melhor, e o caminho muda ao longo do dia. Com o Global Accelerator, o pacote sai da internet logo no edge de Sydney e cruza o mundo pela rede da AWS, que é mais estável e mais rápida.
+
+<GaRede />
+
+Como os IPs são **anycast**, o mesmo endereço é anunciado por todos os edges. O usuário nunca precisa saber em qual região está a aplicação. Se a região principal cair, o Global Accelerator manda as conexões para a outra, e o IP continua igual.
+
+<Analogia>
+Global Accelerator é a via expressa com pedágio. Pela internet, você vai por ruas da cidade, com semáforos e desvios que mudam todo dia. Com ele, você pega a entrada da via expressa mais perto de casa (o edge) e segue sem semáforo até o destino. O número da entrada (o IP) é sempre o mesmo, em qualquer cidade.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use Global Accelerator para">
+
+- TCP ou UDP com usuários no mundo todo (jogos, VoIP, IoT)
+- IPs fixos para liberar em firewall de clientes, valendo para várias regiões
+- Failover entre regiões em segundos, sem esperar o TTL do DNS
+- Controlar a porcentagem de tráfego por região (traffic dial)
+
+</Usar>
+<Evitar titulo="Não use Global Accelerator para">
+
+- Cache de conteúdo estático → CloudFront
+- Acelerar uploads para o S3 → S3 Transfer Acceleration
+- Uma região só, com usuários perto dela → um ELB basta
+- Escolher a região pelo país do usuário (lei) → Route 53 geolocation
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="CloudFront vs Global Accelerator vs Route 53 latency">
+
+|                      | CloudFront                  | Global Accelerator                 | Route 53 (latency/failover)       |
+| -------------------- | --------------------------- | ---------------------------------- | --------------------------------- |
+| Protocolos           | HTTP e HTTPS                | TCP e UDP                          | Qualquer (é só DNS)               |
+| Cache                | Sim                         | Não                                | Não                               |
+| IP fixo              | Não                         | Sim, 2 IPs anycast                 | Não                               |
+| Caminho              | Edge + rede da AWS          | Edge + rede da AWS                 | Internet pública                  |
+| Failover entre regiões | Origin group (GET/HEAD/OPTIONS) | Segundos, sem DNS          | Depende do TTL                    |
+| Uso típico           | Sites, vídeos, APIs HTTP    | Jogos, VoIP, IP fixo, multirregião | Direcionar por DNS, mais barato   |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  U([Jogador · Sydney]):::azul -->|IP anycast| E[Edge · Sydney]:::lilas
+  E -->|rede da AWS| GA{Global Accelerator}:::destaque
+  GA -->|traffic dial 100%| R1[NLB · us-west-2]:::menta
+  GA -.->|se cair| R2[NLB · ap-southeast-2]:::amarelo
+```
+
+```mermaid-en
+flowchart TD
+  U([Player · Sydney]):::azul -->|anycast IP| E[Edge · Sydney]:::lilas
+  E -->|AWS network| GA{Global Accelerator}:::destaque
+  GA -->|traffic dial 100%| R1[NLB · us-west-2]:::menta
+  GA -.->|if it fails| R2[NLB · ap-southeast-2]:::amarelo
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“UDP”, “jogo”, “VoIP”, “IP fixo”, “liberar no firewall” → **Global Accelerator**. CloudFront não aceita UDP e não tem IP fixo.
+</Atencao>
+
+<Atencao>
+“Failover rápido sem depender do cache de DNS” → **Global Accelerator**. O failover do Route 53 espera o TTL e o cache dos clientes.
+</Atencao>
+
+<Atencao>
+“Upload lento para o S3 de longe” → **S3 Transfer Acceleration**, não Global Accelerator (que não usa bucket como endpoint).
+</Atencao>
+
+<Dica>
+“Tirar tráfego de uma região sem mexer no DNS” → traffic dial. “Mandar cada jogador para uma instância e porta exatas” → custom routing accelerator.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Global Accelerator dá 2 IPs anycast fixos, leva TCP/UDP do edge mais perto pela rede da AWS até a região saudável e faz failover em segundos, sem cache e sem depender do DNS.</Resumo>
