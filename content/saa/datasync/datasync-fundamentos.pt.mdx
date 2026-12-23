@@ -3,9 +3,9 @@ title: "DataSync: migrar e sincronizar arquivos para a AWS"
 domain: performance
 order: 1
 tags: [datasync, migracao, transferencia, s3, efs, fsx, hibrido]
-relatedServices: [direct-connect, vpc-conectividade, s3-classes]
+relatedServices: [migracao-aws, storage-gateway-fundamentos, direct-connect, vpc-conectividade, s3-classes]
 status: estudando
-updatedAt: 2026-12-03
+updatedAt: 2026-12-23
 references:
   - title: "O que é o AWS DataSync?"
     url: "https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html"
@@ -51,7 +51,7 @@ flashcards:
   - id: ds-offline
     front: "Centenas de TB, link de internet lento e prazo de poucas semanas. DataSync pela rede resolve?"
     back: "Provavelmente não: a rede não dá conta. A resposta é transferência offline, em dispositivo físico (Snow Family nas questões)."
-    why: "Faça a conta: 100 TB num link de 100 Mbps levam mais de 90 dias. Hoje a AWS não oferece Snowball Edge a clientes novos e indica DataSync ou o Data Transfer Terminal."
+    why: "Faça a conta: 100 TB num link de 100 Mbps levam mais de 90 dias. A AWS encerra o Snowball em 31/12/2026 e indica DataSync ou o Data Transfer Terminal."
 ---
 
 ## Definição

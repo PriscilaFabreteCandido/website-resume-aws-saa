@@ -1,0 +1,233 @@
+---
+title: "Recuperação de desastre: RTO, RPO e as 4 estratégias"
+domain: resilience
+order: 1
+tags: [dr, disaster-recovery, rto, rpo, pilot-light, warm-standby, drs, multi-regiao]
+relatedServices: [aws-backup, rds-aurora, route53-roteamento, dynamodb-recursos, cotas-aws]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Opções de recuperação de desastre na nuvem"
+    url: "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+  - title: "Well-Architected: escolher a estratégia de DR"
+    url: "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_planning_for_recovery_disaster_recovery.html"
+  - title: "O que é o AWS Elastic Disaster Recovery?"
+    url: "https://docs.aws.amazon.com/drs/latest/userguide/what-is-drs.html"
+  - title: "RTO e RPO no Elastic Disaster Recovery"
+    url: "https://docs.aws.amazon.com/drs/latest/userguide/CloudEndure-Concepts.html"
+  - title: "Aurora Global Database"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+flashcards:
+  - id: dr-rto-rpo
+    front: "Uma empresa aceita perder até 1 hora de dados e precisa voltar em até 4 horas. Qual é o RPO e qual é o RTO?"
+    back: "RPO = 1 hora (dados perdidos). RTO = 4 horas (tempo fora do ar)."
+    why: "Macete: RPO tem P de perda; RTO tem T de tempo parado. O RPO decide como copiar os dados. O RTO decide quanta coisa já fica ligada."
+  - id: dr-backup-restore
+    front: "Um sistema interno pode ficar um dia fora do ar e perder algumas horas de dados. Qual estratégia de DR tem o menor custo?"
+    back: "Backup and restore: só as cópias ficam na outra região, e a infraestrutura é recriada por código (CloudFormation) no desastre."
+    why: "RTO de até 24 horas e RPO de horas. Se o enunciado aceita horas, as outras três são caras demais."
+  - id: dr-pilot-vs-warm
+    front: "Como diferenciar pilot light de warm standby no enunciado?"
+    back: "Pergunte: a região reserva já consegue atender um usuário agora? Pilot light não (só os dados replicam, servidores desligados). Warm standby sim, com capacidade reduzida."
+    why: "Pilot light precisa ligar e escalar. Warm standby só precisa escalar."
+  - id: dr-ativo-ativo
+    front: "Um sistema de pagamentos não pode parar nem perder dados se uma região inteira cair, e o custo não importa. Qual estratégia?"
+    back: "Multi-site ativo-ativo: duas ou mais regiões atendendo ao mesmo tempo, com os dados replicados entre elas."
+    why: "RPO perto de zero e RTO que pode ser zero. É a mais cara e a mais complexa."
+  - id: dr-drs
+    front: "Uma empresa tem 100 servidores no data center e quer a AWS como site reserva: RPO de segundos, RTO de minutos, sem pagar por 100 instâncias ligadas. O que usar?"
+    back: "AWS Elastic Disaster Recovery (DRS): replica os discos sem parar para uma área barata e só liga as instâncias no desastre ou no teste."
+    why: "Funciona como um pilot light pronto. Serve também para servidores em outra nuvem ou em outra região."
+  - id: dr-multi-az-nao-basta
+    front: "O RDS está em Multi-AZ. Isso atende ao requisito de continuar funcionando se a região cair?"
+    back: "Não. Multi-AZ protege da queda de uma AZ. Para a queda da região, é preciso ter os dados em outra região."
+    why: "Queda de servidor ou AZ é alta disponibilidade. Queda de região é recuperação de desastre."
+  - id: dr-aurora-global
+    front: "Um banco relacional crítico precisa de cópia em outra região, com perda de segundos e volta em minutos. O que usar?"
+    back: "Aurora Global Database: replica para outras regiões, normalmente com atraso menor que 1 segundo, e promove a secundária no desastre."
+    why: "Copiar snapshots entre regiões é mais barato, mas o RPO e o RTO passam a ser de horas."
+  - id: dr-replicacao-nao-e-backup
+    front: "Os dados são replicados em tempo real para outra região. Um bug apagou uma tabela. A réplica salva a empresa?"
+    back: "Não. A replicação copia o erro também. É preciso ter backup com recuperação para um ponto no tempo (PITR)."
+    why: "Replicação protege contra queda. Backup protege contra erro humano, bug e ransomware."
+quiz:
+  - id: drq-minutos-reduzido
+    question: "Uma loja online precisa voltar em poucos minutos se a região principal cair. A região reserva deve conseguir atender clientes imediatamente, mesmo com menos capacidade, e a empresa não quer pagar por dois ambientes completos. Qual estratégia?"
+    answer: B
+    options:
+      - text: "Backup and restore."
+        why: "Tudo seria recriado no desastre. O RTO é de horas."
+      - text: "Warm standby."
+        why: "O ambiente inteiro já roda em tamanho reduzido e atende na hora. No desastre, só escala."
+      - text: "Pilot light."
+        why: "Os servidores ficam desligados. Não atende ninguém até serem ligados."
+      - text: "Multi-site ativo-ativo."
+        why: "Atende, mas exige capacidade para atender em todas as regiões. É mais caro que o pedido."
+  - id: drq-menor-custo
+    question: "Um sistema de relatórios tem RTO de 24 horas e RPO de 12 horas. A empresa quer proteção contra a queda da região com o menor custo. O que fazer?"
+    answer: D
+    options:
+      - text: "Rodar a aplicação em duas regiões com o Route 53."
+        why: "Resolve, mas custa muito mais do que o requisito pede."
+      - text: "Usar o RDS em Multi-AZ."
+        why: "Multi-AZ fica dentro de uma região só."
+      - text: "Manter uma réplica do banco e servidores pequenos ligados na outra região."
+        why: "É warm standby. Rápido demais, e caro demais, para um RTO de 24 horas."
+      - text: "Copiar backups para outra região a cada 12 horas e recriar tudo com CloudFormation se precisar."
+        why: "Backup and restore cabe em RTO e RPO de horas, e só paga pelo armazenamento das cópias."
+  - id: drq-datacenter
+    question: "Uma empresa quer proteger servidores físicos e virtuais do data center usando a AWS como site reserva. Ela exige RPO de segundos, RTO de minutos e testes sem afetar a produção. Qual serviço?"
+    answer: A
+    options:
+      - text: "AWS Elastic Disaster Recovery."
+        why: "Replica os discos continuamente e liga as instâncias em minutos, inclusive para testes."
+      - text: "AWS Backup com cópia diária."
+        why: "Com uma cópia por dia, a perda pode chegar a 24 horas."
+      - text: "AWS DataSync agendado."
+        why: "Copia arquivos. Não recupera servidores inteiros."
+      - text: "Volume Gateway com stored volumes."
+        why: "Guarda snapshots de volumes na AWS. Não automatiza a volta dos servidores com esse RPO."
+  - id: drq-dynamodb
+    question: "Uma aplicação global precisa que leitura e gravação continuem se uma região inteira cair, sem trocar o banco de lugar no desastre. Qual arquitetura atende?"
+    answer: C
+    options:
+      - text: "Aurora com réplicas em três AZs."
+        why: "Réplicas na mesma região não ajudam se a região cair."
+      - text: "RDS com read replica em outra região."
+        why: "A réplica só aceita leitura. Ela precisa ser promovida para gravar."
+      - text: "DynamoDB global tables, com a aplicação em duas regiões atrás do Route 53."
+        why: "As duas regiões leem e gravam. Se uma cair, o DNS manda todos para a outra."
+      - text: "Snapshots do banco copiados para outra região."
+        why: "É preciso restaurar antes de voltar, o que leva tempo e perde dados."
+  - id: drq-ransomware
+    question: "Uma empresa replica o banco para outra região com atraso de segundos. Um script com erro corrompeu os dados, e a cópia também ficou corrompida. O que faltou no plano?"
+    answer: B
+    options:
+      - text: "Uma terceira região com replicação."
+        why: "Ela também receberia os dados corrompidos."
+      - text: "Backups com recuperação para um ponto no tempo."
+        why: "Permitem voltar para o momento antes do erro."
+      - text: "Mais réplicas de leitura."
+        why: "Todas copiam o mesmo erro."
+      - text: "Failover automático pelo Route 53."
+        why: "Levaria os usuários para dados igualmente corrompidos."
+---
+
+## Definição
+
+<Definicao>
+**Recuperação de desastre** (DR, de *disaster recovery*) é o plano para voltar a funcionar depois de uma falha grande, como a queda de uma região inteira. Duas perguntas guiam o plano: **quanto dado posso perder?** (**RPO**) e **quanto tempo posso ficar fora do ar?** (**RTO**).
+</Definicao>
+
+## Pontos-chave
+
+- **RPO** = **perda** de dados aceita. **RTO** = **tempo** parado aceito.
+- Do mais barato ao mais rápido: ==**backup and restore → pilot light → warm standby → ativo-ativo**==.
+- **Pilot light**: dados replicando, servidores **desligados**. Não atende sem ligar algo.
+- **Warm standby**: ambiente completo **ligado e pequeno**. Já atende.
+- **Elastic Disaster Recovery (DRS)**: RPO de **segundos** e RTO de **minutos** para servidores.
+- **Multi-AZ** não é DR de região.
+- **Replicação não substitui backup**: ela copia o erro também.
+
+## Explicação
+
+Alta disponibilidade cuida das falhas pequenas e comuns: um servidor ou uma AZ. Recuperação de desastre cuida das grandes e raras: uma região, um data center ou um ataque que apaga tudo.
+
+A linha do tempo ajuda a não confundir as siglas. O desastre acontece ao meio-dia. O último dado salvo é das 11h: você perdeu 1 hora (**RPO**). O sistema volta às 14h: ficou 2 horas parado (**RTO**). O RPO olha **para trás** do desastre, e o RTO olha **para a frente**.
+
+<Analogia>
+Pense em perder a sua casa. **Backup and restore**: você tem fotos e a planta, e constrói outra. **Pilot light**: há outra casa pronta, com a chama do aquecedor acesa, mas sem móveis nem luz ligada. **Warm standby**: há um apartamento pequeno, mobiliado, onde dá para dormir hoje. **Ativo-ativo**: você já mora em duas casas.
+</Analogia>
+
+## As quatro estratégias
+
+<DrEstrategias />
+
+Para escolher na prova, ache o RTO e o RPO do enunciado e pegue a estratégia **mais barata que atende**. Uma mais rápida que o necessário costuma ser a alternativa errada por custo.
+
+## Qual serviço usar para cada peça
+
+| Peça                       | Serviço                                                              |
+| -------------------------- | -------------------------------------------------------------------- |
+| Backups em outra região    | **AWS Backup**, snapshots copiados, S3 com replicação                |
+| Banco relacional           | **Aurora Global Database** ou read replica em outra região           |
+| Banco NoSQL                | **DynamoDB global tables**                                           |
+| Servidores                 | **Elastic Disaster Recovery** ou AMIs copiadas para a outra região   |
+| Recriar a infraestrutura   | **CloudFormation**                                                   |
+| Mandar os usuários         | **Route 53** com failover ou **Global Accelerator**                  |
+
+Dois detalhes que travam a volta: **AMIs são regionais**, então copie-as antes. E a **cota** da região reserva precisa caber no ambiente completo, porque o pedido de aumento pode demorar.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Backup and restore: aceita horas parado, menor custo
+- Pilot light: dezenas de minutos, sem pagar servidores ligados
+- Warm standby: minutos, sistema importante
+- Ativo-ativo: quase zero de parada, sistema crítico
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Ativo-ativo quando o enunciado aceita horas e pede baixo custo
+- Multi-AZ como resposta para queda de região
+- Só replicação contra erro humano ou ransomware
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="As 4 estratégias de DR">
+
+|                     | Backup and restore | Pilot light         | Warm standby         | Ativo-ativo      |
+| ------------------- | ------------------ | ------------------- | -------------------- | ---------------- |
+| RPO                 | Horas              | Minutos             | Segundos             | Quase zero       |
+| RTO                 | Até 24 horas       | Dezenas de minutos  | Minutos              | Pode ser zero    |
+| Ligado na reserva   | Nada               | Só os dados         | Tudo, reduzido       | Tudo             |
+| No desastre         | Restaurar e criar  | Ligar e escalar     | Escalar              | Nada a fazer     |
+| Custo               | Mais baixo         | Baixo               | Médio                | Mais alto        |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A{Aceita horas parado?}:::amarelo -->|sim| B([Backup and restore]):::menta
+  A -->|não| C{Pode ligar servidores<br/>na hora?}:::amarelo
+  C -->|sim| D([Pilot light ou DRS]):::azul
+  C -->|não| E{Aceita minutos?}:::amarelo
+  E -->|sim| F([Warm standby]):::lilas
+  E -->|não| G([Ativo-ativo]):::destaque
+```
+
+```mermaid-en
+flowchart TD
+  A{Hours of downtime OK?}:::amarelo -->|yes| B([Backup and restore]):::menta
+  A -->|no| C{Time to start<br/>servers?}:::amarelo
+  C -->|yes| D([Pilot light or DRS]):::azul
+  C -->|no| E{Minutes OK?}:::amarelo
+  E -->|yes| F([Warm standby]):::lilas
+  E -->|no| G([Active-active]):::destaque
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Versão reduzida **sempre funcionando**” → **warm standby**. “Só o **núcleo**, como o banco, replicado” → **pilot light**. É a troca mais comum nas alternativas.
+</Atencao>
+
+<Atencao>
+Read replica em outra região só aceita leitura até ser **promovida**. Se o enunciado quer gravar nas duas regiões, a resposta é **DynamoDB global tables**.
+</Atencao>
+
+<Dica>
+“Servidores do data center” + “RPO de segundos” + “RTO de minutos” → **Elastic Disaster Recovery**. Material antigo chama de CloudEndure Disaster Recovery.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>RPO é a perda aceita e RTO é o tempo parado aceito: escolha a estratégia mais barata que cumpre os dois, de backup and restore (horas) a ativo-ativo (quase zero).</Resumo>

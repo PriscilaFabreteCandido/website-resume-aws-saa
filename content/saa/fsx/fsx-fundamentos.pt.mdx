@@ -1,0 +1,210 @@
+---
+title: "FSx: Windows, Lustre, ONTAP e OpenZFS"
+domain: performance
+order: 1
+tags: [fsx, windows, lustre, ontap, netapp, openzfs, smb, hpc, active-directory]
+relatedServices: [efs-fundamentos, s3-classes, storage-gateway-fundamentos, ec2-instancias, datasync-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "Como escolher um FSx"
+    url: "https://aws.amazon.com/fsx/when-to-choose-fsx/"
+  - title: "O que é o FSx for Windows File Server?"
+    url: "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/what-is.html"
+  - title: "FSx for Windows: Single-AZ e Multi-AZ"
+    url: "https://docs.aws.amazon.com/fsx/latest/WindowsGuide/high-availability-multiAZ.html"
+  - title: "O que é o FSx for Lustre?"
+    url: "https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html"
+  - title: "FSx for Lustre: scratch e persistent"
+    url: "https://docs.aws.amazon.com/fsx/latest/LustreGuide/using-fsx-lustre.html"
+  - title: "O que é o FSx for NetApp ONTAP?"
+    url: "https://docs.aws.amazon.com/fsx/latest/ONTAPGuide/what-is-fsx-ontap.html"
+  - title: "O que é o FSx for OpenZFS?"
+    url: "https://docs.aws.amazon.com/fsx/latest/OpenZFSGuide/what-is-fsx.html"
+flashcards:
+  - id: fsx-windows-multiaz
+    front: "Uma aplicação Windows usa uma pasta compartilhada com permissões do Active Directory e precisa continuar no ar se uma AZ cair. O que usar?"
+    back: "FSx for Windows File Server em Multi-AZ: SMB, integração com o Active Directory e failover automático para um servidor em outra AZ."
+  - id: fsx-lustre-s3
+    front: "Um treino de machine learning lê milhões de arquivos do S3 e as GPUs ficam paradas esperando os dados. O que colocar no meio?"
+    back: "FSx for Lustre ligado ao bucket: mostra os objetos como arquivos, com latência abaixo de 1 ms, e pode gravar o resultado de volta no S3."
+  - id: fsx-lustre-scratch
+    front: "Um processamento HPC de poucas horas precisa de armazenamento rápido e barato. Se perder os dados, dá para refazer. Scratch ou persistent no Lustre?"
+    back: "Scratch: temporário, mais barato e sem réplica dos dados."
+    why: "Persistent replica os dados e troca servidores com falha. É para cargas longas."
+  - id: fsx-ontap-protocolos
+    front: "Servidores Linux (NFS) e Windows (SMB) precisam acessar os mesmos dados, e outra aplicação usa iSCSI. Qual FSx?"
+    back: "FSx for NetApp ONTAP: atende NFS, SMB e iSCSI no mesmo sistema."
+    why: "“NetApp” no enunciado também leva direto a ele."
+  - id: fsx-ontap-tiering
+    front: "Uma empresa migra um NAS grande. A maior parte dos dados quase nunca é lida, e ela quer pagar pouco por eles sem mover arquivos à mão. Qual FSx?"
+    back: "FSx for NetApp ONTAP: manda sozinho os dados frios do SSD para uma camada mais barata (capacity pool)."
+  - id: fsx-openzfs
+    front: "Um servidor de arquivos Linux com ZFS vai para a AWS. A equipe quer NFS, snapshots e clones instantâneos, sem mudar a aplicação. O que usar?"
+    back: "FSx for OpenZFS."
+  - id: fsx-lustre-az
+    front: "O FSx for Lustre guarda resultados importantes. Ele sobrevive à queda da AZ?"
+    back: "Não. O Lustre fica em uma AZ só. Exporte os resultados para o S3, que guarda em várias AZs."
+    why: "Windows, ONTAP e OpenZFS têm opção Multi-AZ."
+  - id: fsx-on-premises
+    front: "Funcionários no escritório precisam abrir arquivos de um FSx for Windows na AWS. Como eles chegam lá?"
+    back: "Por Direct Connect ou Site-to-Site VPN, montando a pasta SMB normalmente."
+    why: "O FSx fica dentro da VPC. O FSx File Gateway, que fazia cache local, não aceita mais clientes novos."
+quiz:
+  - id: fsxq-sharepoint
+    question: "Uma empresa migra o SharePoint, que usa pastas SMB com permissões do Active Directory. Ela quer alta disponibilidade entre AZs sem administrar servidores. O que usar?"
+    answer: D
+    options:
+      - text: "Amazon EFS."
+        why: "Usa NFS e é para Linux. Não atende SMB."
+      - text: "FSx for Lustre."
+        why: "É para HPC em Linux e fica em uma AZ só."
+      - text: "Um servidor de arquivos Windows em EC2, com EBS."
+        why: "Funciona, mas a empresa teria que administrar o servidor e a replicação."
+      - text: "FSx for Windows File Server em Multi-AZ."
+        why: "É gerenciado, usa SMB e Active Directory e tem failover entre AZs."
+  - id: fsxq-render
+    question: "Um estúdio guarda vídeos no S3 e renderiza numa frota Linux por algumas horas por semana. Precisa de altíssima vazão e do menor custo. Os resultados voltam para o S3. O que usar?"
+    answer: B
+    options:
+      - text: "FSx for Lustre persistent, ligado o tempo todo."
+        why: "Atende a vazão, mas paga por réplica e por semanas sem uso."
+      - text: "FSx for Lustre scratch ligado ao bucket, criado só para o trabalho."
+        why: "É rápido e barato, e os dados originais já estão seguros no S3."
+      - text: "EFS com Provisioned Throughput."
+        why: "Não chega à vazão do Lustre nem se liga ao S3 dessa forma."
+      - text: "Um volume EBS io2 em cada instância."
+        why: "Cada instância teria a própria cópia. Não é uma pasta compartilhada."
+  - id: fsxq-misto
+    question: "Uma empresa tem um NAS NetApp local usado por servidores Linux e Windows ao mesmo tempo. Quer migrar para a AWS mantendo os recursos e os protocolos. Qual serviço?"
+    answer: A
+    options:
+      - text: "FSx for NetApp ONTAP."
+        why: "É o mesmo sistema do NAS atual, com NFS, SMB e iSCSI."
+      - text: "FSx for OpenZFS."
+        why: "Só oferece NFS. Os servidores Windows usam SMB."
+      - text: "FSx for Windows File Server."
+        why: "Só oferece SMB e perde os recursos do NetApp."
+      - text: "EFS para o Linux e FSx for Windows para o Windows."
+        why: "Separaria os dados em dois lugares. O pedido é acessar os mesmos dados."
+  - id: fsxq-efs-ou-fsx
+    question: "Vários contêineres Linux em três AZs precisam de uma pasta compartilhada que cresça sozinha. O uso é comum, sem exigência de vazão extrema. Qual é a escolha mais simples?"
+    answer: C
+    options:
+      - text: "FSx for Lustre."
+        why: "É para HPC e fica em uma AZ só."
+      - text: "FSx for Windows File Server."
+        why: "É para cargas Windows com SMB."
+      - text: "Amazon EFS."
+        why: "É NFS para Linux, em várias AZs, e o tamanho se ajusta sozinho."
+      - text: "EBS com Multi-Attach."
+        why: "Funciona só dentro de uma AZ e exige um sistema de arquivos de cluster."
+  - id: fsxq-dados-duraveis
+    question: "Cientistas gravam resultados num FSx for Lustre durante semanas. Eles precisam que os resultados finais sobrevivam à perda da AZ, com baixo custo. O que fazer?"
+    answer: B
+    options:
+      - text: "Mudar o Lustre para Multi-AZ."
+        why: "O FSx for Lustre não tem essa opção."
+      - text: "Ligar o Lustre a um bucket S3 e exportar os resultados."
+        why: "O S3 guarda os dados em várias AZs e custa pouco."
+      - text: "Usar Lustre scratch para replicar os dados."
+        why: "Scratch não replica. É o menos durável."
+      - text: "Criar um segundo Lustre em outra AZ e copiar com scripts."
+        why: "Dobra o custo e exige manutenção."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon FSx** oferece sistemas de arquivos conhecidos já prontos e administrados pela AWS. São quatro: **Windows File Server**, **Lustre**, **NetApp ONTAP** e **OpenZFS**. A escolha vem do que a aplicação já usa ou da velocidade de que ela precisa.
+</Definicao>
+
+## Pontos-chave
+
+- **Windows File Server**: **SMB** + **Active Directory**. Tem **Multi-AZ**.
+- **Lustre**: **HPC, machine learning, vídeo**, só Linux, ligado ao **S3**. Fica em ==**uma AZ só**==.
+- **NetApp ONTAP**: **NFS + SMB + iSCSI** nos mesmos dados e camada barata automática.
+- **OpenZFS**: **NFS** para quem vem de ZFS ou de servidor de arquivos Linux.
+- Lustre **scratch** = temporário e barato. **Persistent** = longo prazo, com réplica.
+- Do escritório, o acesso é por **Direct Connect ou VPN**.
+
+## Explicação
+
+O EFS resolve a pasta compartilhada simples para Linux. Mas há aplicações que exigem algo específico: um servidor de arquivos Windows de verdade, um NAS NetApp ou a velocidade de um supercomputador. Instalar isso em EC2 daria muito trabalho. O FSx entrega pronto.
+
+O **Lustre** merece atenção: ele divide os arquivos entre muitos servidores e lê de todos ao mesmo tempo. Ligado a um bucket, mostra os objetos do S3 como arquivos e devolve os resultados para lá.
+
+<Analogia>
+O EFS é um carro popular: serve para quase todo mundo. O FSx é a loja de veículos especiais: a van da empresa que só roda com as peças da Microsoft (Windows), o carro de corrida (Lustre), o caminhão que aceita qualquer engate (ONTAP) e o modelo para quem já dirigia ZFS (OpenZFS).
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Aplicação Windows com SMB e Active Directory → Windows
+- HPC, treino de modelos, renderização → Lustre
+- NAS NetApp ou NFS e SMB juntos → ONTAP
+- Servidor ZFS ou Linux com NFS e snapshots → OpenZFS
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Pasta compartilhada comum para Linux → EFS é mais simples
+- Lustre para guardar dados importantes sem cópia no S3
+- FSx para objetos e arquivos estáticos → S3
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="EFS e os quatro FSx">
+
+|               | EFS             | FSx Windows         | FSx Lustre       | FSx ONTAP           | FSx OpenZFS     |
+| ------------- | --------------- | ------------------- | ---------------- | ------------------- | --------------- |
+| Protocolo     | NFS             | SMB                 | Lustre           | NFS, SMB, iSCSI     | NFS             |
+| Clientes      | Linux           | Windows, Linux, Mac | Linux            | Windows, Linux, Mac | Windows, Linux, Mac |
+| Multi-AZ      | Sim             | Opcional            | **Não**          | Opcional            | Opcional        |
+| Palavra-chave | “Linux”, “cresce sozinho” | “Active Directory” | “HPC”, “S3” | “NetApp”, “vários protocolos” | “ZFS” |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  Q{Pista}:::amarelo
+  Q -->|SMB e AD| W([FSx for Windows]):::azul
+  Q -->|HPC, ML, S3| L([FSx for Lustre]):::destaque
+  Q -->|NetApp| N([FSx for ONTAP]):::lilas
+  Q -->|ZFS| Z([FSx for OpenZFS]):::menta
+```
+
+```mermaid-en
+flowchart LR
+  Q{Clue}:::amarelo
+  Q -->|SMB and AD| W([FSx for Windows]):::azul
+  Q -->|HPC, ML, S3| L([FSx for Lustre]):::destaque
+  Q -->|NetApp| N([FSx for ONTAP]):::lilas
+  Q -->|ZFS| Z([FSx for OpenZFS]):::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Windows” + “pasta compartilhada” com **EFS** nas alternativas: o EFS está errado. A resposta é **FSx for Windows**.
+</Atencao>
+
+<Atencao>
+“HPC” + “alta disponibilidade entre AZs”: o Lustre não é Multi-AZ. O dado durável fica no **S3**, e o Lustre é a área rápida de trabalho.
+</Atencao>
+
+<Dica>
+“Sub-millisecond”, “machine learning”, “dados no S3” → **Lustre**. “Active Directory” → **Windows**. “NetApp” → **ONTAP**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>FSx for Windows para SMB com Active Directory, Lustre para HPC ligado ao S3, ONTAP para NetApp e vários protocolos, OpenZFS para quem vem de ZFS.</Resumo>

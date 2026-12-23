@@ -1691,3 +1691,126 @@
     opacity: 0;
   }
 }
+
+/* Corrida da recuperação de desastre (<DrEstrategias />): cada barra enche no tempo da sua estratégia. */
+.dr-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.dr-bar1 {
+  animation: dr-bar1 12s linear infinite;
+}
+.dr-time1 {
+  animation: dr-time1 12s linear infinite;
+}
+@keyframes dr-bar1 {
+  0%,
+  6% {
+    transform: scaleX(0);
+  }
+  86%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes dr-time1 {
+  0%,
+  85% {
+    opacity: 0;
+  }
+  87%,
+  100% {
+    opacity: 1;
+  }
+}
+.dr-bar2 {
+  animation: dr-bar2 12s linear infinite;
+}
+.dr-time2 {
+  animation: dr-time2 12s linear infinite;
+}
+@keyframes dr-bar2 {
+  0%,
+  6% {
+    transform: scaleX(0);
+  }
+  56%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes dr-time2 {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  57%,
+  100% {
+    opacity: 1;
+  }
+}
+.dr-bar3 {
+  animation: dr-bar3 12s linear infinite;
+}
+.dr-time3 {
+  animation: dr-time3 12s linear infinite;
+}
+@keyframes dr-bar3 {
+  0%,
+  6% {
+    transform: scaleX(0);
+  }
+  34%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes dr-time3 {
+  0%,
+  33% {
+    opacity: 0;
+  }
+  35%,
+  100% {
+    opacity: 1;
+  }
+}
+.dr-bar4 {
+  animation: dr-bar4 12s linear infinite;
+}
+.dr-time4 {
+  animation: dr-time4 12s linear infinite;
+}
+@keyframes dr-bar4 {
+  0%,
+  6% {
+    transform: scaleX(0);
+  }
+  12%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes dr-time4 {
+  0%,
+  11% {
+    opacity: 0;
+  }
+  13%,
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Sem animação: barras cheias e tempos visíveis. */
+  .dr-bar1,
+  .dr-time1,
+  .dr-bar2,
+  .dr-time2,
+  .dr-bar3,
+  .dr-time3,
+  .dr-bar4,
+  .dr-time4 {
+    animation: none;
+  }
+}

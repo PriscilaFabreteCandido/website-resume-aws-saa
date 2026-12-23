@@ -10,6 +10,7 @@ import { S3Chaves } from "@/components/mdx/S3Chaves";
 import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
 import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
 import { CacheAside } from "@/components/mdx/CacheAside";
+import { DrEstrategias } from "@/components/mdx/DrEstrategias";
 import { EnvelopeKms } from "@/components/mdx/EnvelopeKms";
 import { GaRede } from "@/components/mdx/GaRede";
 import { SqsCiclo } from "@/components/mdx/SqsCiclo";
@@ -74,6 +75,7 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     // Global Accelerator: internet pública (muitos saltos) vs edge + rede da AWS (animado).
     GaRede: () => <GaRede lang={lang} />,
     // KMS: envelope encryption (animado).
+    DrEstrategias: () => <DrEstrategias lang={lang} />,
     EnvelopeKms: () => <EnvelopeKms lang={lang} />,
     VpcArquitetura: () => <VpcArquitetura lang={lang} />,
     S3Chaves: () => <S3Chaves lang={lang} />,

@@ -1,0 +1,219 @@
+---
+title: "AWS Backup: um plano só para todos os serviços"
+domain: resilience
+order: 2
+tags: [aws-backup, backup, vault-lock, worm, pitr, snapshot, ransomware]
+relatedServices: [recuperacao-desastre, ebs-volumes, kms-fundamentos, organizations-scp, s3-versionamento-replicacao]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o AWS Backup?"
+    url: "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+  - title: "O que cada serviço suporta"
+    url: "https://docs.aws.amazon.com/aws-backup/latest/devguide/backup-feature-availability.html"
+  - title: "Vault Lock"
+    url: "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
+  - title: "Backup contínuo e recuperação para um ponto no tempo"
+    url: "https://docs.aws.amazon.com/aws-backup/latest/devguide/point-in-time-recovery.html"
+  - title: "Cópia para outra conta"
+    url: "https://docs.aws.amazon.com/aws-backup/latest/devguide/create-cross-account-backup.html"
+  - title: "Backup policies no Organizations"
+    url: "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_backup.html"
+  - title: "Data Lifecycle Manager (snapshots do EBS)"
+    url: "https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-lifecycle.html"
+flashcards:
+  - id: bkp-central
+    front: "A empresa usa EBS, RDS, DynamoDB, EFS e FSx e quer agendar e acompanhar todos os backups num lugar só, sem scripts. O que usar?"
+    back: "AWS Backup: um backup plan define horário, retenção e cópias para todos esses serviços."
+  - id: bkp-tags
+    front: "Recursos novos são criados toda semana e precisam entrar no backup sem ninguém cadastrar um por um. Como fazer?"
+    back: "No AWS Backup, selecione os recursos por tag (ex.: backup=diario). Todo recurso com a tag entra no plano."
+  - id: bkp-vault-lock
+    front: "A lei exige que ninguém, nem o usuário root, consiga apagar os backups antes do prazo. O que configurar?"
+    back: "AWS Backup Vault Lock em modo compliance (WORM: grava uma vez, não altera)."
+    why: "No modo governance, quem tem permissão no IAM ainda remove a trava. Para objetos do S3, a mesma ideia se chama Object Lock."
+  - id: bkp-outra-conta
+    front: "A empresa teme que um invasor tome a conta de produção e apague também os backups. Como proteger as cópias?"
+    back: "Copie os backups para outra conta da mesma organização com o AWS Backup, de preferência num vault com Vault Lock."
+    why: "Copiar só para outra região não basta: a conta continua a mesma, e o invasor alcança as duas."
+  - id: bkp-org
+    front: "Uma empresa com 80 contas quer garantir o mesmo plano de backup em todas, inclusive nas novas. O que usar?"
+    back: "Backup policies do AWS Organizations, aplicadas na raiz ou numa OU."
+    why: "A SCP só limita permissões. Quem cria o plano de backup nas contas é a backup policy."
+  - id: bkp-pitr
+    front: "É preciso voltar um banco RDS para as 10h37 de ontem e também guardar cópias mensais por 7 anos. Como fazer com o AWS Backup?"
+    back: "Backup contínuo (PITR) para o horário exato, até 35 dias atrás, e snapshots agendados para a retenção longa."
+  - id: bkp-cold
+    front: "Backups de EFS ficam guardados por 7 anos e quase nunca são restaurados. Como baixar o custo no AWS Backup?"
+    back: "Uma regra de ciclo de vida no plano, que move os backups para o cold storage."
+    why: "Nem todo serviço aceita cold storage. Confira antes de contar com a economia."
+  - id: bkp-vs-dlm
+    front: "Só os volumes EBS precisam de snapshots automáticos, sem custo extra de serviço. AWS Backup ou Data Lifecycle Manager?"
+    back: "Data Lifecycle Manager (DLM): agenda e apaga snapshots do EBS e AMIs, e você paga só o armazenamento."
+    why: "Apareceu outro serviço (RDS, EFS, DynamoDB) ou uma trava contra exclusão? Aí é AWS Backup."
+quiz:
+  - id: bkpq-compliance
+    question: "Um banco deve guardar backups de RDS e EFS por 5 anos. Auditores exigem que nenhum usuário, nem o root, possa apagá-los ou encurtar o prazo. O que atende?"
+    answer: C
+    options:
+      - text: "Um vault do AWS Backup com uma policy que nega a exclusão."
+        why: "Um administrador pode mudar a policy e depois apagar."
+      - text: "Vault Lock em modo governance."
+        why: "Usuários com a permissão certa conseguem remover a trava."
+      - text: "Vault Lock em modo compliance."
+        why: "Depois do período de carência, ninguém muda nem remove a trava."
+      - text: "MFA Delete no bucket de backups."
+        why: "É um recurso do S3. Os backups de RDS e EFS ficam num vault do AWS Backup."
+  - id: bkpq-dr-regiao
+    question: "Uma empresa precisa de backups diários de EBS, Aurora e DynamoDB com cópia em outra região, com o mínimo de operação. O que fazer?"
+    answer: A
+    options:
+      - text: "Criar um backup plan no AWS Backup com regra de cópia para a outra região."
+        why: "Um plano só cobre os três serviços e faz a cópia sozinho."
+      - text: "Criar uma função Lambda por serviço, agendada todo dia."
+        why: "Funciona, mas são vários códigos para manter."
+      - text: "Usar o Data Lifecycle Manager."
+        why: "Só cuida de snapshots do EBS e de AMIs."
+      - text: "Ativar Multi-AZ nos bancos."
+        why: "Protege da queda de uma AZ. Não é backup nem cópia em outra região."
+  - id: bkpq-ransomware
+    question: "Depois de um ataque, uma empresa quer que os backups sobrevivam mesmo se a conta de produção for tomada. Qual é a melhor opção?"
+    answer: B
+    options:
+      - text: "Guardar os snapshots na mesma conta, em outra região."
+        why: "Quem controla a conta alcança todas as regiões dela."
+      - text: "Copiar os backups para um vault em outra conta da organização, com Vault Lock."
+        why: "O invasor não controla a outra conta, e a trava impede a exclusão."
+      - text: "Criptografar os backups com o KMS."
+        why: "Protege contra leitura. Não impede que sejam apagados."
+      - text: "Aumentar a frequência para um backup por hora."
+        why: "Reduz a perda de dados, mas todos continuam na conta atacada."
+  - id: bkpq-org
+    question: "A equipe central precisa aplicar o mesmo plano de backup em todas as contas da OU de produção, e contas novas devem seguir o plano sozinhas. O que usar?"
+    answer: D
+    options:
+      - text: "Uma SCP que exige backup."
+        why: "SCP só permite ou nega ações. Não cria planos."
+      - text: "Um e-mail com o passo a passo para cada conta."
+        why: "Depende de alguém fazer, e contas novas ficam de fora."
+      - text: "Um plano do AWS Backup criado à mão em cada conta."
+        why: "É trabalho repetido e fácil de esquecer."
+      - text: "Uma backup policy do AWS Organizations ligada à OU."
+        why: "Aplica o plano a todas as contas da OU, inclusive às que entrarem depois."
+  - id: bkpq-so-ebs
+    question: "Uma empresa pequena só tem instâncias EC2 com volumes EBS. Quer snapshots diários, apagados após 14 dias, com o menor custo e sem código. O que usar?"
+    answer: A
+    options:
+      - text: "Amazon Data Lifecycle Manager."
+        why: "Cria e apaga snapshots pela política, sem custo adicional além do armazenamento."
+      - text: "Um cron em cada instância."
+        why: "É código para manter em cada servidor."
+      - text: "S3 Lifecycle."
+        why: "Age em objetos do S3. Não gerencia snapshots do EBS."
+      - text: "Elastic Disaster Recovery."
+        why: "Replica servidores para recuperação rápida. É mais caro e não é isso que se pede."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Backup** centraliza os backups de vários serviços da AWS. Você cria um **backup plan** (o quê, quando, por quanto tempo) e ele faz as cópias e as guarda num **vault**, o cofre dos backups. Dispensa scripts para cada serviço.
+</Definicao>
+
+## Pontos-chave
+
+- Cobre **EC2, EBS, RDS, Aurora, DynamoDB, EFS, FSx, S3**, Storage Gateway (volumes) e máquinas VMware locais, entre outros.
+- **Backup plan** = horário + retenção + ciclo de vida + cópias.
+- Escolha os recursos por **tag**: os novos entram sozinhos.
+- Copia para **outra região** e para **outra conta** da mesma organização.
+- **Vault Lock** em modo ==**compliance**==: ninguém apaga, nem o root.
+- **Backup contínuo (PITR)**: volta a qualquer momento dos últimos **35 dias**.
+- **Backup policies** (Organizations): o mesmo plano em todas as contas.
+- Só EBS e AMIs? O **Data Lifecycle Manager** resolve sem custo extra.
+
+## Explicação
+
+Cada serviço já tem o seu jeito de fazer backup: snapshot no EBS, backup automático no RDS, backup sob demanda no DynamoDB. O problema aparece com dezenas de recursos: ninguém sabe dizer se tudo foi copiado. O AWS Backup usa esses mecanismos por baixo e dá **um lugar só** para agendar, acompanhar e provar para a auditoria.
+
+<Analogia>
+Sem o AWS Backup, cada departamento tranca os próprios documentos, do seu jeito. Com ele, um funcionário passa em todas as salas com uma lista, recolhe as cópias e guarda num cofre único. O Vault Lock é o cofre com timer: antes da hora, nem o dono da empresa abre para jogar fora.
+</Analogia>
+
+## Vault Lock: governance ou compliance
+
+|                               | Governance                          | Compliance                                    |
+| ----------------------------- | ----------------------------------- | --------------------------------------------- |
+| Quem remove a trava           | Usuários com permissão no IAM       | **Ninguém**, nem o root nem a AWS             |
+| Período para desistir         | Não se aplica                       | Carência de pelo menos 3 dias, depois é final |
+| Quando usar                   | Evitar erro e testar a configuração | Lei ou auditoria que exige WORM               |
+
+São os mesmos nomes do **S3 Object Lock**, com a mesma lógica.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Vários serviços com a mesma política de backup
+- Cópia em outra região ou em outra conta
+- Auditoria: provar que tudo tem backup e que ninguém apaga
+- Muitas contas no Organizations
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Só snapshots do EBS, sem trava → Data Lifecycle Manager
+- RPO de segundos → replicação (Aurora Global, DRS, global tables)
+- Proteger objetos do S3 contra exclusão no dia a dia → versionamento e Object Lock
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Quem faz a cópia">
+
+|                          | AWS Backup             | Data Lifecycle Manager | Elastic Disaster Recovery   |
+| ------------------------ | ---------------------- | ---------------------- | --------------------------- |
+| Cobre                    | Muitos serviços        | EBS e AMIs             | Servidores inteiros         |
+| RPO                      | Horas (ou PITR)        | Horas                  | Segundos                    |
+| Trava contra exclusão    | Vault Lock             | Não                    | Não                         |
+| Palavra-chave            | “central”, “auditoria” | “snapshots do EBS”     | “RTO de minutos”            |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  R[EBS · RDS · DynamoDB · EFS<br/>com a tag do plano]:::azul --> P([Backup plan]):::destaque
+  P --> V[(Vault · conta de produção)]:::lilas
+  V -->|cópia| X[(Vault em outra região)]:::menta
+  V -->|cópia| C[(Vault em outra conta<br/>com Vault Lock)]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  R[EBS · RDS · DynamoDB · EFS<br/>with the plan tag]:::azul --> P([Backup plan]):::destaque
+  P --> V[(Vault · production account)]:::lilas
+  V -->|copy| X[(Vault in another Region)]:::menta
+  V -->|copy| C[(Vault in another account<br/>with Vault Lock)]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Ninguém pode apagar, nem o root” → modo **compliance**. A alternativa com **governance** está errada, porque um administrador com permissão remove a trava.
+</Atencao>
+
+<Atencao>
+Cópia criptografada para **outra conta** exige uma **chave gerenciada pelo cliente** na maioria dos serviços. A chave gerenciada pela AWS não pode ser compartilhada.
+</Atencao>
+
+<Dica>
+“Vários serviços”, “centralizar”, “mínimo de operação” → **AWS Backup**. As alternativas com Lambda ou scripts funcionam, mas dão mais trabalho.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>AWS Backup é o plano único de backup para vários serviços, com cópia para outra região e outra conta e Vault Lock em modo compliance quando ninguém pode apagar.</Resumo>

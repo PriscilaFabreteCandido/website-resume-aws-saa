@@ -1,0 +1,221 @@
+---
+title: "Storage Gateway: File, Volume e Tape Gateway"
+domain: cost
+order: 1
+tags: [storage-gateway, hibrido, file-gateway, volume-gateway, tape-gateway, iscsi, nfs, smb, fitas]
+relatedServices: [datasync-fundamentos, fsx-fundamentos, s3-classes, ebs-volumes, direct-connect]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o S3 File Gateway?"
+    url: "https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html"
+  - title: "Classes do S3 com o File Gateway"
+    url: "https://docs.aws.amazon.com/filegateway/latest/files3/storage-classes.html"
+  - title: "O que é o Volume Gateway?"
+    url: "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html"
+  - title: "Como funcionam cached e stored volumes"
+    url: "https://docs.aws.amazon.com/storagegateway/latest/vgw/StorageGatewayConcepts.html"
+  - title: "O que é o Tape Gateway?"
+    url: "https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html"
+  - title: "FSx File Gateway (aviso de disponibilidade)"
+    url: "https://docs.aws.amazon.com/filegateway/latest/filefsxw/what-is-file-fsxw.html"
+flashcards:
+  - id: sgw-file
+    front: "Uma aplicação local grava arquivos por NFS. Os dados devem ficar no S3, para o Athena analisar, sem mudar a aplicação. O que usar?"
+    back: "S3 File Gateway: a aplicação vê uma pasta NFS ou SMB, e cada arquivo vira um objeto no S3."
+    why: "Como são objetos normais, qualquer serviço que lê o S3 consegue usá-los."
+  - id: sgw-cached
+    front: "O storage local está lotando. A aplicação usa discos iSCSI e só acessa com frequência uma parte pequena dos dados. O que usar?"
+    back: "Volume Gateway com cached volumes: tudo fica na AWS, e só os dados mais usados ficam em cache local."
+  - id: sgw-stored
+    front: "Uma aplicação local precisa de baixa latência em todos os dados do disco iSCSI, com backup na AWS. Cached ou stored volumes?"
+    back: "Stored volumes: os dados completos ficam no local, e snapshots vão para a AWS."
+    why: "Macete: em stored, tudo fica guardado em casa. Em cached, em casa fica só o cache."
+  - id: sgw-tape
+    front: "A empresa quer aposentar as fitas físicas sem trocar o software de backup. O que usar?"
+    back: "Tape Gateway: mostra uma biblioteca de fitas virtuais ao software e arquiva as fitas em S3 Glacier Flexible Retrieval ou Deep Archive."
+  - id: sgw-volume-ebs
+    front: "O data center caiu, e os dados estavam num Volume Gateway. Como subir a aplicação numa EC2 com esses dados?"
+    back: "Crie um volume EBS a partir do snapshot do Volume Gateway e anexe à EC2."
+    why: "Os snapshots do Volume Gateway são guardados como snapshots do EBS."
+  - id: sgw-volume-vs-objeto
+    front: "A equipe quer abrir no S3, um por um, os arquivos gravados pelo gateway. File Gateway ou Volume Gateway?"
+    back: "File Gateway: cada arquivo é um objeto visível no seu bucket."
+    why: "O Volume Gateway guarda blocos de disco num S3 gerenciado pela AWS. Eles não aparecem como arquivos."
+  - id: sgw-lifecycle
+    front: "Arquivos gravados pelo S3 File Gateway quase não são lidos depois de 30 dias. Como baixar o custo?"
+    back: "Com uma regra de ciclo de vida no bucket, que move os objetos para classes mais baratas."
+    why: "Se for para o Glacier Flexible Retrieval ou Deep Archive, é preciso restaurar o objeto antes de ler o arquivo pelo gateway."
+  - id: sgw-file-vs-fsx
+    front: "Usuários Windows acessam uma pasta SMB. Quando a resposta é S3 File Gateway e quando é FSx for Windows?"
+    back: "File Gateway: usuários no escritório e dados no S3, com cache local. FSx for Windows: um servidor de arquivos Windows completo na AWS, com Active Directory e recursos do NTFS."
+quiz:
+  - id: sgwq-nfs-s3
+    question: "Máquinas de uma fábrica gravam relatórios numa pasta NFS local. A empresa quer os arquivos no S3 para análise, com acesso local rápido aos mais recentes e sem mudar as máquinas. O que usar?"
+    answer: A
+    options:
+      - text: "S3 File Gateway."
+        why: "Oferece NFS, guarda cada arquivo como objeto no S3 e mantém os recentes em cache."
+      - text: "Volume Gateway com cached volumes."
+        why: "Oferece discos iSCSI, não NFS. Os dados não aparecem como arquivos no S3."
+      - text: "DataSync agendado toda noite."
+        why: "Copia os arquivos para o S3, mas não oferece uma pasta com cache. E eles só chegam à noite."
+      - text: "Amazon EFS com VPN."
+        why: "Fala NFS, mas os dados não ficam no S3 e o acesso depende da latência da rede."
+  - id: sgwq-stored
+    question: "Um banco de dados local usa um disco iSCSI e lê o volume inteiro o tempo todo, com baixa latência. A empresa quer cópias na AWS para recuperação de desastre. Qual opção?"
+    answer: D
+    options:
+      - text: "Volume Gateway com cached volumes."
+        why: "Só parte dos dados fica local. Ler tudo o tempo todo traria latência da rede."
+      - text: "S3 File Gateway."
+        why: "Oferece arquivos por NFS ou SMB, não um disco iSCSI."
+      - text: "Tape Gateway."
+        why: "É para software de backup que usa fitas."
+      - text: "Volume Gateway com stored volumes."
+        why: "Todos os dados ficam no local, com snapshots enviados para a AWS."
+  - id: sgwq-fitas
+    question: "Uma empresa guarda backups em fitas por 10 anos por exigência legal. Quer parar de comprar fitas, manter o software atual e pagar o mínimo. O que fazer?"
+    answer: C
+    options:
+      - text: "Usar o S3 File Gateway com S3 Standard."
+        why: "O software espera fitas, e o S3 Standard é caro para 10 anos."
+      - text: "Copiar as fitas para volumes EBS."
+        why: "EBS só se anexa a instâncias EC2 e custa mais."
+      - text: "Usar o Tape Gateway e arquivar as fitas virtuais no S3 Glacier Deep Archive."
+        why: "O software continua igual, e a classe é a mais barata para guarda longa."
+      - text: "Trocar tudo pelo AWS Backup."
+        why: "Exigiria mudar o processo. O pedido é manter o software atual."
+  - id: sgwq-cached
+    question: "Um servidor local tem 100 TB em volumes iSCSI, mas só usa uns 5 TB no dia a dia. A empresa não quer comprar mais discos. O que usar?"
+    answer: B
+    options:
+      - text: "Volume Gateway com stored volumes."
+        why: "Exige espaço local para os 100 TB, que é o que ela quer evitar."
+      - text: "Volume Gateway com cached volumes."
+        why: "Os 100 TB ficam na AWS, e os dados mais usados ficam em cache local."
+      - text: "Amazon EBS anexado ao servidor local."
+        why: "EBS só funciona com instâncias EC2."
+      - text: "S3 Transfer Acceleration."
+        why: "Acelera uploads para o S3. Não oferece disco."
+  - id: sgwq-migrar-ou-hibrido
+    question: "Uma empresa vai fechar o data center em 2 meses e quer mover 40 TB de um servidor de arquivos NFS para o Amazon EFS, uma única vez. O link é rápido. O que usar?"
+    answer: C
+    options:
+      - text: "S3 File Gateway."
+        why: "Serve para continuar usando os dados no local, e grava no S3, não no EFS."
+      - text: "Volume Gateway com stored volumes."
+        why: "Manteria os dados no data center que vai fechar."
+      - text: "AWS DataSync."
+        why: "Feito para migrar: copia de NFS para o EFS, preserva permissões e confere a integridade."
+      - text: "Tape Gateway."
+        why: "É para backup em fita virtual."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Storage Gateway** liga o data center ao armazenamento da AWS. É uma máquina virtual instalada no local que se apresenta como algo que as aplicações já conhecem (uma **pasta**, um **disco** ou uma **fita**) e guarda os dados na AWS, com **cache local** para o que é mais usado.
+</Definicao>
+
+## Pontos-chave
+
+- **File Gateway**: pasta **NFS ou SMB** → cada arquivo vira um **objeto no S3**.
+- **Volume Gateway**: disco **iSCSI** → snapshots viram **snapshots do EBS**.
+- **Cached volumes**: tudo na AWS, só o mais usado no local.
+- **Stored volumes**: ==tudo no local==, com cópia na AWS.
+- **Tape Gateway**: **fitas virtuais** → arquivo no **S3 Glacier** Flexible Retrieval ou Deep Archive.
+- É para uso **híbrido contínuo**. Para **migrar** de uma vez → **DataSync**.
+- O **FSx File Gateway** não aceita mais clientes novos.
+
+## Explicação
+
+Muitas aplicações antigas não sabem falar com o S3. Elas sabem gravar numa pasta, num disco ou numa fita. O Storage Gateway é um **tradutor**: do lado da aplicação, fala o protocolo antigo; do outro lado, grava na AWS.
+
+Para achar o tipo certo, procure o protocolo no enunciado: **NFS ou SMB** é arquivo, **iSCSI** é disco, **fita** ou **VTL** é Tape Gateway.
+
+<Analogia>
+É como um guarda-móveis com um armário na sua sala. Você usa o armário normalmente. O que você pega todo dia fica ali; o resto vai para o galpão, e volta quando você pede. Em stored volumes é o contrário: tudo fica em casa, e o galpão guarda só uma cópia de segurança.
+</Analogia>
+
+## Cached ou stored volumes
+
+|                          | Cached volumes                     | Stored volumes                     |
+| ------------------------ | ---------------------------------- | ---------------------------------- |
+| Dados completos          | Na **AWS**                         | No **local**                       |
+| No data center fica      | Só o cache                         | Tudo                               |
+| Latência baixa para      | Os dados mais usados               | **Todos** os dados                 |
+| Resolve                  | Falta de espaço local              | Backup e recuperação de desastre   |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Aplicação local que continua local, com dados na AWS
+- Storage local lotando
+- Trocar fitas físicas sem mudar o software
+- Arquivos locais que precisam ser analisados no S3
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Migração única de arquivos → DataSync
+- Receber arquivos de parceiros por SFTP → Transfer Family
+- Servidor de arquivos Windows completo na AWS → FSx for Windows
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Os três gateways">
+
+|                     | File Gateway           | Volume Gateway             | Tape Gateway                   |
+| ------------------- | ---------------------- | -------------------------- | ------------------------------ |
+| A aplicação vê      | Uma pasta              | Um disco                   | Uma biblioteca de fitas        |
+| Protocolo           | NFS, SMB               | iSCSI                      | iSCSI (VTL)                    |
+| Na AWS vira         | Objetos no seu bucket  | Volumes e snapshots do EBS | Fitas no S3 e no Glacier       |
+| Palavra-chave       | “NFS”, “SMB”, “S3”     | “iSCSI”, “bloco”           | “fitas”, “software de backup”  |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A[App · NFS / SMB]:::cinza --> F[File Gateway]:::destaque
+  B[Servidor · iSCSI]:::cinza --> V[Volume Gateway]:::destaque
+  C[Software de backup]:::cinza --> T[Tape Gateway]:::destaque
+  F --> S3[(Bucket S3)]:::azul
+  V --> E[(Snapshots EBS)]:::menta
+  T --> G[(S3 Glacier)]:::lilas
+```
+
+```mermaid-en
+flowchart TD
+  A[App · NFS / SMB]:::cinza --> F[File Gateway]:::destaque
+  B[Server · iSCSI]:::cinza --> V[Volume Gateway]:::destaque
+  C[Backup software]:::cinza --> T[Tape Gateway]:::destaque
+  F --> S3[(S3 bucket)]:::azul
+  V --> E[(EBS snapshots)]:::menta
+  T --> G[(S3 Glacier)]:::lilas
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Baixa latência para **todo** o conjunto de dados” → **stored volumes**. “Baixa latência para os dados **mais acessados**” → **cached volumes**.
+</Atencao>
+
+<Atencao>
+“Migrar e desligar o data center” não é Storage Gateway. É **DataSync**. O gateway é para quem **continua** trabalhando no local.
+</Atencao>
+
+<Dica>
+Ache o protocolo: NFS ou SMB → File · iSCSI → Volume · fita → Tape. Isso já elimina duas alternativas.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Storage Gateway dá ao data center uma pasta (File), um disco (Volume) ou uma fita (Tape) com os dados guardados na AWS e cache local.</Resumo>

@@ -1,0 +1,227 @@
+---
+title: "Migração para a AWS: DMS, MGN e Snow"
+domain: resilience
+order: 2
+tags: [migracao, dms, mgn, snowball, snow, cdc, rehost, data-transfer-terminal]
+relatedServices: [datasync-fundamentos, rds-aurora, recuperacao-desastre, storage-gateway-fundamentos, direct-connect]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o AWS DMS?"
+    url: "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html"
+  - title: "DMS: replicação contínua (CDC)"
+    url: "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html"
+  - title: "DMS: instância de replicação e Multi-AZ"
+    url: "https://docs.aws.amazon.com/dms/latest/userguide/CHAP_ReplicationInstance.html"
+  - title: "O que é o AWS Transform MGN?"
+    url: "https://docs.aws.amazon.com/mgn/latest/ug/what-is-application-migration-service.html"
+  - title: "Estratégias de migração (rehost, replatform, refactor)"
+    url: "https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html"
+  - title: "AWS Snowball (aviso de encerramento)"
+    url: "https://aws.amazon.com/snowball/"
+  - title: "AWS Data Transfer Terminal"
+    url: "https://aws.amazon.com/data-transfer-terminal/"
+flashcards:
+  - id: mig-dms-cdc
+    front: "Um banco de produção precisa ir para a AWS, e a aplicação não pode parar durante a cópia. O que usar?"
+    back: "AWS DMS com carga completa + CDC: copia o que existe e continua replicando as mudanças até a virada."
+    why: "CDC (change data capture) lê as mudanças do banco de origem, que segue funcionando."
+  - id: mig-dms-multiaz
+    front: "Uma migração com DMS vai durar semanas e não pode parar se uma AZ falhar. O que configurar?"
+    back: "A instância de replicação do DMS em Multi-AZ, que mantém uma reserva síncrona em outra AZ."
+  - id: mig-dms-datalake
+    front: "As mudanças de um banco relacional local devem chegar sem parar a um data lake no S3. Qual serviço evita escrever código?"
+    back: "AWS DMS com replicação contínua e o S3 como destino."
+    why: "O DMS não serve só para migrar uma vez. Os destinos incluem S3, Redshift, DynamoDB e Kinesis."
+  - id: mig-mgn
+    front: "A empresa quer levar 300 servidores do data center para EC2 como estão, com poucos minutos de parada. O que usar?"
+    back: "AWS MGN (Application Migration Service): replica os discos sem parar e converte os servidores em instâncias EC2 na virada."
+    why: "É o rehost, ou lift and shift. Hoje a AWS chama o serviço de AWS Transform MGN."
+  - id: mig-mgn-vs-drs
+    front: "MGN e Elastic Disaster Recovery replicam discos de servidores para a AWS. Como escolher?"
+    back: "Pelo objetivo: mudar de vez para a AWS → MGN. Manter a AWS como reserva para um desastre → DRS."
+  - id: mig-rehost-replatform
+    front: "Uma empresa quer sair do MySQL instalado em servidores próprios e parar de cuidar de patches e backup, sem reescrever a aplicação. Isso é rehost, replatform ou refactor?"
+    back: "Replatform: troca a base por um serviço gerenciado (ex.: RDS), com pouca mudança."
+    why: "Rehost = leva como está para EC2. Refactor = reescreve (ex.: para serverless)."
+  - id: mig-snow-glacier
+    front: "Numa questão, dados chegam por Snowball e devem ficar no S3 Glacier Deep Archive. O Snowball grava direto no Glacier?"
+    back: "Não. Ele importa para o S3, e uma regra de ciclo de vida move os objetos para o Glacier."
+    why: "Diferente do DataSync, que grava direto na classe Glacier."
+  - id: mig-snow-edge
+    front: "Numa questão, um navio sem internet precisa processar os dados a bordo e enviá-los à AWS depois. Qual resposta era a esperada?"
+    back: "Snowball Edge Compute Optimized: roda EC2 no próprio aparelho e depois é devolvido com os dados."
+    why: "Cai em questões antigas. A AWS encerra o Snowball em 31/12/2026."
+quiz:
+  - id: migq-virada
+    question: "Um banco PostgreSQL local de 2 TB vai para o Amazon RDS for PostgreSQL. A aplicação grava o dia todo e só aceita alguns minutos de parada. Qual é a melhor opção?"
+    answer: B
+    options:
+      - text: "Exportar com pg_dump à noite e importar no RDS."
+        why: "As gravações feitas durante a cópia se perdem, ou a aplicação fica parada por horas."
+      - text: "DMS com carga completa e replicação contínua."
+        why: "Mantém os dois bancos iguais até a hora da virada, que leva minutos."
+      - text: "DataSync dos arquivos do banco."
+        why: "Copiar os arquivos de um banco em uso gera uma cópia inconsistente."
+      - text: "AWS SCT."
+        why: "Converte esquemas entre motores diferentes. Aqui o motor é o mesmo, e os dados precisam ser copiados."
+  - id: migq-servidores
+    question: "Uma empresa precisa desocupar o data center em 3 meses e levar 200 máquinas Linux e Windows para a EC2, sem mudar as aplicações e com pouca parada. O que usar?"
+    answer: C
+    options:
+      - text: "Recriar cada servidor à mão a partir de uma AMI."
+        why: "São 200 instalações manuais, com risco de erro e muita parada."
+      - text: "Reescrever as aplicações para Lambda."
+        why: "É refactor. Não cabe no prazo e muda as aplicações."
+      - text: "AWS MGN."
+        why: "Replica os servidores inteiros e faz a virada em minutos."
+      - text: "AWS DMS."
+        why: "Migra bancos de dados, não servidores inteiros."
+  - id: migq-offline
+    question: "Um arquivo de 300 TB está num local com link de 100 Mbps. Ele precisa estar no S3 em 3 semanas. O que resolve?"
+    answer: A
+    options:
+      - text: "Uma transferência física, com os dados levados em dispositivos de armazenamento."
+        why: "Pela rede, 300 TB em 100 Mbps levariam cerca de 9 meses."
+      - text: "DataSync com compressão."
+        why: "Ainda depende do link. A compressão não reduz meses para semanas."
+      - text: "S3 Transfer Acceleration."
+        why: "Melhora o caminho até a AWS, mas o link local continua sendo o gargalo."
+      - text: "Contratar um Direct Connect."
+        why: "A instalação costuma levar semanas ou meses, e o prazo é curto."
+  - id: migq-datalake
+    question: "Uma empresa quer analisar no S3, quase em tempo real, os pedidos gravados num banco Oracle local que continuará em uso. Qual opção tem menos código?"
+    answer: D
+    options:
+      - text: "Um snapshot diário do banco."
+        why: "Os dados chegariam com até um dia de atraso."
+      - text: "AWS MGN."
+        why: "Move o servidor inteiro. A empresa quer manter o banco no local."
+      - text: "Uma função Lambda que consulta o banco a cada minuto."
+        why: "É código para manter e pesa no banco."
+      - text: "AWS DMS com CDC e destino S3."
+        why: "Lê as mudanças do Oracle e as grava no S3 continuamente."
+  - id: migq-dr-ou-migrar
+    question: "Uma empresa vai continuar operando no data center, mas quer que a AWS assuma em minutos se ele pegar fogo. Qual serviço?"
+    answer: C
+    options:
+      - text: "AWS MGN."
+        why: "É para mudar de vez, não para manter uma reserva permanente."
+      - text: "AWS DataSync."
+        why: "Copia arquivos, não servidores prontos para ligar."
+      - text: "AWS Elastic Disaster Recovery."
+        why: "Mantém a réplica atualizada na AWS e liga os servidores só no desastre."
+      - text: "S3 File Gateway."
+        why: "Dá acesso local a dados no S3. Não recupera aplicações."
+---
+
+## Definição
+
+<Definicao>
+Migrar é levar para a AWS o que hoje roda em outro lugar. Cada tipo de carga tem o seu serviço: **DMS** para **bancos de dados**, **MGN** para **servidores inteiros**, **DataSync** para **arquivos** e **transferência física** quando a rede não dá conta.
+</Definicao>
+
+## Pontos-chave
+
+- **DMS** + **CDC** = migrar um banco com a aplicação **no ar**.
+- Trocou de motor (Oracle → Aurora)? Converta o esquema com o **SCT** ou o **DMS Schema Conversion**.
+- **MGN** = servidores para EC2 **como estão** (*lift and shift*).
+- **DRS** usa a mesma ideia, mas para **desastre**, não para mudança.
+- **Snowball** importa para o **S3**. Para o Glacier, use uma regra de ciclo de vida.
+- ==Conta rápida==: 100 TB em 100 Mbps ≈ 3 meses. Em 1 Gbps ≈ 9 dias.
+
+## Explicação
+
+Antes de escolher, responda duas perguntas. **O que vai mudar de lugar?** Banco, servidor ou arquivo. **Quanto tempo pode ficar parado?** Se for quase nada, a resposta tem **replicação contínua**: copia tudo uma vez e depois só as diferenças, até o dia da virada.
+
+<Analogia>
+É como mudar de casa sem parar de morar. Você leva as caixas aos poucos (carga completa), continua levando o que comprou nesse meio-tempo (CDC) e, no último dia, só entrega a chave (virada).
+</Analogia>
+
+## Rehost, replatform e refactor
+
+| Estratégia     | O que muda                          | Exemplo                         |
+| -------------- | ----------------------------------- | ------------------------------- |
+| **Rehost**     | Nada, só o lugar                    | VM local → EC2 com o MGN        |
+| **Replatform** | A base vira serviço gerenciado      | MySQL em servidor → RDS         |
+| **Refactor**   | A aplicação é reescrita             | Sistema único → Lambda + SQS    |
+
+“Migrar rápido, sem mudar nada” → rehost. “Menos administração, com pouca mudança” → replatform.
+
+## A família Snow está sendo encerrada
+
+O **Snowball Edge** é uma caixa resistente que a AWS envia: você copia os dados, devolve, e eles entram no S3. A AWS já não aceita clientes novos e **encerra o serviço em 31/12/2026**. No lugar, ela indica:
+
+- **DataSync**, quando a rede dá conta.
+- **Data Transfer Terminal**: você leva os seus discos a um local da AWS com conexão muito rápida.
+
+O banco de questões da prova pode demorar a mudar. Se as alternativas trouxerem Snowball para “muitos TB, link lento, prazo curto”, ela ainda é a resposta esperada.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- DMS: banco com pouca parada, ou replicação contínua para o S3 ou o Redshift
+- MGN: muitos servidores, sem mudar as aplicações
+- Transferência física: a rede levaria meses
+
+</Usar>
+<Evitar titulo="Não use">
+
+- DMS para arquivos → DataSync
+- SCT sozinho para mover dados: ele só converte o esquema
+- Direct Connect para uma cópia única e urgente: a instalação demora
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="O que você quer mover?">
+
+|                    | DMS                     | MGN                      | DataSync              | Transferência física       |
+| ------------------ | ----------------------- | ------------------------ | --------------------- | -------------------------- |
+| Move               | Bancos de dados         | Servidores inteiros      | Arquivos e objetos    | Grandes volumes, offline   |
+| Durante a cópia    | A origem segue em uso   | A origem segue em uso    | Tarefas agendadas     | Só os dados copiados       |
+| Palavra-chave      | “CDC”, “banco no ar”    | “lift and shift”         | “NFS”, “SMB”          | “link lento”, “prazo curto” |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  Q{O que<br/>mover?}:::amarelo
+  Q -->|banco| D([DMS + CDC]):::azul
+  Q -->|servidores| M([MGN]):::lilas
+  Q -->|arquivos| S([DataSync]):::menta
+  Q -->|muitos TB,<br/>link lento| F([Transferência<br/>física]):::coral
+```
+
+```mermaid-en
+flowchart LR
+  Q{What to<br/>move?}:::amarelo
+  Q -->|database| D([DMS + CDC]):::azul
+  Q -->|servers| M([MGN]):::lilas
+  Q -->|files| S([DataSync]):::menta
+  Q -->|many TB,<br/>slow link| F([Physical<br/>transfer]):::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Snowball direto para o Glacier” está **errado**. O caminho é Snowball → S3 → regra de ciclo de vida.
+</Atencao>
+
+<Atencao>
+O **SCT** converte tabelas e procedures; o **DMS** move os dados. Mesmo motor dos dois lados (MySQL → Aurora MySQL)? Não precisa do SCT.
+</Atencao>
+
+<Dica>
+“Lift and shift” ou “sem mudar a aplicação” + servidores → **MGN**. “Continua gravando durante a migração” + banco → **DMS com CDC**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Banco vai com DMS e CDC, servidor vai com MGN, arquivo vai com DataSync, e o que a rede não aguenta vai em dispositivo físico.</Resumo>
