@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { chevronMotion, Collapse } from "@/components/Collapse";
 import { useDict } from "@/components/DictProvider";
+import { ChevronRight } from "@/components/icons";
 import { CONCEPT_LEVELS, conceptLevel, setConceptLevel, updateProgress, useProgress, type LevelChoice } from "@/lib/progress";
 import type { Heading } from "@/types/content";
 import { CheckIcon } from "@/components/icons";
@@ -122,6 +124,40 @@ export function Toc({
         </a>
       ))}
     </nav>
+  );
+}
+
+/** Índice recolhível no topo do conceito (celular e telas sem o índice lateral). Abre e fecha com animação. */
+export function TocCollapsible({ headings }: { headings: Heading[] }) {
+  const { dict } = useDict();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  if (!headings.length) return null;
+  return (
+    <div className="rounded-2xl border-[1.5px] border-line xl:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-4 text-left font-bold transition-colors hover:bg-sunken"
+      >
+        {dict.concept.toc}
+        <ChevronRight size={18} className={`shrink-0 text-muted ${chevronMotion} ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+      <Collapse id={panelId} open={open}>
+        <ul className="flex flex-col px-2 pb-3 pt-1">
+          {headings.map((h) => (
+            <li key={h.id}>
+              <a href={`#${h.id}`} className="block rounded-xl px-3 py-2 text-muted no-underline hover:bg-sunken hover:text-ink">
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Collapse>
+    </div>
   );
 }
 

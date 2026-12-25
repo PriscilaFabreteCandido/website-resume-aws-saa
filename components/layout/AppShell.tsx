@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { chevronMotion, Collapse } from "@/components/Collapse";
 import { useDict } from "@/components/DictProvider";
 import { Mascot } from "@/components/Mascot";
 import { ProgressActions } from "@/components/ProgressActions";
@@ -283,11 +284,11 @@ function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: 
                     pathname === gPath ? "text-accent" : "text-ink"
                   }`}
                 >
-                  <ChevronRight size={16} className={`shrink-0 text-muted transition-transform ${gOpen ? "rotate-90" : ""}`} />
+                  <ChevronRight size={16} className={`shrink-0 text-muted ${chevronMotion} ${gOpen ? "rotate-90" : ""}`} />
                   <span className="flex-1">{g.name}</span>
                   <span className="rounded-full bg-sunken px-2 py-0.5 font-sans text-xs font-semibold text-muted">{g.concepts.length}</span>
                 </button>
-                {gOpen && (
+                <Collapse open={gOpen}>
                   <ul className="mb-1 ml-5 flex flex-col border-l-[1.5px] border-line pl-2">
                     <li>
                       <Link href={gPath} className="block rounded-xl px-3 py-1.5 text-[13px] font-bold text-accent no-underline hover:bg-sunken">
@@ -306,17 +307,19 @@ function TopicsTree({ nav, pathname, onNavigate }: { nav: NavTrack[]; pathname: 
                             aria-expanded={tOpen}
                             className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left font-display text-[14px] font-extrabold text-ink hover:bg-sunken"
                           >
-                            <ChevronRight size={14} className={`shrink-0 text-muted transition-transform ${tOpen ? "rotate-90" : ""}`} />
+                            <ChevronRight size={14} className={`shrink-0 text-muted ${chevronMotion} ${tOpen ? "rotate-90" : ""}`} />
                             <span className="flex-1">{s.topic}</span>
                             <span className="font-sans text-xs font-semibold text-muted">{s.concepts.length}</span>
                           </button>
-                          {tOpen && <ul className="ml-4 flex flex-col border-l-[1.5px] border-line pl-1">{s.concepts.map((c) => conceptLink(c, "pl-3"))}</ul>}
+                          <Collapse open={tOpen}>
+                            <ul className="ml-4 flex flex-col border-l-[1.5px] border-line pl-1">{s.concepts.map((c) => conceptLink(c, "pl-3"))}</ul>
+                          </Collapse>
                         </li>,
                       ];
                     })}
                     {g.concepts.length === 0 && <li className="px-3 py-2 text-sm text-muted">{dict.nav.noConcepts}</li>}
                   </ul>
-                )}
+                </Collapse>
               </div>
             );
           })}
