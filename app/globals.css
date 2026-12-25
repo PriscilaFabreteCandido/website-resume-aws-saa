@@ -385,6 +385,16 @@
 .tutorial-swipe {
   animation: swipe-demo 2.8s ease-in-out infinite;
 }
+/* O ✓ se desenha ao marcar um conceito como revisado. */
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.check-draw path {
+  stroke-dasharray: 24;
+  animation: check-draw 0.45s 0.1s ease-out backwards;
+}
 /* Animação entrada/saída do security group: o pacote vai e, depois, a resposta volta. */
 @keyframes packet-right {
   0% {
@@ -757,7 +767,8 @@
   .cloud-b,
   .cloud-c,
   .rise,
-  .tutorial-swipe {
+  .tutorial-swipe,
+  .check-draw path {
     animation: none;
   }
   /* Sem animação: os pacotes ficam parados no meio do caminho. */

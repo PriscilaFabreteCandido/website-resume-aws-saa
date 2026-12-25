@@ -6,6 +6,7 @@ import { useDict } from "@/components/DictProvider";
 import { Explanation, OptionList } from "@/components/exams/ExamParts";
 import { ExamResult } from "@/components/exams/ExamResult";
 import { ChevronLeft, ClockIcon } from "@/components/icons";
+import { confetti, react } from "@/lib/celebrate";
 import { isRight } from "@/lib/exam-score";
 import { MINUTES_PER_QUESTION, updateExam, useExams, type ExamMode, type ExamRun } from "@/lib/exams";
 import { fmt, href, plural } from "@/lib/i18n";
@@ -98,6 +99,7 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
   const t = dict.exams;
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const options = useRef<HTMLDivElement>(null);
 
   const byId = (id: string) => exam.questions.find((x) => x.id === id)!;
   const total = run.ids.length;
@@ -127,8 +129,16 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
     heading.current?.focus({ preventScroll: true });
   }
 
+  /** No treino: mostra a certa e faz as alternativas marcadas reagirem. */
+  function check() {
+    patch((r) => ({ ...r, checked: r.checked.includes(q.id) ? r.checked : [...r.checked, q.id] }));
+    const buttons = options.current?.querySelectorAll("button") ?? [];
+    picked.forEach((i) => buttons[i] && react(buttons[i], Boolean(q.options[i]?.correct)));
+  }
+
   /** Fecha a rodada. A nota só conta para o simulado completo, não para o treino das erradas. */
   function finish() {
+    let perfect = false;
     updateExam(exam.slug, (rec) => {
       if (!rec.run || rec.run.finishedAt) return rec;
       // No treino, marcar sem clicar em Responder não conta como resposta.
@@ -137,9 +147,11 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
       const closed: ExamRun = { ...rec.run, answers: final, finishedAt: Date.now() };
       if (closed.ids.length !== exam.questions.length) return { ...rec, run: closed };
       const correct = exam.questions.filter((x) => isRight(x, final[x.id])).length;
+      perfect = correct === closed.ids.length;
       return { run: closed, last: { correct, total: closed.ids.length }, best: Math.max(rec.best ?? 0, correct / closed.ids.length) };
     });
     window.scrollTo({ top: 0 });
+    if (perfect) confetti();
   }
 
   function askFinish() {
@@ -168,7 +180,9 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
         {q.picks > 1 && (
           <p className="self-start rounded-full bg-warn-soft px-3.5 py-1 font-display text-sm font-extrabold text-warn">{fmt(t.pickN, { n: q.picks })}</p>
         )}
-        <OptionList question={q} picked={picked} reveal={checked} onPick={toggle} />
+        <div ref={options}>
+          <OptionList question={q} picked={picked} reveal={checked} onPick={toggle} />
+        </div>
         <div aria-live="polite">{checked && <Explanation question={q} right={isRight(q, picked)} />}</div>
       </section>
 
@@ -181,7 +195,7 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
             type="button"
             className={`${primary} flex-1 sm:flex-none`}
             disabled={picked.length !== q.picks}
-            onClick={() => patch((r) => ({ ...r, checked: r.checked.includes(q.id) ? r.checked : [...r.checked, q.id] }))}
+            onClick={check}
           >
             {t.answer}
           </button>

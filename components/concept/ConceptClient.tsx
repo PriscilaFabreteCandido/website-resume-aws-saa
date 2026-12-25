@@ -4,14 +4,20 @@ import { useEffect, useState } from "react";
 import { useDict } from "@/components/DictProvider";
 import { CONCEPT_LEVELS, conceptLevel, setConceptLevel, updateProgress, useProgress, type LevelChoice } from "@/lib/progress";
 import type { Heading } from "@/types/content";
+import { CheckIcon } from "@/components/icons";
+import { sparks } from "@/lib/celebrate";
 
 /** Botão "marcar como revisado" (salvo no progresso local). */
 export function ReviewButton({ conceptKey, variant = "large" }: { conceptKey: string; variant?: "large" | "small" }) {
   const { dict } = useDict();
   const progress = useProgress();
   const done = Boolean(progress.concepts[conceptKey]?.reviewedAt);
+  // Só o botão clicado desenha o ✓; ao abrir uma página já revisada ele aparece pronto.
+  const [justMarked, setJustMarked] = useState(false);
 
-  function toggle() {
+  function toggle(e: React.MouseEvent) {
+    setJustMarked(!done);
+    if (!done) sparks(e.currentTarget);
     updateProgress((p) => {
       const concepts = { ...p.concepts };
       const entry = { ...concepts[conceptKey] };
@@ -29,7 +35,14 @@ export function ReviewButton({ conceptKey, variant = "large" }: { conceptKey: st
 
   return (
     <button type="button" onClick={toggle} aria-pressed={done} className={`${base} ${size} ${look}`}>
-      {done ? (variant === "large" ? dict.concept.reviewedUndo : dict.concept.reviewedShort) : dict.concept.markReviewed}
+      {done ? (
+        <span className="inline-flex items-center justify-center gap-1.5">
+          <CheckIcon size={18} strokeWidth={3} className={`shrink-0 ${justMarked ? "check-draw" : ""}`} />
+          {variant === "large" ? dict.concept.reviewedUndo : dict.concept.reviewedShort}
+        </span>
+      ) : (
+        dict.concept.markReviewed
+      )}
     </button>
   );
 }
