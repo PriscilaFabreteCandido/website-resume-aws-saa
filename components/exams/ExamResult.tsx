@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDict } from "@/components/DictProvider";
 import { Explanation, OptionList, StudyLink } from "@/components/exams/ExamParts";
 import { Mascot } from "@/components/Mascot";
@@ -9,6 +9,25 @@ import { PASS_MARK, type ExamRun } from "@/lib/exams";
 import { fmt, plural } from "@/lib/i18n";
 import { tones } from "@/lib/tones";
 import type { Exam, ExamDomain, ExamQuestion } from "@/types/content";
+
+const COUNT_MS = 1100;
+
+/** Vai de 0 a 1 enquanto a nota conta. Com `animate` desligado ou `prefers-reduced-motion`, já começa em 1. */
+function useCountUp(animate: boolean) {
+  const [p, setP] = useState(() => (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1));
+  const counting = p < 1;
+  useEffect(() => {
+    if (!counting) return;
+    const start = performance.now();
+    let id = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, Math.max(0, now - start) / COUNT_MS);
+      setP(1 - (1 - t) ** 3); // desacelera no fim
+      if (t < 1) id = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [counting]);
+  return p;
+}
 
 /** Nota, desempenho por domínio, o que estudar primeiro e a correção de cada questão. */
 export function ExamResult({
@@ -29,6 +48,9 @@ export function ExamResult({
   const questions = run.ids.map((id) => exam.questions.find((q) => q.id === id)!);
   const wrong = questions.filter((q) => !isRight(q, run.answers[q.id]));
   const [onlyWrong, setOnlyWrong] = useState(wrong.length > 0);
+  // Só anima para quem acabou de terminar; ao reabrir o resultado, tudo já aparece pronto.
+  const [fresh] = useState(() => Date.now() - (run.finishedAt ?? 0) < 2000);
+  const progress = useCountUp(fresh);
 
   const total = questions.length;
   const correct = total - wrong.length;
@@ -48,7 +70,12 @@ export function ExamResult({
         <Mascot mood={passed ? "proud" : "curious"} size={110} />
         <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1.5">
           <p className="font-display text-sm font-extrabold">{partial ? fmt(t.partial, { title: exam.title }) : exam.title}</p>
-          <h1 className="font-display text-[34px] font-extrabold leading-tight">{fmt(t.score, { pct, n: correct, total })}</h1>
+          <h1 className="font-display text-[34px] font-extrabold leading-tight">
+            <span className="sr-only">{fmt(t.score, { pct, n: correct, total })}</span>
+            <span aria-hidden className="tabular-nums">
+              {fmt(t.score, { pct: Math.round(pct * progress), n: Math.round(correct * progress), total })}
+            </span>
+          </h1>
           <p className="text-[15px] leading-relaxed">{partial ? (wrong.length ? t.partialMore : t.partialDone) : passed ? t.passed : t.failed}</p>
         </div>
       </header>
@@ -75,7 +102,7 @@ export function ExamResult({
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-[22px] font-extrabold">{t.byDomain}</h2>
         <ul className="flex flex-col gap-3" role="list">
-          {domains.map((d) => {
+          {domains.map((d, i) => {
             const list = questions.filter((q) => q.domain === d.slug);
             if (list.length === 0) return null;
             const ok = list.filter((q) => !wrong.includes(q)).length;
@@ -86,7 +113,10 @@ export function ExamResult({
                   <span className="text-muted">{fmt(t.ofTotal, { n: ok, total: list.length })}</span>
                 </span>
                 <span aria-hidden className="h-2.5 overflow-hidden rounded-full bg-sunken">
-                  <span className="block h-full rounded-full" style={{ width: `${(ok / list.length) * 100}%`, background: tones[d.tone].strong }} />
+                  <span
+                    className={`block h-full rounded-full ${fresh ? "bar-fill" : ""}`}
+                    style={{ width: `${(ok / list.length) * 100}%`, background: tones[d.tone].strong, animationDelay: `${i * 120}ms` }}
+                  />
                 </span>
               </li>
             );

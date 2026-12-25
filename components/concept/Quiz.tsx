@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useDict } from "@/components/DictProvider";
+import { confetti, react } from "@/lib/celebrate";
 import { fmt } from "@/lib/i18n";
 import type { QuizQuestion } from "@/types/content";
 
@@ -21,6 +22,13 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
   const answered = questions.filter((q) => chosen[q.id] !== undefined).length;
   const correct = questions.filter((q) => chosen[q.id] === q.answer).length;
   const done = answered === questions.length;
+
+  function choose(q: QuizQuestion, option: number, button: Element) {
+    const next = { ...chosen, [q.id]: option };
+    setChosen(next);
+    react(button, option === q.answer);
+    if (questions.every((x) => next[x.id] === x.answer)) confetti();
+  }
 
   function restart() {
     setChosen({});
@@ -72,7 +80,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
                         type="button"
                         disabled={locked}
                         aria-pressed={isPick}
-                        onClick={() => setChosen((c) => ({ ...c, [q.id]: oi }))}
+                        onClick={(e) => choose(q, oi, e.currentTarget)}
                         className={`flex min-h-[48px] w-full items-start gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left transition-colors disabled:cursor-default ${look}`}
                       >
                         <span
