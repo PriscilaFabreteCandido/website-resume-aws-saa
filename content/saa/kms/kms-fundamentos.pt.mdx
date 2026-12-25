@@ -134,7 +134,7 @@ O **AWS KMS** (Key Management Service) cria e guarda **chaves de criptografia** 
 
 - **Customer managed key**: você cria, define a **key policy**, a rotação, e pode desativar ou excluir.
 - **AWS managed key** (aws/s3, aws/ebs…): criada pela AWS na sua conta. Você vê, mas não edita.
-- Toda chave tem uma ==**key policy**==. É o controle principal, e as policies do IAM completam.
+- Toda chave tem uma **==key policy==**. É o controle principal, e as policies do IAM completam.
 - **Outra conta**: key policy na conta dona **e** policy do IAM na conta que usa.
 - **Envelope encryption**: o KMS protege a **data key**, e a data key protege o arquivo. Direto no KMS, só até 4 KB.
 - **Rotação automática**: a cada 365 dias por padrão, com o mesmo ID de chave e sem recriptografar nada.

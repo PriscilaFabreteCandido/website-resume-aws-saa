@@ -124,7 +124,7 @@ O **Secrets Manager** guarda **senhas, tokens e chaves de API** e troca essas se
 
 ## Pontos-chave
 
-- **Rotação automática** → ==**Secrets Manager**==. Para RDS e Aurora, a troca já vem pronta.
+- **Rotação automática** → **==Secrets Manager==**. Para RDS e Aurora, a troca já vem pronta.
 - **Configuração barata, sem rotação** → **Parameter Store**. Dado sensível vai como **SecureString** (KMS).
 - **Replicar segredos entre regiões** → Secrets Manager.
 - Segredo para **outra conta**: resource policy + **customer managed key** + IAM na outra conta.

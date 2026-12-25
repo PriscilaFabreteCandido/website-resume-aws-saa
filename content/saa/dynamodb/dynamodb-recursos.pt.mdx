@@ -128,7 +128,7 @@ Além da tabela, o DynamoDB tem recursos prontos que aparecem muito na prova: **
 
 ## Pontos-chave
 
-- **DAX**: cache em memória **só para o DynamoDB**, de milissegundos para ==**microssegundos**==, quase sem mudar código. Acelera **leituras eventuais**; escrita e leitura forte passam direto.
+- **DAX**: cache em memória **só para o DynamoDB**, de milissegundos para **==microssegundos==**, quase sem mudar código. Acelera **leituras eventuais**; escrita e leitura forte passam direto.
 - **Global tables**: réplicas em várias regiões, **todas aceitam escrita** (ativo-ativo). No modo padrão, vence a **última escrita** em caso de conflito.
 - **Streams**: registra cada criação, alteração e exclusão (antes e depois) por **24 horas**. Gatilho comum: **Lambda**.
 - **TTL**: apaga itens vencidos **sem custo de escrita**, em até alguns dias.

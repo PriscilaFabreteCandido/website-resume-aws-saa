@@ -122,7 +122,7 @@ O **Amazon Route 53** é o **DNS** gerenciado da AWS: ele traduz nomes (empresa.
 
 - **Hosted zone** = a pasta de registros de um domínio. **Pública**: responde para a internet. **Privada**: só dentro das VPCs associadas.
 - Registros mais comuns: **A** (IPv4), **AAAA** (IPv6), **CNAME** (nome → outro nome), **MX** (e-mail), **NS** (name servers da zona).
-- ==**Alias**==: extensão do Route 53 que aponta para recursos da AWS. Funciona **no domínio raiz**, segue a mudança de IP sozinho e é **grátis** para recursos da AWS.
+- **==Alias==**: extensão do Route 53 que aponta para recursos da AWS. Funciona **no domínio raiz**, segue a mudança de IP sozinho e é **grátis** para recursos da AWS.
 - **CNAME** não pode ficar no domínio raiz (empresa.com) e é cobrado por consulta.
 - Alias **não aponta para EC2**: use Elastic IP + registro A.
 - **TTL**: por quanto tempo os resolvers guardam a resposta. Baixe antes de uma troca planejada.
