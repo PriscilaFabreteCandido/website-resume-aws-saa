@@ -127,7 +127,7 @@ O **Amazon DynamoDB** é um banco **NoSQL** de **chave-valor e documentos**, tot
 
 - **Sem servidor**: nada de instância, patch ou tamanho de disco. Os dados ficam replicados em **3 AZs** da região.
 - Chave primária: **partition key** (obrigatória) + **sort key** (opcional). A partition key decide **onde** o item fica.
-- Item de no máximo ==**400 KB**==. Arquivo grande → S3, com a referência no item.
+- Item de no máximo **==400 KB==**. Arquivo grande → S3, com a referência no item.
 - **On-demand** (paga por requisição, para tráfego imprevisível) ou **provisionado** (RCU/WCU + auto scaling, para tráfego previsível).
 - 1 **RCU** = 1 leitura forte (ou 2 eventuais) por segundo de até 4 KB. 1 **WCU** = 1 escrita por segundo de até 1 KB.
 - Leitura **eventualmente consistente** por padrão. **Fortemente consistente** sob pedido: custa o dobro e não existe em GSI.

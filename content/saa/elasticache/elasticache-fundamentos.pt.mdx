@@ -123,7 +123,7 @@ O **Amazon ElastiCache** é um **cache em memória** gerenciado, compatível com
 
 - Para **leituras repetidas**: alivia o banco e baixa a latência.
 - Guarda **sessões** fora das EC2: a aplicação fica **stateless** e o Auto Scaling pode remover instâncias sem derrubar ninguém.
-- **Valkey / Redis OSS**: réplicas, ==**Multi-AZ com failover automático**==, backup, persistência, pub/sub, **sorted sets** (rankings).
+- **Valkey / Redis OSS**: réplicas, **==Multi-AZ com failover automático==**, backup, persistência, pub/sub, **sorted sets** (rankings).
 - **Memcached**: simples e **multithread**, mas **sem réplicas, backup ou persistência**.
 - **Lazy loading** (cache-aside): grava no cache depois de um miss. **Write-through**: grava no cache junto com o banco. Os dois usam **TTL**.
 - **ElastiCache Serverless**: sem escolher nós nem capacidade.

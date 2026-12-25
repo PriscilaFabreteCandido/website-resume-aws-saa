@@ -123,7 +123,7 @@ O **AWS WAF** é um firewall para **requisições web** (HTTP): bloqueia SQL inj
 
 ## Pontos-chave
 
-- **WAF** = camada 7 (HTTP). Associe a ==**CloudFront, ALB, API Gateway**==, AppSync ou Cognito. **Não** ao NLB.
+- **WAF** = camada 7 (HTTP). Associe a **==CloudFront, ALB, API Gateway==**, AppSync ou Cognito. **Não** ao NLB.
 - Regras do WAF: IP, **país**, texto da requisição, SQL injection, XSS e **rate-based** (limite por IP).
 - **AWS Managed Rules**: regras prontas, mantidas pela AWS.
 - **Shield Standard**: automático, sem custo, contra DDoS comuns de rede e transporte (camadas 3 e 4).

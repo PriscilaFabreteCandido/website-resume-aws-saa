@@ -125,7 +125,7 @@ O **Amazon CloudFront** é a **CDN** (rede de entrega de conteúdo) da AWS. Ele 
 - **Distribuição** = a configuração do CloudFront, com um domínio (d123.cloudfront.net) ou o seu próprio (alias no Route 53).
 - **Origens**: S3, ALB, NLB, EC2, API Gateway, MediaStore ou servidor HTTP fora da AWS.
 - **Cache behaviors**: regras por caminho (/api/*, /img/*), cada uma com origem e cache próprios.
-- **TTL** padrão de ==**24 horas**== (ajustável, ou definido pela origem com `Cache-Control`).
+- **TTL** padrão de **==24 horas==** (ajustável, ou definido pela origem com `Cache-Control`).
 - Arquivo velho no cache → **invalidação** ou **nome com versão**.
 - **Origin group**: failover para uma origem reserva, só para **GET, HEAD e OPTIONS**.
 - **CloudFront Functions**: leve e rápida, no pedido ou na resposta ao usuário. **Lambda@Edge**: mais poder, acesso à rede e à origem.
