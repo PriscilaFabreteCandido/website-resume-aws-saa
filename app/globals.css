@@ -154,6 +154,43 @@
   color: var(--muted);
 }
 
+/* ---------- Troca de idioma animada (lib/lang-transition.ts) ---------- */
+.lang-switching::view-transition {
+  pointer-events: none;
+}
+.lang-switching::view-transition-old(root),
+.lang-switching::view-transition-new(root) {
+  animation-duration: 0.6s;
+}
+.lang-letters {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+  view-transition-name: lang-letters;
+}
+.lang-letters > span {
+  position: absolute;
+  text-align: center;
+  white-space: pre;
+}
+.lang-reel {
+  position: absolute;
+  left: 50%;
+  top: 0;
+}
+/* A camada das letras aparece ao vivo, sem dissolver junto com a página. */
+.lang-switching::view-transition-old(lang-letters) {
+  display: none;
+}
+.lang-switching::view-transition-new(lang-letters) {
+  animation: none;
+}
+::highlight(lang-hidden) {
+  color: transparent;
+}
+
 /* ---------- Texto dos conceitos (MDX) ---------- */
 .mdx {
   font-size: 17px;

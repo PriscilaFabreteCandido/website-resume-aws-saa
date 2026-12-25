@@ -9,6 +9,7 @@ import { ProgressActions } from "@/components/ProgressActions";
 import { SearchDialog } from "@/components/layout/SearchDialog";
 import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, ExamIcon, GlobeIcon, MoonIcon, NoteIcon, SearchIcon, SunIcon } from "@/components/icons";
 import { fmt, href, swapLocale } from "@/lib/i18n";
+import { useLangSwitch } from "@/lib/lang-transition";
 import { isDueToday, useProgress } from "@/lib/progress";
 import { today } from "@/lib/srs";
 import { tones } from "@/lib/tones";
@@ -352,9 +353,12 @@ function FlashcardsButton({ cardKeys, className }: { cardKeys: string[]; classNa
 function LangButton({ pathname, onHero }: { pathname: string; onHero: boolean }) {
   const { lang, dict } = useDict();
   const other = lang === "pt" ? "en" : "pt";
+  const target = swapLocale(pathname, other);
+  const onClick = useLangSwitch(lang, target);
   return (
     <Link
-      href={swapLocale(pathname, other)}
+      href={target}
+      onClick={onClick}
       hrefLang={other === "pt" ? "pt-BR" : "en"}
       aria-label={dict.nav.switchLang}
       title={dict.nav.switchLang}
