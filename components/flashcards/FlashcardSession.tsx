@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { GlossaryText } from "@/components/Term";
 import { Mascot } from "@/components/Mascot";
 import { ChevronLeft, ChevronRight, CloseIcon, FilterIcon, SearchIcon } from "@/components/icons";
+import { react, sparks } from "@/lib/celebrate";
 import { fmt, formatDate, href } from "@/lib/i18n";
 import { conceptLevel, isDueToday, readProgress, setConceptLevel, updateProgress, useProgress } from "@/lib/progress";
 import { isDue, nextState, previewDays, today } from "@/lib/srs";
@@ -875,7 +876,7 @@ function Deck({ queue, onRestart, onReviewWrong }: { queue: Flashcard[]; onResta
   if (done) {
     return (
       <section aria-labelledby="h-done" className="flex flex-col items-center gap-4 rounded-[26px] border-[1.5px] border-line px-7 py-12 text-center">
-        <Mascot mood="proud" size={170} />
+        <DoneMascot cheer={tally.some((n) => n > 0)} />
         <h2 id="h-done" className="font-display text-2xl font-extrabold">
           {t.doneTitle}
         </h2>
@@ -1410,5 +1411,24 @@ function LevelSummary({
         </details>
       )}
     </div>
+  );
+}
+
+/** Fim da sessão: a nuvem dá um pulinho e solta faíscas. Quem só pulou os cards vê a nuvem parada. */
+function DoneMascot({ cheer }: { cheer: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!cheer) return;
+    const id = setTimeout(() => {
+      if (!ref.current) return;
+      react(ref.current, true);
+      sparks(ref.current, true); // embaixo está o título
+    }, 250);
+    return () => clearTimeout(id);
+  }, [cheer]);
+  return (
+    <span ref={ref} className="block">
+      <Mascot mood="proud" size={170} />
+    </span>
   );
 }

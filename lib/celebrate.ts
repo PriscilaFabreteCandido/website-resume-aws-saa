@@ -1,6 +1,6 @@
 /**
  * Pequenas comemorações: confete, faíscas e a reação da alternativa certa ou errada.
- * São sempre chamadas por um clique da pessoa, nunca ao carregar a página, e não fazem nada com `prefers-reduced-motion`.
+ * Respondem sempre a algo que a pessoa acabou de fazer, nunca ao carregar a página, e não fazem nada com `prefers-reduced-motion`.
  */
 
 const COLORS = ["#ff8fa0", "#ffd66b", "#8ccbea", "#c7b8ff", "#6fd6a8"];
@@ -105,13 +105,13 @@ export function confetti() {
   play([...burst(0, innerHeight, { ...shape, aim: -65 }), ...burst(innerWidth, innerHeight, { ...shape, aim: -115 })], 900, 1.4);
 }
 
-/** Faíscas pequenas que saem da borda de um elemento para fora, sem cobrir o texto dele. */
-export function sparks(el: Element) {
+/** Faíscas pequenas que saem da borda de um elemento para fora, sem cobrir o texto dele. `onlyTop`: só para cima. */
+export function sparks(el: Element, onlyTop = false) {
   if (calm()) return;
   const box = el.getBoundingClientRect();
   const count = 18;
   const pieces = Array.from({ length: count }, (_, i) => {
-    const side = i % 2 ? 1 : -1; // metade em cima, metade embaixo
+    const side = i % 2 && !onlyTop ? 1 : -1; // metade em cima, metade embaixo
     const along = (i + 0.5) / count; // 0 = ponta esquerda, 1 = ponta direita
     const x = box.left + box.width * along;
     const y = side < 0 ? box.top : box.bottom;

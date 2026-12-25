@@ -395,6 +395,15 @@
   stroke-dasharray: 24;
   animation: check-draw 0.45s 0.1s ease-out backwards;
 }
+/* Barras por domínio enchendo no resultado do simulado. */
+@keyframes bar-fill {
+  from {
+    width: 0;
+  }
+}
+.bar-fill {
+  animation: bar-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
 /* Animação entrada/saída do security group: o pacote vai e, depois, a resposta volta. */
 @keyframes packet-right {
   0% {
@@ -768,7 +777,8 @@
   .cloud-c,
   .rise,
   .tutorial-swipe,
-  .check-draw path {
+  .check-draw path,
+  .bar-fill {
     animation: none;
   }
   /* Sem animação: os pacotes ficam parados no meio do caminho. */
