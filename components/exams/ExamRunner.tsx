@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useDict } from "@/components/DictProvider";
 import { Explanation, OptionList } from "@/components/exams/ExamParts";
 import { ExamResult } from "@/components/exams/ExamResult";
@@ -97,6 +98,7 @@ function Intro({ exam, domains, onStart }: { exam: Exam; domains: ExamDomain[]; 
 function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: () => void }) {
   const { dict } = useDict();
   const t = dict.exams;
+  const [asking, setAsking] = useState<"finish" | "leave" | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const options = useRef<HTMLDivElement>(null);
@@ -155,9 +157,8 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
   }
 
   function askFinish() {
-    const missing = total - answered;
-    if (missing > 0 && !window.confirm(plural(missing, t.confirmOne, t.confirmMany))) return;
-    finish();
+    if (answered < total) setAsking("finish");
+    else finish();
   }
 
   return (
@@ -239,15 +240,32 @@ function Running({ exam, run, onLeave }: { exam: Exam; run: ExamRun; onLeave: ()
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(t.confirmLeave)) onLeave();
-            }}
+            onClick={() => setAsking("leave")}
             className="min-h-11 font-display text-[15px] font-extrabold text-muted"
           >
             {t.leave}
           </button>
         </div>
       </nav>
+
+      <ConfirmDialog
+        open={asking === "finish"}
+        title={t.finishTitle}
+        text={plural(total - answered, t.confirmOne, t.confirmMany)}
+        confirmLabel={t.finishYes}
+        cancelLabel={t.keepGoing}
+        onCancel={() => setAsking(null)}
+        onConfirm={finish}
+      />
+      <ConfirmDialog
+        open={asking === "leave"}
+        title={t.leaveTitle}
+        text={t.confirmLeave}
+        confirmLabel={t.leaveYes}
+        cancelLabel={t.keepGoing}
+        onCancel={() => setAsking(null)}
+        onConfirm={onLeave}
+      />
     </div>
   );
 }
