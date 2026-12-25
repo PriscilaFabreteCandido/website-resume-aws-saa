@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { LevelPicker, ReviewButton, Toc } from "@/components/concept/ConceptClient";
+import { LevelPicker, ReviewButton, Toc, TocCollapsible } from "@/components/concept/ConceptClient";
 import { Quiz } from "@/components/concept/Quiz";
 import { ClockIcon, GlobeIcon } from "@/components/icons";
 import { DomainBadge } from "@/components/DomainBadge";
@@ -103,20 +103,7 @@ export default async function ConceptPage({ params }: { params: Params }) {
               {dict.concept.fallback}
             </p>
           )}
-          {toc.length > 0 && (
-            <details className="rounded-2xl border-[1.5px] border-line xl:hidden">
-              <summary className="cursor-pointer px-4 py-3 font-bold">{dict.concept.toc}</summary>
-              <ul className="flex flex-col px-2 pb-3">
-                {toc.map((h) => (
-                  <li key={h.id}>
-                    <a href={`#${h.id}`} className="block rounded-xl px-3 py-2 text-muted no-underline hover:bg-sunken hover:text-ink">
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <TocCollapsible headings={toc} />
         </header>
 
         <div className="mdx">{content}</div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { chevronMotion, Collapse } from "@/components/Collapse";
 import { useDict } from "@/components/DictProvider";
 import { EmptyState } from "@/components/EmptyState";
 import { GlossaryText } from "@/components/Term";
@@ -1175,28 +1176,31 @@ function LastAnswer({ state }: { state: CardState | undefined }) {
 function RatingHelp() {
   const { dict } = useDict();
   const t = dict.cards;
+  const [open, setOpen] = useState(false);
   return (
-    <details className="group rounded-2xl border-[1.5px] border-line px-4 py-1 text-sm">
-      <summary className="flex min-h-10 list-none items-center gap-2 font-bold text-ink [&::-webkit-details-marker]:hidden">
+    <div className="rounded-2xl border-[1.5px] border-line px-4 py-1 text-sm">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-10 w-full items-center gap-2 text-left font-bold text-ink">
         <span aria-hidden className="grid size-5 place-items-center rounded-full bg-accent-soft font-display text-xs font-extrabold text-accent">
           ?
         </span>
         <span className="flex-1">{t.helpTitle}</span>
-        <ChevronRight size={14} className="rotate-90 text-muted transition-transform group-open:-rotate-90" />
-      </summary>
-      <ul className="flex flex-col gap-2 pb-3 pt-1">
-        {ANSWERS.map((a) => (
-          <li key={a} className="flex items-start gap-2.5 leading-relaxed">
-            <span className={`mt-0.5 w-[112px] shrink-0 rounded-full border px-1 text-center text-xs font-extrabold ${ANSWER_STYLES[a]}`}>{t.answers[a]}</span>
-            <span className="text-muted">{t.ratingHelp[a]}</span>
+        <ChevronRight size={14} className={`shrink-0 text-muted ${chevronMotion} ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+      <Collapse open={open}>
+        <ul className="flex flex-col gap-2 pb-3 pt-1">
+          {ANSWERS.map((a) => (
+            <li key={a} className="flex items-start gap-2.5 leading-relaxed">
+              <span className={`mt-0.5 w-[112px] shrink-0 rounded-full border px-1 text-center text-xs font-extrabold ${ANSWER_STYLES[a]}`}>{t.answers[a]}</span>
+              <span className="text-muted">{t.ratingHelp[a]}</span>
+            </li>
+          ))}
+          <li className="pt-1 text-xs text-muted">
+            <span className="md:hidden">{t.helpNoteMobile}</span>
+            <span className="hidden md:inline">{t.helpNote}</span>
           </li>
-        ))}
-        <li className="pt-1 text-xs text-muted">
-          <span className="md:hidden">{t.helpNoteMobile}</span>
-          <span className="hidden md:inline">{t.helpNote}</span>
-        </li>
-      </ul>
-    </details>
+        </ul>
+      </Collapse>
+    </div>
   );
 }
 
@@ -1219,6 +1223,7 @@ function StudyStats({
 }) {
   const { dict } = useDict();
   const s = dict.cards.stats;
+  const [open, setOpen] = useState(false);
 
   const stats = useMemo(() => {
     const day = today();
@@ -1267,75 +1272,82 @@ function StudyStats({
   ];
 
   return (
-    <details className="group rounded-[22px] border-[1.5px] border-line bg-surface">
-      <summary className="flex min-h-14 list-none items-center gap-3 rounded-[22px] px-4 transition-colors hover:bg-sunken md:px-5 [&::-webkit-details-marker]:hidden">
+    <div className="rounded-[22px] border-[1.5px] border-line bg-surface">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-14 w-full items-center gap-3 rounded-[22px] px-4 text-left transition-colors hover:bg-sunken md:px-5"
+      >
         <span className="shrink-0 font-display text-base font-extrabold">{s.title}</span>
         <span className="min-w-0 flex-1 truncate text-right text-sm text-muted">
           {stats.answered ? fmt(s.summary, { a: stats.answered, n: cards.length, p: accuracy }) : s.noneYet}
         </span>
-        <ChevronRight size={16} className="shrink-0 rotate-90 text-muted transition-transform group-open:-rotate-90" />
-      </summary>
+        <ChevronRight size={16} className={`shrink-0 text-muted ${chevronMotion} ${open ? "-rotate-90" : "rotate-90"}`} />
+      </button>
 
-      <div className="flex flex-col gap-5 px-4 pb-5 pt-1 md:px-5">
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {tiles.map((tile) => (
-            <li key={tile.label} title={tile.title} className="flex flex-col rounded-2xl bg-sunken px-4 py-3">
-              <strong className="font-display text-2xl font-extrabold">{tile.value}</strong>
-              <span className="text-xs font-semibold text-muted">{tile.label}</span>
-            </li>
-          ))}
-        </ul>
+      <Collapse open={open}>
+        <div className="flex flex-col gap-5 px-4 pb-5 pt-1 md:px-5">
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {tiles.map((tile) => (
+              <li key={tile.label} title={tile.title} className="flex flex-col rounded-2xl bg-sunken px-4 py-3">
+                <strong className="font-display text-2xl font-extrabold">{tile.value}</strong>
+                <span className="text-xs font-semibold text-muted">{tile.label}</span>
+              </li>
+            ))}
+          </ul>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-muted">{s.byTheme}</h2>
-            <ul aria-hidden className="flex flex-wrap gap-3 text-xs text-muted">
-              {legend.map(([color, label]) => (
-                <li key={label} className="flex items-center gap-1.5">
-                  <span className={`size-2.5 rounded-full ${color}`} />
-                  {label}
-                </li>
-              ))}
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-muted">{s.byTheme}</h2>
+              <ul aria-hidden className="flex flex-wrap gap-3 text-xs text-muted">
+                {legend.map(([color, label]) => (
+                  <li key={label} className="flex items-center gap-1.5">
+                    <span className={`size-2.5 rounded-full ${color}`} />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-xs text-muted">{s.hint}</p>
+            <ul className="flex flex-col">
+              {themes.map((th, i) => {
+                const row = stats.per.get(th.value);
+                if (!row) return null;
+                const showSection = th.section !== themes[i - 1]?.section;
+                return (
+                  <Fragment key={th.value}>
+                    {showSection && (
+                      <li className="pb-1 pt-3 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted">{th.section}</li>
+                    )}
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => onPickTheme(th.value)}
+                        aria-label={`${th.label}: ${fmt(s.rowLabel, { a: row.answered, n: row.total, p: pct(row.right, row.answered) })}`}
+                        className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-xl py-2 pr-2 text-left transition-colors hover:bg-sunken sm:grid-cols-[minmax(0,190px)_1fr_auto] ${
+                          th.depth ? "pl-6" : "pl-2"
+                        }`}
+                      >
+                        <span className={`truncate text-sm ${th.depth ? "font-semibold" : "font-extrabold"}`}>{th.label}</span>
+                        <span className="col-span-2 row-start-2 flex h-2 overflow-hidden rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                          <span className="bg-ok" style={{ width: `${pct(row.right, row.total)}%` }} />
+                          <span className="bg-bad" style={{ width: `${pct(row.wrong, row.total)}%` }} />
+                        </span>
+                        <span className="col-start-2 row-start-1 whitespace-nowrap font-mono text-xs text-muted sm:col-start-3">
+                          {row.answered}/{row.total}
+                          {row.answered ? ` · ${pct(row.right, row.answered)}%` : ""}
+                        </span>
+                      </button>
+                    </li>
+                  </Fragment>
+                );
+              })}
             </ul>
           </div>
-          <p className="text-xs text-muted">{s.hint}</p>
-          <ul className="flex flex-col">
-            {themes.map((th, i) => {
-              const row = stats.per.get(th.value);
-              if (!row) return null;
-              const showSection = th.section !== themes[i - 1]?.section;
-              return (
-                <Fragment key={th.value}>
-                  {showSection && (
-                    <li className="pb-1 pt-3 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted">{th.section}</li>
-                  )}
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => onPickTheme(th.value)}
-                      aria-label={`${th.label}: ${fmt(s.rowLabel, { a: row.answered, n: row.total, p: pct(row.right, row.answered) })}`}
-                      className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-xl py-2 pr-2 text-left transition-colors hover:bg-sunken sm:grid-cols-[minmax(0,190px)_1fr_auto] ${
-                        th.depth ? "pl-6" : "pl-2"
-                      }`}
-                    >
-                      <span className={`truncate text-sm ${th.depth ? "font-semibold" : "font-extrabold"}`}>{th.label}</span>
-                      <span className="col-span-2 row-start-2 flex h-2 overflow-hidden rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                        <span className="bg-ok" style={{ width: `${pct(row.right, row.total)}%` }} />
-                        <span className="bg-bad" style={{ width: `${pct(row.wrong, row.total)}%` }} />
-                      </span>
-                      <span className="col-start-2 row-start-1 whitespace-nowrap font-mono text-xs text-muted sm:col-start-3">
-                        {row.answered}/{row.total}
-                        {row.answered ? ` · ${pct(row.right, row.answered)}%` : ""}
-                      </span>
-                    </button>
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ul>
         </div>
-      </div>
-    </details>
+      </Collapse>
+    </div>
   );
 }
 
@@ -1356,6 +1368,7 @@ function LevelSummary({
 }) {
   const { dict } = useDict();
   const t = dict.level;
+  const [open, setOpen] = useState(false);
   const label = (key: string) => concepts.find((c) => c.value === key)?.label ?? key;
   const known = new Set(concepts.map((c) => c.value));
   const hidden = Object.keys(progress.concepts).filter((k) => known.has(k) && progress.concepts[k]?.level === "domino");
@@ -1380,34 +1393,41 @@ function LevelSummary({
         </p>
       )}
       {hidden.length > 0 && (
-        <details className="group rounded-[22px] border-[1.5px] border-line bg-surface">
-          <summary className="flex min-h-12 list-none items-center gap-2 rounded-[22px] px-4 text-sm text-muted transition-colors hover:bg-sunken [&::-webkit-details-marker]:hidden">
+        <div className="rounded-[22px] border-[1.5px] border-line bg-surface">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className="flex min-h-12 w-full items-center gap-2 rounded-[22px] px-4 text-left text-sm text-muted transition-colors hover:bg-sunken"
+          >
             <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-ok" />
             <span className="min-w-0 flex-1">{hidden.length === 1 ? t.hiddenOne : fmt(t.hiddenMany, { n: hidden.length })}</span>
-            <ChevronRight size={16} className="shrink-0 rotate-90 transition-transform group-open:-rotate-90" />
-          </summary>
-          <ul className="flex flex-col gap-1 px-2 pb-3">
-            {hidden.map((k) => (
-              <li key={k} className="flex items-center gap-2 rounded-xl px-2 py-1">
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label(k)}</span>
-                <button
-                  type="button"
-                  onClick={() => show([k])}
-                  className="h-11 shrink-0 rounded-full border-[1.5px] border-line px-4 text-sm font-bold transition-colors hover:bg-sunken"
-                >
-                  {t.showAgain}
-                </button>
-              </li>
-            ))}
-            {hidden.length > 1 && (
-              <li className="px-2 pt-1">
-                <button type="button" onClick={() => show(hidden)} className="h-11 rounded-full px-2 text-sm font-bold text-accent">
-                  {t.showAllAgain}
-                </button>
-              </li>
-            )}
-          </ul>
-        </details>
+            <ChevronRight size={16} className={`shrink-0 ${chevronMotion} ${open ? "-rotate-90" : "rotate-90"}`} />
+          </button>
+          <Collapse open={open}>
+            <ul className="flex flex-col gap-1 px-2 pb-3">
+              {hidden.map((k) => (
+                <li key={k} className="flex items-center gap-2 rounded-xl px-2 py-1">
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label(k)}</span>
+                  <button
+                    type="button"
+                    onClick={() => show([k])}
+                    className="h-11 shrink-0 rounded-full border-[1.5px] border-line px-4 text-sm font-bold transition-colors hover:bg-sunken"
+                  >
+                    {t.showAgain}
+                  </button>
+                </li>
+              ))}
+              {hidden.length > 1 && (
+                <li className="px-2 pt-1">
+                  <button type="button" onClick={() => show(hidden)} className="h-11 rounded-full px-2 text-sm font-bold text-accent">
+                    {t.showAllAgain}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </Collapse>
+        </div>
       )}
     </div>
   );
