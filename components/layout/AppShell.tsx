@@ -11,6 +11,7 @@ import { ChevronRight, CloseIcon, CloudLogo, DotsIcon, ExamIcon, GlobeIcon, Moon
 import { fmt, href, swapLocale } from "@/lib/i18n";
 import { isDueToday, useProgress } from "@/lib/progress";
 import { today } from "@/lib/srs";
+import { switchTheme } from "@/lib/theme-transition";
 import { tones } from "@/lib/tones";
 import type { NavTrack, SearchItem } from "@/types/content";
 
@@ -376,14 +377,16 @@ function ThemeToggle({ className }: { className: string }) {
   const { dict } = useDict();
   // O tema mora na classe .dark do <html> (aplicada antes da pintura pelo script do layout).
   const dark = useSyncExternalStore(subscribeTheme, () => document.documentElement.classList.contains("dark"), () => false);
-  function toggle() {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("saa-review:theme", next ? "dark" : "light");
-    } catch {
-      // sem armazenamento: o tema vale só nesta visita
-    }
+  function toggle(e: React.MouseEvent<HTMLButtonElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    switchTheme(box.left + box.width / 2, box.top + box.height / 2, () => {
+      const next = document.documentElement.classList.toggle("dark");
+      try {
+        localStorage.setItem("saa-review:theme", next ? "dark" : "light");
+      } catch {
+        // sem armazenamento: o tema vale só nesta visita
+      }
+    });
   }
   return (
     <button type="button" onClick={toggle} aria-label={dict.nav.toggleTheme} title={dict.nav.toggleTheme} aria-pressed={dark} className={className}>

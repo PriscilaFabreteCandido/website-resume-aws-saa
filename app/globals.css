@@ -1814,3 +1814,17 @@
     animation: none;
   }
 }
+
+/* Troca de tema animada (lib/theme-transition.ts): a página nova é revelada por cima da antiga. */
+.theme-switching::view-transition {
+  pointer-events: none;
+}
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* As cores trocam de uma vez na página nova; quem anima é a revelação. */
+.theme-switching * {
+  transition: none !important;
+}
