@@ -1,0 +1,220 @@
+---
+title: "STS e acesso entre contas: AssumeRole, External ID e PassRole"
+domain: security
+order: 5
+tags: [iam, sts, assume-role, external-id, passrole, confused-deputy, cross-account, permissions-boundary, roles-anywhere]
+relatedServices: [iam-roles, iam-policy, role-vs-policy, identity-center-diretorios, organizations-scp, s3-seguranca]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Acesso de terceiros com External ID"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html"
+  - title: "O problema do confused deputy"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html"
+  - title: "Passar uma role para um serviço (PassRole)"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html"
+  - title: "Acesso a recursos entre contas"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies-cross-account-resource-access.html"
+  - title: "Como o acesso entre contas é avaliado"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic-cross-account.html"
+  - title: "IAM Roles Anywhere"
+    url: "https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html"
+  - title: "Chaves de condição globais (aws:PrincipalOrgID)"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html"
+flashcards:
+  - id: xacc-external-id
+    front: "Uma empresa de monitoramento, com vários clientes, precisa ler dados da sua conta. Como dar acesso sem risco de outro cliente dela usar a sua role?"
+    back: "Uma IAM role que confia na conta da empresa e exige um External ID único para você."
+    why: "É a defesa contra o confused deputy (o intermediário enganado). Nunca entregue access keys a terceiros."
+  - id: xacc-dois-lados
+    front: "Um usuário da conta A tem policy para assumir uma role na conta B, mas recebe AccessDenied. Onde olhar?"
+    back: "Na trust policy da role, na conta B: ela precisa confiar na conta A ou no usuário."
+    why: "Entre contas, os dois lados precisam dizer sim: a policy de quem pede e a de quem recebe."
+  - id: xacc-org-id
+    front: "Um bucket deve ser lido por todas as contas da organização, inclusive as que ainda vão nascer. Como escrever a bucket policy sem listar contas?"
+    back: "Use a condição aws:PrincipalOrgID com o ID da organização."
+  - id: xacc-passrole
+    front: "Um desenvolvedor sem acesso ao S3 cria uma EC2 com uma role de administrador e passa a ter tudo. Que permissão controla isso?"
+    back: "iam:PassRole: limite quais roles ele pode entregar a um serviço."
+    why: "AssumeRole = eu visto a role. PassRole = eu entrego a role a um serviço."
+  - id: xacc-boundary
+    front: "Líderes de equipe precisam criar roles para os projetos, mas nunca com mais poder do que o permitido. O que usar?"
+    back: "Permissions boundary: um teto obrigatório nas roles que eles criam."
+    why: "SCP limita a conta inteira. O boundary limita um usuário ou uma role."
+quiz:
+  - id: xaccq-terceiro
+    question: "Uma ferramenta de segurança, vendida a centenas de empresas, precisa ler configurações da sua conta todos os dias. Qual acesso é o mais seguro?"
+    answer: D
+    options:
+      - text: "Um IAM user com access keys de leitura, trocadas a cada 90 dias."
+        why: "Credenciais de longa duração fora da sua conta podem vazar."
+      - text: "Uma role que confia na conta do fornecedor, sem condição."
+        why: "Quase certo, mas outro cliente do fornecedor poderia informar o ARN da sua role."
+      - text: "Uma role que confia em qualquer conta e tem um nome difícil de adivinhar."
+        why: "Nome secreto não é controle de acesso. Qualquer conta poderia assumi-la."
+      - text: "Uma role que confia na conta do fornecedor e exige um External ID único."
+        why: "Credencial temporária, menor privilégio e proteção contra o confused deputy."
+  - id: xaccq-role-bucket
+    question: "Uma role na conta A copia arquivos do bucket da conta B para o bucket da conta A. A policy da role permite tudo nos dois buckets. A leitura no bucket B falha. O que corrige com MENOS mudança?"
+    answer: A
+    options:
+      - text: "Uma bucket policy na conta B que permita a leitura pela role da conta A."
+        why: "Entre contas, o dono do recurso também precisa autorizar."
+      - text: "A policy AdministratorAccess na role da conta A."
+        why: "A permissão do lado A já existe. Falta a do lado B."
+      - text: "Assumir uma role criada na conta B e usar essa mesma role para gravar no bucket A."
+        why: "Pode funcionar, mas exige também autorizar essa role no bucket A. É mais mudança."
+      - text: "Um VPC peering entre as duas contas."
+        why: "É conexão de rede. O erro é de permissão."
+  - id: xaccq-servidor
+    question: "Servidores no data center precisam gravar no S3. A empresa já tem uma autoridade certificadora própria (X.509) e proíbe access keys. O que usar?"
+    answer: B
+    options:
+      - text: "Um IAM user por servidor, com chaves guardadas e trocadas pelo Secrets Manager."
+        why: "Ainda são access keys, e o servidor precisaria de credencial para ler o segredo."
+      - text: "IAM Roles Anywhere, confiando na autoridade certificadora da empresa."
+        why: "O servidor troca o certificado por credenciais temporárias de uma role."
+      - text: "Um instance profile em cada servidor."
+        why: "Instance profile só existe para instâncias EC2."
+      - text: "O Amazon Cognito com um usuário por servidor."
+        why: "É para usuários de aplicativos."
+  - id: xaccq-org
+    question: "Uma chave do KMS e um tópico SNS precisam ser usados por todas as contas da organização. Contas novas entram toda semana. O que exige MENOS manutenção?"
+    answer: C
+    options:
+      - text: "Listar as contas no Principal e atualizar por script."
+        why: "Funciona, mas precisa de manutenção a cada conta nova."
+      - text: "Criar uma SCP que permita o uso da chave e do tópico."
+        why: "SCP não concede permissão. Ela só limita."
+      - text: "Policies com a condição aws:PrincipalOrgID igual ao ID da organização."
+        why: "Contas novas entram na regra sozinhas."
+      - text: "Compartilhar a chave e o tópico pelo AWS RAM."
+        why: "O RAM compartilha outros recursos, como subnets e Transit Gateway. Esses dois usam a própria policy."
+  - id: xaccq-escalada
+    question: "Desenvolvedores podem criar funções Lambda. A segurança descobriu que eles usam roles muito mais fortes que as próprias permissões. Como impedir sem tirar o trabalho deles?"
+    answer: C
+    options:
+      - text: "Negar lambda:CreateFunction e deixar a criação com a segurança."
+        why: "Resolve o risco, mas impede o trabalho."
+      - text: "Exigir MFA para criar funções."
+        why: "Confirma quem é a pessoa. Não limita a role escolhida."
+      - text: "Permitir iam:PassRole só para as roles aprovadas."
+        why: "Eles continuam criando funções, mas só entregam roles permitidas."
+      - text: "Retirar sts:AssumeRole dos desenvolvedores."
+        why: "Eles não assumem a role: entregam a role ao Lambda. A permissão é outra."
+---
+
+## Definição
+
+<Definicao>
+O **AWS STS** (*Security Token Service*) entrega **credenciais temporárias**. Quando alguém **assume uma role**, é o STS que devolve uma chave, um segredo e um token com prazo. É assim que contas, serviços e pessoas de fora entram na sua conta **sem senha fixa**.
+</Definicao>
+
+## Pontos-chave
+
+- **AssumeRole** = vestir a role por um tempo.
+- Entre contas, ==os dois lados precisam permitir==: quem pede e quem recebe.
+- **External ID** → acesso de **terceiros** que atendem vários clientes.
+- **aws:PrincipalOrgID** → liberar a **organização inteira** sem listar contas.
+- **iam:PassRole** → controla quais roles alguém entrega a um serviço.
+- **Permissions boundary** → teto para um usuário ou role. Não concede nada.
+- **IAM Roles Anywhere** → servidor **fora da AWS** com certificado X.509.
+
+## Explicação
+
+Toda role tem **duas** partes:
+
+1. A **trust policy**: **quem** pode assumir.
+2. A **permissions policy**: **o que** pode fazer depois de assumir.
+
+Quase todo erro de acesso entre contas é uma dessas partes faltando.
+
+<Analogia>
+A role é um uniforme de funcionário pendurado no vestiário de outra empresa. A trust policy é o segurança da porta: ele confere se você está na lista para vestir. A permissions policy é o que o uniforme abre lá dentro. E ele se desfaz no fim do turno.
+</Analogia>
+
+## AssumeRole entre contas
+
+```mermaid-pt
+flowchart LR
+  U([Usuário da conta A<br/>pode chamar AssumeRole]):::azul -->|1 · pede| STS[AWS STS]:::lilas
+  STS -->|2 · a trust policy confia?| R[Role na conta B]:::amarelo
+  STS -->|3 · credencial temporária| U
+  U -->|4 · usa| S[(Bucket da conta B)]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  U([User in account A<br/>can call AssumeRole]):::azul -->|1 · asks| STS[AWS STS]:::lilas
+  STS -->|2 · does the trust policy trust it?| R[Role in account B]:::amarelo
+  STS -->|3 · temporary credentials| U
+  U -->|4 · uses| S[(Bucket in account B)]:::menta
+```
+
+<Comparacao titulo="Role ou resource policy entre contas?">
+
+|                         | Assumir uma role na outra conta          | Resource policy (S3, SQS, KMS…)        |
+| ----------------------- | ---------------------------------------- | -------------------------------------- |
+| Suas permissões         | **Troca** pelas da role                  | **Mantém** as suas                     |
+| Ler de B e gravar em A  | Precisa autorizar a role de B em A       | Mais simples: a mesma identidade faz as duas coisas |
+| Funciona com            | Qualquer serviço                         | Só serviços que aceitam policy no recurso |
+
+</Comparacao>
+
+## O confused deputy
+
+O fornecedor “Vigia” atende você e um cliente mal-intencionado. Sua role confia na conta do Vigia. O outro cliente cadastra, no painel do Vigia, o ARN da **sua** role. O Vigia, enganado, lê os **seus** dados para ele.
+
+O **External ID** resolve: o Vigia dá um ID único a cada cliente, e a sua trust policy só aceita o seu. O pedido do outro cliente chega com outro ID e é negado.
+
+<Dica>
+Quando quem assume é um **serviço da AWS**, a proteção equivalente são as condições `aws:SourceArn` e `aws:SourceAccount`.
+</Dica>
+
+## Quatro limites que se confundem
+
+| Controle                 | Limita            | Concede permissão? |
+| ------------------------ | ----------------- | ------------------ |
+| **SCP**                  | Contas inteiras   | Não                |
+| **Permissions boundary** | Um usuário ou role | Não               |
+| **Session policy**       | Uma sessão        | Não                |
+| **Identity policy**      | Quem a recebe     | **Sim**            |
+
+A permissão final é o que passa por **todos**. E um `Deny` em qualquer lugar vence.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Role para acesso entre contas, de serviços e de terceiros
+- External ID quando o terceiro atende vários clientes
+- Boundary para deixar equipes criarem roles com segurança
+
+</Usar>
+<Evitar>
+
+- Access key enviada a parceiro
+- Um IAM user para cada conta da mesma pessoa → Identity Center
+- `Principal` com asterisco sem nenhuma condição
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+**External ID não é senha.** Ele evita o confused deputy, mas a permissão vem da trust policy.
+</Atencao>
+
+<Atencao>
+“Criar uma SCP que **permita**” para dar acesso está errado: a SCP nunca concede.
+</Atencao>
+
+<Dica>
+“Terceiro” ou “fornecedor SaaS” → role + External ID. “Certificado X.509 no data center” → Roles Anywhere.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Entre contas, use role com credencial temporária: a trust policy diz quem entra, o External ID protege de terceiros e o PassRole evita ganhar poder por um serviço.</Resumo>

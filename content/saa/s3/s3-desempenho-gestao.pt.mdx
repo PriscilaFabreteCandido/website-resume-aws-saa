@@ -1,0 +1,226 @@
+---
+title: "S3: desempenho, eventos e gestão em larga escala"
+domain: performance
+order: 6
+tags: [s3, desempenho, prefixo, multipart, byte-range, transfer-acceleration, eventos, batch-operations, storage-lens, requester-pays, site-estatico, cors]
+relatedServices: [s3-classes, s3-acesso-avancado, cloudfront-fundamentos, eventbridge-fundamentos, sqs-fundamentos, athena-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Boas práticas de desempenho do S3"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+  - title: "Multipart upload"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+  - title: "S3 Transfer Acceleration"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html"
+  - title: "Notificações de eventos"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html"
+  - title: "S3 Batch Operations"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops.html"
+  - title: "S3 Storage Lens"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage_lens.html"
+  - title: "Requester Pays"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html"
+  - title: "Site estático no S3"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteHosting.html"
+  - title: "S3 Express One Zone"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-high-performance.html"
+flashcards:
+  - id: s3dg-prefixos
+    front: "Uma análise recebe erros 503 (Slow Down) ao ler milhares de objetos por segundo do mesmo prefixo. Como aumentar a vazão?"
+    back: "Espalhar os objetos em vários prefixos: o limite de requisições do S3 vale por prefixo."
+    why: "Dez prefixos dão cerca de dez vezes a vazão. O bucket em si não tem limite de prefixos."
+  - id: s3dg-upload-grande
+    front: "Arquivos de 20 GB são enviados ao S3 por uma rede instável, e qualquer queda recomeça do zero. O que usar?"
+    back: "Multipart upload: partes enviadas em paralelo, e só a parte que falhou é reenviada."
+    why: "É recomendado a partir de 100 MB. Se além disso o envio vem de outro continente, some o Transfer Acceleration."
+  - id: s3dg-eventos
+    front: "Cada imagem enviada ao S3 precisa disparar três processos independentes. Como configurar?"
+    back: "S3 → SNS → três filas SQS (fan-out), ou S3 → EventBridge com várias regras."
+    why: "A notificação direta aceita SNS, SQS e Lambda. EventBridge entra quando há muitos destinos, filtros mais ricos ou necessidade de repetir eventos."
+  - id: s3dg-batch-ops
+    front: "É preciso copiar, criptografar de novo ou marcar com tags 2 bilhões de objetos que já existem. O que usar?"
+    back: "S3 Batch Operations: um job gerenciado sobre uma lista de objetos (por exemplo, do S3 Inventory), com relatório no fim."
+    why: "Lifecycle só muda de classe ou apaga. Ele não altera criptografia nem tags."
+  - id: s3dg-requester
+    front: "Um instituto divide 100 TB de dados com outras contas AWS e não quer pagar pelos downloads. O que ativar?"
+    back: "Requester Pays: quem baixa paga as requisições e a transferência. O dono paga só o armazenamento."
+    why: "Quem baixa precisa se identificar na AWS. Acesso anônimo não funciona."
+quiz:
+  - id: s3dgq-https
+    question: "Um site estático está no S3 com o recurso de website. A empresa quer HTTPS com domínio próprio e o bucket privado. O que fazer?"
+    answer: C
+    options:
+      - text: "Instalar um certificado do ACM no bucket."
+        why: "O bucket não aceita certificado. O endpoint de website do S3 só fala HTTP."
+      - text: "Colocar um Application Load Balancer com certificado na frente do bucket."
+        why: "Tem HTTPS, mas acrescenta custo e não é o caminho para servir um bucket privado."
+      - text: "Usar CloudFront com certificado do ACM e Origin Access Control."
+        why: "O CloudFront entrega HTTPS no domínio, e só ele lê o bucket."
+      - text: "Ativar o Transfer Acceleration no bucket."
+        why: "Acelera transferências. Não dá HTTPS com domínio próprio."
+  - id: s3dgq-parte
+    question: "Uma aplicação precisa só dos primeiros 1 KB (o cabeçalho) de arquivos de 5 GB guardados no S3. Como tornar isso rápido e barato?"
+    answer: A
+    options:
+      - text: "Fazer um byte-range fetch, pedindo só esse intervalo."
+        why: "O S3 devolve apenas os bytes pedidos."
+      - text: "Enviar os arquivos de novo com multipart, em partes menores."
+        why: "Afeta o envio. O download comum continuaria trazendo o objeto inteiro."
+      - text: "Ativar o Transfer Acceleration."
+        why: "Acelera a viagem, mas ainda baixaria os 5 GB."
+      - text: "Mover os arquivos para o S3 Standard-IA."
+        why: "Muda o preço do armazenamento e ainda cobra pela recuperação."
+  - id: s3dgq-lens
+    question: "Uma empresa com 60 contas quer uma visão única do uso do S3: crescimento, buckets sem lifecycle e uploads incompletos, com recomendações. O que exige MENOS esforço?"
+    answer: B
+    options:
+      - text: "S3 Inventory em cada bucket, consultado com Athena."
+        why: "Dá a lista de objetos, mas a equipe teria de montar e manter tudo."
+      - text: "S3 Storage Lens no nível da organização."
+        why: "Mostra métricas e recomendações de todas as contas num painel só."
+      - text: "Uma Lambda que percorre os buckets de cada conta."
+        why: "É código próprio para algo que já existe pronto."
+      - text: "S3 server access logs num bucket central."
+        why: "Registram quem acessou. Não mostram uso nem recomendações."
+  - id: s3dgq-latencia
+    question: "Um treinamento de machine learning lê milhões de arquivos pequenos e precisa de latência de poucos milissegundos, sempre igual. Os dados podem ser recriados. As instâncias ficam numa AZ só. Qual armazenamento de objetos usar?"
+    answer: D
+    options:
+      - text: "S3 Standard com Transfer Acceleration."
+        why: "Transfer Acceleration ajuda quem está longe. As instâncias estão ao lado."
+      - text: "S3 Intelligent-Tiering."
+        why: "Otimiza custo com acesso variável. Não reduz a latência."
+      - text: "S3 Glacier Instant Retrieval."
+        why: "É para arquivo raramente lido, e a recuperação é cobrada."
+      - text: "S3 Express One Zone na mesma AZ."
+        why: "Foi feito para latência de milissegundos de um dígito e muitas requisições."
+  - id: s3dgq-cors
+    question: "O site www.exemplo.com carrega fontes de outro bucket, em assets.exemplo.com. O navegador bloqueia com erro de “cross-origin”. O bucket já permite a leitura. O que falta?"
+    answer: B
+    options:
+      - text: "Uma bucket policy com o Principal do site."
+        why: "A leitura já é permitida. Quem bloqueia é o navegador."
+      - text: "Uma configuração de CORS no bucket das fontes, liberando o domínio do site."
+        why: "O CORS avisa ao navegador que aquele domínio pode usar os arquivos."
+      - text: "Uma configuração de CORS no bucket do site principal."
+        why: "O CORS fica no lado que recebe o pedido, ou seja, no bucket das fontes."
+      - text: "A replicação das fontes para outra região."
+        why: "Não muda a regra do navegador."
+---
+
+## Definição
+
+<Definicao>
+O S3 cresce sozinho, mas **o jeito de usar** muda a velocidade e o custo. Esta página reúne o que a prova cobra sobre **enviar e ler rápido**, **reagir** a arquivos novos e **administrar bilhões** de objetos.
+</Definicao>
+
+## Pontos-chave
+
+- O limite de requisições é **por prefixo**: ==mais prefixos, mais vazão==.
+- **Multipart upload**: arquivos grandes, em partes paralelas (recomendado a partir de **100 MB**, obrigatório acima de **5 GB** num envio).
+- **Byte-range fetch**: baixar só um pedaço, ou vários em paralelo.
+- **Transfer Acceleration**: envio de **longe**, entrando pela borda da AWS mais próxima.
+- **Express One Zone**: latência de poucos milissegundos, dados em **uma AZ**.
+- **Eventos** → SNS, SQS, Lambda ou EventBridge.
+- **Batch Operations** age em bilhões de objetos. **Storage Lens** mostra o uso. **Inventory** lista os objetos.
+- **Requester Pays**: quem baixa paga.
+- O website do S3 é **só HTTP**. Para HTTPS → **CloudFront**.
+
+## Explicação
+
+O S3 divide a carga pelo **prefixo**, que é o começo do nome do objeto (`logs/2026/`). Cada prefixo aguenta milhares de requisições por segundo: 3.500 de gravação e, na documentação atual, 11.000 de leitura (materiais antigos dizem 5.500). Precisa de mais? Use mais prefixos em paralelo.
+
+<Analogia>
+Pense nos caixas de um supermercado. Cada prefixo é um caixa. Uma fila única trava, mesmo com o mercado vazio. Abra dez caixas e o mesmo mercado atende dez vezes mais gente.
+</Analogia>
+
+## Qual recurso resolve a lentidão?
+
+<Comparacao titulo="Sintoma → recurso">
+
+| Sintoma                                           | Recurso                       |
+| ------------------------------------------------- | ----------------------------- |
+| Upload de arquivo enorme, rede que cai            | Multipart upload              |
+| Upload de outro continente                        | Transfer Acceleration         |
+| Download repetido por usuários do mundo todo      | CloudFront                    |
+| Só um pedaço do arquivo interessa                 | Byte-range fetch              |
+| Erro 503 com milhares de requisições por segundo  | Mais prefixos, e repetir com espera crescente |
+| Latência de poucos milissegundos, uma AZ          | S3 Express One Zone           |
+| Rede cheia, dezenas de TB, prazo curto            | Snowball                      |
+
+</Comparacao>
+
+## Reagir a um arquivo novo
+
+```mermaid-pt
+flowchart LR
+  A([Novo objeto]):::azul --> S[(S3)]:::destaque
+  S -->|1 processo| L[Lambda]:::menta
+  S -->|vários processos| N[SNS]:::lilas --> Q1[SQS 1]:::menta
+  N --> Q2[SQS 2]:::menta
+  S -->|filtros e muitos destinos| E[EventBridge]:::amarelo --> SF[Step Functions]:::menta
+```
+
+```mermaid-en
+flowchart LR
+  A([New object]):::azul --> S[(S3)]:::destaque
+  S -->|1 process| L[Lambda]:::menta
+  S -->|several processes| N[SNS]:::lilas --> Q1[SQS 1]:::menta
+  N --> Q2[SQS 2]:::menta
+  S -->|filters and many targets| E[EventBridge]:::amarelo --> SF[Step Functions]:::menta
+```
+
+Dois cuidados que viram questão:
+
+- O destino precisa de uma **policy que permita o S3** (na fila SQS, no tópico SNS ou na função Lambda).
+- Se a Lambda grava no **mesmo bucket** que a disparou, ela se chama sem parar. Use outro bucket ou outro prefixo.
+
+## Administrar bilhões de objetos
+
+| Ferramenta            | Responde                                            |
+| --------------------- | --------------------------------------------------- |
+| **Storage Lens**      | “Como a organização inteira usa o S3?”              |
+| **Inventory**         | “Quais objetos existem e quais estão sem criptografia?” |
+| **Batch Operations**  | “Aplique esta ação em todos estes objetos”          |
+| **Storage class analysis** | “Depois de quantos dias devo mover para IA?”   |
+| **Lifecycle**         | “Mude de classe ou apague com o tempo”              |
+
+O par clássico é **Inventory + Batch Operations**: o primeiro gera a lista, e o segundo executa.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Multipart em qualquer arquivo grande
+- Transfer Acceleration quando os usuários estão longe da região
+- Batch Operations para mudar objetos que já existem
+
+</Usar>
+<Evitar>
+
+- Transfer Acceleration para quem está perto: paga mais sem ganhar
+- S3 como disco de banco de dados → EBS
+- Express One Zone para a única cópia de um dado importante
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Site no S3 com **HTTPS**” usando só o S3 está **errado**. É preciso **CloudFront**.
+</Atencao>
+
+<Atencao>
+Transfer Acceleration e CloudFront usam a mesma borda, mas o primeiro é para **enviar** arquivos ao bucket, e o segundo para **distribuir** conteúdo com cache.
+</Atencao>
+
+<Dica>
+“Outras contas pagam pelo download” → Requester Pays. “Erro de cross-origin” → CORS no bucket que **recebe** o pedido.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Mais prefixos dão vazão, multipart envia arquivo grande, Transfer Acceleration encurta a distância e Batch Operations muda bilhões de objetos.</Resumo>

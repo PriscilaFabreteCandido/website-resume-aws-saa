@@ -1,0 +1,210 @@
+---
+title: "Governança: Control Tower, RAM, Service Catalog, Artifact e Health"
+domain: security
+order: 2
+tags: [control-tower, landing-zone, ram, service-catalog, license-manager, artifact, health-dashboard, organizations, tag-policy]
+relatedServices: [organizations-scp, identity-center-diretorios, cloudtrail-config, cloudformation-beanstalk, ferramentas-custo]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o AWS Control Tower?"
+    url: "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+  - title: "Controles do Control Tower"
+    url: "https://docs.aws.amazon.com/controltower/latest/controlreference/controls.html"
+  - title: "O que é o AWS RAM?"
+    url: "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
+  - title: "O que é o AWS Service Catalog?"
+    url: "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html"
+  - title: "O que é o AWS License Manager?"
+    url: "https://docs.aws.amazon.com/license-manager/latest/userguide/license-manager.html"
+  - title: "O que é o AWS Artifact?"
+    url: "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+  - title: "O que é o AWS Health?"
+    url: "https://docs.aws.amazon.com/health/latest/ug/what-is-aws-health.html"
+flashcards:
+  - id: gov-control-tower
+    front: "Uma empresa vai criar dezenas de contas e quer que todas nasçam com log central, regras de segurança e login único, com pouco esforço. O que usar?"
+    back: "AWS Control Tower: monta uma landing zone e cria contas padronizadas pelo Account Factory."
+    why: "Organizations dá as peças (OUs, SCPs). O Control Tower monta tudo pronto por cima dele."
+  - id: gov-controles
+    front: "No Control Tower, qual a diferença entre controle preventivo, detectivo e proativo?"
+    back: "Preventivo bloqueia a ação (SCP). Detectivo avisa que algo já está errado (Config). Proativo confere o recurso antes de o CloudFormation criá-lo."
+  - id: gov-ram
+    front: "A equipe de rede quer que 20 contas da organização usem as mesmas subnets, sem criar uma VPC em cada. O que usar?"
+    back: "AWS RAM (Resource Access Manager) para compartilhar as subnets."
+    why: "O RAM também compartilha Transit Gateway, regras do Route 53 Resolver e listas de prefixos. S3, SQS e KMS usam a própria policy."
+  - id: gov-service-catalog
+    front: "Equipes devem criar ambientes sozinhas, mas só a partir de modelos aprovados, sem permissão direta em EC2 ou RDS. O que usar?"
+    back: "AWS Service Catalog: um catálogo de produtos aprovados, baseados em CloudFormation."
+  - id: gov-artifact
+    front: "O auditor pediu o relatório SOC ou o certificado ISO da AWS. Onde baixar?"
+    back: "AWS Artifact."
+    why: "Artifact = documentos de conformidade DA AWS. Para avaliar a SUA conta: Config, Security Hub ou Audit Manager."
+quiz:
+  - id: govq-landing
+    question: "Uma empresa com 3 contas criadas à mão vai chegar a 50. Ela quer contas novas com CloudTrail central, regras obrigatórias e acesso pelo login corporativo, com o MENOR esforço. O que usar?"
+    answer: B
+    options:
+      - text: "Organizations com SCPs e um script próprio para cada conta nova."
+        why: "Chega ao mesmo lugar, mas a empresa constrói e mantém tudo."
+      - text: "AWS Control Tower, com as contas criadas pelo Account Factory."
+        why: "Monta a landing zone com as boas práticas e padroniza cada conta."
+      - text: "CloudFormation StackSets aplicados às contas."
+        why: "Padroniza recursos, mas não monta a estrutura de contas nem o login."
+      - text: "AWS Config em cada conta, com regras iguais."
+        why: "Avalia recursos. Não cria contas nem impede ações."
+  - id: govq-subnet
+    question: "Aplicações de 15 contas precisam conversar entre si com pouca latência, e a equipe de rede quer administrar uma VPC só. O que é mais simples?"
+    answer: D
+    options:
+      - text: "VPC peering entre todas as VPCs."
+        why: "Seriam mais de cem conexões, e cada conta continuaria com sua VPC."
+      - text: "Um Transit Gateway compartilhado, ligado às 15 VPCs."
+        why: "Conecta bem, mas mantém 15 VPCs para administrar."
+      - text: "Uma VPN entre cada par de contas."
+        why: "É mais lenta e trabalhosa."
+      - text: "Uma VPC com as subnets compartilhadas pelo AWS RAM."
+        why: "A equipe de rede cuida da VPC, e as outras contas só criam recursos nela."
+  - id: govq-manutencao
+    question: "A operação quer ser avisada, por e-mail, quando um evento da AWS ou uma manutenção programada afetar os recursos DA PRÓPRIA conta. O que usar?"
+    answer: A
+    options:
+      - text: "AWS Health com uma regra do EventBridge que publica num tópico SNS."
+        why: "O Health traz eventos que afetam a sua conta, e o EventBridge dispara o aviso."
+      - text: "Um alarme do CloudWatch para cada recurso."
+        why: "Percebe sintomas nas métricas, mas não avisa sobre manutenção programada."
+      - text: "O AWS CloudTrail enviado ao CloudWatch Logs, com um filtro e um alarme."
+        why: "Registra chamadas de API da conta, não eventos da AWS."
+      - text: "O Trusted Advisor com relatório semanal."
+        why: "Dá recomendações. Não avisa sobre eventos do serviço."
+  - id: govq-licencas
+    question: "Uma empresa leva licenças de Oracle e Windows Server, contadas por núcleo, para a AWS. Ela precisa impedir que alguém use mais núcleos do que comprou. O que usar?"
+    answer: C
+    options:
+      - text: "AWS Budgets com limite de gasto por conta."
+        why: "Controla dinheiro, não licenças."
+      - text: "AWS Config com uma regra de tipo de instância."
+        why: "Verifica cada recurso, mas não soma os núcleos usados."
+      - text: "AWS License Manager com um limite obrigatório de vCPUs ou núcleos."
+        why: "Conta o uso e pode impedir novas instâncias acima do limite."
+      - text: "Service Quotas com uma cota menor de EC2."
+        why: "A cota não conhece licenças e afetaria todo o uso da conta."
+  - id: govq-catalogo
+    question: "Cientistas de dados precisam criar ambientes padronizados quando quiserem. Eles não podem ter permissão para criar EC2 e RDS livremente. Qual a melhor opção?"
+    answer: C
+    options:
+      - text: "Dar acesso ao CloudFormation e publicar os modelos num bucket S3."
+        why: "Para criar a pilha, eles precisariam das permissões de EC2 e RDS."
+      - text: "Criar os ambientes sob demanda, por chamados."
+        why: "Deixa de ser autosserviço."
+      - text: "Publicar os ambientes no Service Catalog, com uma launch role."
+        why: "O catálogo usa a própria role para criar os recursos, e o cientista só escolhe o produto."
+      - text: "Usar SCPs para liberar só os modelos aprovados."
+        why: "SCP limita ações. Não oferece um catálogo de modelos."
+---
+
+## Definição
+
+<Definicao>
+**Governança** é deixar as equipes trabalharem rápido **sem perder o controle**. Quando a empresa passa de 3 para 50 contas, ninguém confere tudo à mão. Estes serviços criam, padronizam, compartilham e vigiam contas em escala.
+</Definicao>
+
+## Pontos-chave
+
+- **Control Tower** = ambiente de várias contas **pronto**, com boas práticas (*landing zone*).
+- **Organizations** = a base: contas, OUs, SCPs e fatura única.
+- **RAM** = compartilhar recursos (subnets, Transit Gateway) entre contas.
+- **Service Catalog** = autosserviço só com **modelos aprovados**.
+- **License Manager** = contar licenças e impedir excesso.
+- **Artifact** = relatórios de conformidade **da AWS** (SOC, ISO, PCI).
+- **Health Dashboard** = eventos da AWS que afetam **a sua conta**.
+
+## Explicação
+
+Muita gente confunde Organizations com Control Tower. O primeiro é a **caixa de peças**: você cria OUs, escreve SCPs, liga o CloudTrail e configura o login. O segundo é o **móvel montado**: usa as mesmas peças (Organizations, Identity Center, Config, CloudTrail) e entrega o conjunto pronto.
+
+<Analogia>
+Organizations é o terreno e o material de construção. Control Tower é a construtora que entrega o condomínio: portaria, câmeras e regras já funcionando. Cada casa nova (conta) sai do mesmo projeto, pelo Account Factory.
+</Analogia>
+
+## O que o Control Tower monta
+
+```mermaid-pt
+flowchart TD
+  CT[Control Tower]:::destaque --> O[Organizations<br/>OUs e contas]:::azul
+  CT --> L[Conta de logs<br/>CloudTrail e Config]:::menta
+  CT --> A[Conta de auditoria]:::menta
+  CT --> I[Identity Center<br/>login único]:::lilas
+  CT --> G[Controles]:::amarelo
+  G --> P[Preventivo · bloqueia]:::coral
+  G --> D[Detectivo · avisa]:::azul
+  G --> R[Proativo · confere antes]:::lilas
+```
+
+```mermaid-en
+flowchart TD
+  CT[Control Tower]:::destaque --> O[Organizations<br/>OUs and accounts]:::azul
+  CT --> L[Log account<br/>CloudTrail and Config]:::menta
+  CT --> A[Audit account]:::menta
+  CT --> I[Identity Center<br/>single sign-on]:::lilas
+  CT --> G[Controls]:::amarelo
+  G --> P[Preventive · blocks]:::coral
+  G --> D[Detective · warns]:::azul
+  G --> R[Proactive · checks before]:::lilas
+```
+
+O painel também mostra o **drift**: quando alguém muda à mão algo que o Control Tower montou.
+
+## Qual serviço resolve?
+
+<Comparacao titulo="Frase do enunciado → serviço">
+
+| Frase do enunciado                                        | Serviço             |
+| --------------------------------------------------------- | ------------------- |
+| “Criar muitas contas padronizadas com boas práticas”      | Control Tower       |
+| “Impedir uma ação em todas as contas”                     | SCP (Organizations) |
+| “Compartilhar subnets ou Transit Gateway”                 | RAM                 |
+| “Usuários criam recursos a partir de modelos aprovados”   | Service Catalog     |
+| “Controlar licenças por núcleo”                           | License Manager     |
+| “Relatório de conformidade da AWS”                        | Artifact            |
+| “Manutenção que afeta minhas instâncias”                  | Health Dashboard    |
+| “Tags iguais em todas as contas”                          | Tag policies (Organizations) |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Control Tower para começar ou crescer com muitas contas
+- RAM para não repetir a mesma rede em cada conta
+- Service Catalog quando a equipe não deve ter permissão direta nos serviços
+
+</Usar>
+<Evitar>
+
+- Control Tower só para juntar faturas → Organizations basta
+- RAM para dividir bucket, fila ou chave → use a policy do recurso
+- Artifact para avaliar a sua conta → Config ou Security Hub
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Menor esforço” + “várias contas” + “boas práticas” → **Control Tower**. Fazer com Organizations e scripts funciona, mas dá mais trabalho.
+</Atencao>
+
+<Atencao>
+**Health Dashboard** fala da **AWS** (falhas e manutenções). **CloudWatch** fala dos **seus** recursos. **Trusted Advisor** dá **recomendações**.
+</Atencao>
+
+<Dica>
+Preventivo = SCP, bloqueia. Detectivo = Config, avisa. Proativo = CloudFormation, confere antes de criar.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Control Tower entrega contas prontas, RAM compartilha a rede, Service Catalog oferece modelos aprovados, Artifact prova a conformidade da AWS.</Resumo>

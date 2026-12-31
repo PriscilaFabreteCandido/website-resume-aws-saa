@@ -1,0 +1,204 @@
+---
+title: "S3: URLs assinadas, access points e Object Lock"
+domain: security
+order: 5
+tags: [s3, presigned-url, access-point, object-lock, worm, legal-hold, object-ownership, acl]
+relatedServices: [s3-seguranca, s3-versionamento-replicacao, s3-criptografia, cloudfront-seguranca, acesso-entre-contas]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Presigned URLs"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+  - title: "S3 Access Points"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points.html"
+  - title: "S3 Object Lock"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+  - title: "Configurar o Object Lock"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html"
+  - title: "Object Ownership e ACLs"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html"
+  - title: "Block Public Access"
+    url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+flashcards:
+  - id: s3ac-presigned-upload
+    front: "Usuários de um site enviam vídeos de 2 GB. Hoje o arquivo passa pelos servidores, que ficam sobrecarregados. Como enviar direto ao S3 sem tornar o bucket público?"
+    back: "O backend gera uma presigned URL de upload (PUT) e o navegador envia direto para o S3."
+    why: "A URL vale por tempo limitado e tem as permissões de quem a assinou. Serve para baixar e também para enviar."
+  - id: s3ac-presigned-expirou
+    front: "Uma Lambda gera presigned URLs com validade de 7 dias, mas elas param de funcionar em algumas horas. Por quê?"
+    back: "A URL morre junto com a credencial que a assinou. A Lambda usa a credencial temporária da role, que expira antes dos 7 dias."
+    why: "O máximo de 7 dias só vale para credencial de longa duração. Se a permissão de quem assinou for removida, a URL também para."
+  - id: s3ac-access-point
+    front: "Um bucket é usado por 30 aplicações, e a bucket policy ficou enorme e arriscada de mexer. O que usar?"
+    back: "S3 Access Points: um ponto de entrada por aplicação, cada um com o próprio nome e a própria policy."
+    why: "Um access point também pode aceitar só o tráfego de uma VPC."
+  - id: s3ac-lock-modos
+    front: "Object Lock: governance ou compliance? Um auditor exige que NINGUÉM apague antes do prazo, nem o root."
+    back: "Compliance: ninguém apaga nem encurta o prazo. No governance, quem tem uma permissão especial consegue."
+    why: "Macete: governance tem um gerente com a chave. Compliance não tem chave."
+  - id: s3ac-legal-hold
+    front: "Um processo judicial exige guardar certos arquivos, sem data para acabar. Qual recurso do Object Lock usar?"
+    back: "Legal hold: não tem prazo. Vale até alguém autorizado retirar."
+quiz:
+  - id: s3acq-assinante
+    question: "Um curso on-line guarda vídeos num bucket privado, numa única região. Cada aluno que pagou deve baixar um arquivo específico por 15 minutos. Não há CDN. Qual a solução com MENOS esforço?"
+    answer: B
+    options:
+      - text: "Criar um IAM user para cada aluno, com acesso ao arquivo."
+        why: "IAM não é para clientes finais, e a gestão seria enorme."
+      - text: "Gerar uma presigned URL com validade de 15 minutos no backend."
+        why: "Libera um objeto por tempo limitado, sem mudar o bucket."
+      - text: "Liberar o bucket para leitura pública e trocar os nomes todo dia."
+        why: "Expõe os vídeos a qualquer pessoa que descubra o endereço."
+      - text: "Adicionar o IP de cada aluno à bucket policy."
+        why: "IPs mudam, e a policy cresceria sem parar."
+  - id: s3acq-worm
+    question: "Um banco precisa guardar extratos por 5 anos. Nem administradores nem o root podem apagá-los antes. O que atende?"
+    answer: D
+    options:
+      - text: "Versionamento com MFA Delete."
+        why: "Dificulta a exclusão, mas o root com MFA ainda consegue apagar versões."
+      - text: "Object Lock em modo governance por 5 anos."
+        why: "Quem tem a permissão de ignorar a retenção consegue apagar."
+      - text: "Uma bucket policy que nega s3:DeleteObject a todos."
+        why: "Um administrador pode alterar a policy e depois apagar."
+      - text: "Object Lock em modo compliance por 5 anos."
+        why: "Ninguém apaga nem reduz o prazo, nem o root."
+  - id: s3acq-vpc-ap
+    question: "Um data lake num bucket é usado por três equipes. A de finanças só pode acessar o prefixo financas/ e apenas de dentro da VPC dela. O que é mais simples de manter?"
+    answer: A
+    options:
+      - text: "Um access point para finanças, restrito à VPC, com policy para o prefixo."
+        why: "A regra fica isolada no ponto de entrada da equipe, sem mexer nas outras."
+      - text: "Um bucket novo só para finanças, com replicação dos dados e uma policy própria."
+        why: "Duplica dados e cria um processo a mais."
+      - text: "ACLs em cada objeto do prefixo financas/."
+        why: "ACL por objeto é difícil de manter, vem desativada por padrão e não conhece VPC."
+      - text: "Uma security group no bucket que aceita só a VPC."
+        why: "Buckets não têm security group."
+  - id: s3acq-ownership
+    question: "Parceiros de outras contas enviam arquivos para o seu bucket. Num bucket antigo, sua conta não consegue ler alguns deles. Como resolver de vez, para os novos arquivos?"
+    answer: C
+    options:
+      - text: "Pedir que cada parceiro abra o objeto ao público após o envio."
+        why: "Expõe os dados e depende de cada parceiro."
+      - text: "Ativar o versionamento do bucket."
+        why: "Guarda versões. Não muda o dono do objeto."
+      - text: "Usar o Object Ownership em “bucket owner enforced”."
+        why: "Desativa as ACLs, e tudo no bucket passa a ser da sua conta."
+      - text: "Dar s3:GetObject aos parceiros na bucket policy."
+        why: "Quem não consegue ler é a sua conta, não o parceiro."
+  - id: s3acq-publico
+    question: "Um bucket precisa ficar privado para sempre, mesmo que um desenvolvedor aplique por engano uma policy pública. A regra deve valer para todos os buckets da conta. O que usar?"
+    answer: C
+    options:
+      - text: "AWS Config com uma regra que avisa sobre bucket público."
+        why: "Avisa depois que o bucket já ficou exposto."
+      - text: "Criptografia SSE-KMS como padrão."
+        why: "Protege o conteúdo, mas não é o controle feito para impedir policy pública."
+      - text: "Block Public Access ligado no nível da conta."
+        why: "Ele vence qualquer policy ou ACL pública, em todos os buckets."
+      - text: "Amazon Macie em todos os buckets."
+        why: "Encontra dados sensíveis e alerta. Não bloqueia o acesso."
+---
+
+## Definição
+
+<Definicao>
+Além da bucket policy, o S3 tem ferramentas para situações específicas: **emprestar** um objeto por alguns minutos (presigned URL), **organizar** o acesso de muitas aplicações (access points) e **impedir** que alguém apague (Object Lock).
+</Definicao>
+
+## Pontos-chave
+
+- **Presigned URL**: acesso temporário a **um objeto**, para baixar **ou enviar**. Usa as permissões de quem assinou.
+- Assinada por **role**, ela vale no máximo até a **sessão da role** acabar. Com credencial longa, até **7 dias**.
+- **Access point**: uma porta de entrada com policy própria. Pode aceitar **só uma VPC**.
+- **Object Lock** (WORM): ==compliance = ninguém apaga. Governance = quem tem permissão especial apaga. Legal hold = sem prazo.==
+- Object Lock **exige versionamento** e, depois de ligado no bucket, não pode ser desligado.
+- **Bucket owner enforced** (padrão): ACLs desativadas, e o dono do bucket é dono de tudo.
+- **Block Public Access** na conta vence qualquer policy pública.
+
+## Explicação
+
+A bucket policy responde “quem pode entrar neste bucket?”. Só que muitas perguntas da prova são outras: “como dar **um** arquivo por **15 minutos**?”, “como 30 equipes dividem o bucket sem uma policy gigante?”, “como provar ao auditor que ninguém apaga?”. Cada uma tem uma ferramenta.
+
+<Analogia>
+O bucket é um prédio. A bucket policy é o regulamento na portaria. A presigned URL é um crachá de visitante que abre uma sala e vence em 15 minutos. Os access points são portas laterais, uma por empresa, cada uma com a própria lista. O Object Lock é o cofre com temporizador: nem o dono do prédio abre antes da hora.
+</Analogia>
+
+## Presigned URL: o envio direto
+
+```mermaid-pt
+flowchart LR
+  U([Navegador]):::azul -->|1 · quero enviar| B[Backend<br/>confere o login]:::lilas
+  B -->|2 · presigned URL| U
+  U ==>|3 · envia o arquivo direto| S[(S3 privado)]:::destaque
+```
+
+```mermaid-en
+flowchart LR
+  U([Browser]):::azul -->|1 · I want to upload| B[Backend<br/>checks the login]:::lilas
+  B -->|2 · presigned URL| U
+  U ==>|3 · uploads the file directly| S[(Private S3)]:::destaque
+```
+
+O arquivo pesado **nunca passa** pelo servidor. Isso também resolve o limite de tamanho do API Gateway (10 MB) e do Lambda.
+
+<Comparacao titulo="Presigned URL do S3 ou signed URL do CloudFront?">
+
+|                   | Presigned URL (S3)            | Signed URL ou cookie (CloudFront)      |
+| ----------------- | ----------------------------- | -------------------------------------- |
+| Caminho           | Direto ao S3                  | Pela CDN, com cache                    |
+| Use quando        | Poucos arquivos, upload       | Público espalhado pelo mundo           |
+| Vários arquivos   | Uma URL para cada um          | Um **signed cookie** cobre todos       |
+
+</Comparacao>
+
+## Object Lock em detalhe
+
+A retenção vale para **cada versão** do objeto. Se alguém envia um arquivo com o mesmo nome, nasce outra versão, e a protegida continua lá. Se alguém “apaga”, aparece só um delete marker.
+
+| Modo           | Quem consegue apagar antes?           | Quando usar                     |
+| -------------- | ------------------------------------- | ------------------------------- |
+| **Governance** | Quem tem a permissão de ignorar       | Proteção interna, testes        |
+| **Compliance** | **Ninguém**, nem o root               | Lei, auditoria, órgão regulador |
+| **Legal hold** | Ninguém, até ser retirado             | Processo judicial, sem prazo    |
+
+Materiais antigos dizem que o Object Lock só podia ser ligado ao criar o bucket. Hoje dá para ligar num **bucket existente**, desde que ele tenha versionamento.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Presigned URL para upload e download temporário
+- Access points quando várias equipes dividem o bucket
+- Object Lock compliance quando a lei exige que nada seja apagado
+
+</Usar>
+<Evitar>
+
+- Bucket público para “facilitar” o download
+- ACLs para controlar acesso em bucket novo
+- Object Lock compliance em teste: não há como voltar atrás antes do prazo
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+**MFA Delete** e **governance** parecem suficientes, mas alguém ainda consegue apagar. “Nem o root” → **compliance**.
+</Atencao>
+
+<Atencao>
+Outra conta pode **usar** um access point, mas a **bucket policy** também precisa permitir. O access point não passa por cima dela.
+</Atencao>
+
+<Dica>
+“Upload grande” + “servidor sobrecarregado” → presigned URL. “WORM” → Object Lock.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Presigned URL empresta um objeto por pouco tempo, access point dá uma porta por equipe, e Object Lock compliance impede qualquer exclusão.</Resumo>

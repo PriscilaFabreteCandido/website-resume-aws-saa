@@ -1,0 +1,206 @@
+---
+title: "IAM Identity Center e Active Directory: um login para tudo"
+domain: security
+order: 6
+tags: [iam, identity-center, sso, active-directory, directory-service, ad-connector, saml, federacao, mfa]
+relatedServices: [iam-fundamentos, acesso-entre-contas, organizations-scp, control-tower-governanca, cognito-fundamentos, fsx-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o IAM Identity Center?"
+    url: "https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html"
+  - title: "Fontes de identidade do Identity Center"
+    url: "https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source.html"
+  - title: "O que é o AWS Directory Service?"
+    url: "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html"
+  - title: "AD Connector"
+    url: "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/directory_ad_connector.html"
+  - title: "Federação com SAML 2.0"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html"
+  - title: "MFA no IAM"
+    url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html"
+flashcards:
+  - id: idc-varias-contas
+    front: "500 funcionários usam 40 contas AWS e já têm login no Active Directory da empresa. Como dar acesso sem criar IAM users?"
+    back: "IAM Identity Center com o AD como fonte de identidade: um login, e permission sets definem o que cada grupo faz em cada conta."
+    why: "“Várias contas” + “funcionários” + “login único” → Identity Center (antigo AWS SSO)."
+  - id: idc-connector
+    front: "A empresa quer usar o AD local na AWS, mas proíbe copiar ou guardar usuários na nuvem. Qual opção do Directory Service?"
+    back: "AD Connector: só repassa os pedidos de login ao AD local."
+    why: "Se a conexão com o data center cair, o login para. Precisa funcionar sozinho na AWS → AWS Managed Microsoft AD."
+  - id: idc-managed-ad
+    front: "Aplicações Windows na AWS (SQL Server, SharePoint, FSx) precisam de um AD real, que confie no AD local. O que usar?"
+    back: "AWS Managed Microsoft AD, com uma relação de confiança (trust) com o AD local."
+  - id: idc-permission-set
+    front: "No Identity Center, o que é um permission set?"
+    back: "Um modelo de permissões que você liga a um grupo e a contas. O Identity Center cria a role correspondente em cada conta."
+    why: "Mude o permission set num lugar, e todas as contas são atualizadas."
+quiz:
+  - id: idcq-sso
+    question: "Uma empresa com 25 contas no Organizations usa um provedor de identidade externo (Okta). Ela quer login único no console e permissões centralizadas por equipe. O que exige MENOS operação?"
+    answer: C
+    options:
+      - text: "Um provedor SAML ligado ao Okta e roles por equipe, configurados em cada conta."
+        why: "Funciona, mas repete a configuração 25 vezes."
+      - text: "Um IAM user por pessoa numa conta central, assumindo roles."
+        why: "Cria credenciais novas para gerenciar, sem usar o login do Okta."
+      - text: "O IAM Identity Center ligado ao Okta, com permission sets por equipe."
+        why: "Configura uma vez e distribui as permissões às contas."
+      - text: "Um user pool do Cognito ligado ao Okta."
+        why: "O Cognito é para usuários de aplicativos, não para o console da AWS."
+  - id: idcq-onprem
+    question: "O AD local é a única fonte de usuários, e a política proíbe guardar identidades na nuvem. A equipe quer entrar no Amazon WorkSpaces com o mesmo login. O link do Direct Connect é redundante. O que usar?"
+    answer: A
+    options:
+      - text: "AD Connector apontando para o AD local."
+        why: "Encaminha os logins e não guarda nada na AWS."
+      - text: "AWS Managed Microsoft AD com cópia dos usuários."
+        why: "Guardaria identidades na nuvem, o que é proibido."
+      - text: "Simple AD com os mesmos nomes de usuário."
+        why: "É um diretório separado: outros usuários e outras senhas."
+      - text: "Um user pool do Cognito com importação dos usuários."
+        why: "Também copia os usuários e não serve para o WorkSpaces."
+  - id: idcq-independente
+    question: "Servidores Windows na AWS entram no domínio pelo AD local. Quando a VPN cai, ninguém consegue entrar neles. Os usuários locais devem continuar usando o mesmo login. O que resolve?"
+    answer: D
+    options:
+      - text: "Um AD Connector em duas AZs, apontando para o AD local."
+        why: "Ele depende do AD local. Sem a VPN, continua parando."
+      - text: "Um Simple AD na VPC."
+        why: "Não aceita relação de confiança com o AD local."
+      - text: "O IAM Identity Center como domínio dos servidores."
+        why: "Ele dá acesso a contas e aplicações. Não é um domínio Windows."
+      - text: "O AWS Managed Microsoft AD com trust com o AD local."
+        why: "O domínio dos servidores passa a existir na AWS, e o trust mantém o login da empresa."
+  - id: idcq-publico
+    question: "Um aplicativo de receitas terá 2 milhões de usuários, que entram com Google ou e-mail. Os 30 desenvolvedores acessam 6 contas AWS. O que usar para cada grupo?"
+    answer: B
+    options:
+      - text: "Identity Center para os dois grupos."
+        why: "Ele é para a força de trabalho, não para milhões de clientes."
+      - text: "Cognito para os usuários do app e Identity Center para os desenvolvedores."
+        why: "Clientes do app no Cognito, funcionários no Identity Center."
+      - text: "IAM users para os desenvolvedores e um Managed Microsoft AD para os usuários do app."
+        why: "Cria credenciais fixas, e o AD não é feito para clientes de aplicativo."
+      - text: "Cognito para os dois grupos, em user pools separados."
+        why: "O Cognito não gerencia o acesso de funcionários ao console de várias contas."
+  - id: idcq-mfa
+    question: "A empresa quer que uma role crítica só possa ser assumida por quem entrou com MFA. Onde colocar a exigência?"
+    answer: B
+    options:
+      - text: "Numa SCP que ativa o MFA de todos os usuários."
+        why: "A SCP limita ações. Ela não ativa MFA para ninguém."
+      - text: "Numa condição aws:MultiFactorAuthPresent na trust policy da role."
+        why: "O STS só entrega a credencial quando a sessão usou MFA."
+      - text: "Na password policy da conta."
+        why: "Define tamanho e troca de senhas, não MFA por role."
+      - text: "Num security group que só aceita usuários com MFA."
+        why: "Security group filtra tráfego de rede, não identidade."
+---
+
+## Definição
+
+<Definicao>
+**Federação** é usar um login que **já existe** (da empresa, do Google) para entrar na AWS, sem criar outro usuário. Para **funcionários e várias contas**, o serviço é o **IAM Identity Center** (antes chamado AWS SSO). Para quem precisa de um **Active Directory**, é o **AWS Directory Service**.
+</Definicao>
+
+## Pontos-chave
+
+- **Identity Center** = login único dos **funcionários** em várias contas e aplicações.
+- Fontes de identidade: diretório próprio, **Active Directory** ou **IdP externo** (Okta, Entra ID).
+- **Permission set** = modelo de permissão aplicado a grupos e contas. Exige **Organizations**.
+- **Managed Microsoft AD** = AD de verdade na AWS, com **trust**.
+- **AD Connector** = ==só repassa para o AD local, não guarda nada==.
+- **Simple AD** = AD básico (Samba), sem trust.
+- **Cognito** = usuários **do seu aplicativo**.
+
+## Explicação
+
+O jeito antigo era criar um **IAM user** por pessoa, em cada conta. Com 40 contas e 500 pessoas, são milhares de senhas. Quando alguém sai da empresa, é preciso lembrar de apagar todas.
+
+Com o Identity Center, a pessoa entra **uma vez**, com o login da empresa, e vê as contas que pode usar. Por trás, ela assume uma **role** com credencial temporária. Saiu da empresa? O login é desligado num lugar só.
+
+<Analogia>
+IAM users são chaves separadas para cada sala de cada prédio. O Identity Center é um crachá único: o RH ativa e desativa, e cada porta já sabe o que o seu cargo abre.
+</Analogia>
+
+## Como o Identity Center se encaixa
+
+```mermaid-pt
+flowchart LR
+  P([Funcionário]):::azul --> IC[IAM Identity Center]:::destaque
+  F[AD da empresa ou Okta]:::lilas -.->|confere o login| IC
+  IC -->|permission set: Admin| C1[Conta Dev]:::menta
+  IC -->|permission set: Leitura| C2[Conta Produção]:::amarelo
+  IC --> AP[Aplicações SAML]:::cinza
+```
+
+```mermaid-en
+flowchart LR
+  P([Employee]):::azul --> IC[IAM Identity Center]:::destaque
+  F[Company AD or Okta]:::lilas -.->|checks the login| IC
+  IC -->|permission set: Admin| C1[Dev account]:::menta
+  IC -->|permission set: Read only| C2[Production account]:::amarelo
+  IC --> AP[SAML applications]:::cinza
+```
+
+## Directory Service: qual dos três?
+
+<Comparacao titulo="Opções de Active Directory">
+
+|                          | Managed Microsoft AD            | AD Connector               | Simple AD               |
+| ------------------------ | ------------------------------- | -------------------------- | ----------------------- |
+| O que é                  | AD real, cuidado pela AWS       | Ponte para o AD local      | Diretório básico (Samba) |
+| Guarda usuários na AWS?  | Sim                             | **Não**                    | Sim                     |
+| Trust com o AD local     | **Sim**                         | Não se aplica              | Não                     |
+| Se a VPN cair            | Continua funcionando            | **Para**                   | Continua funcionando    |
+| Palavra-chave            | “trust”, “SQL Server”, “FSx”    | “sem guardar na nuvem”     | “poucos usuários”, “custo” |
+
+</Comparacao>
+
+## Quem usa qual login?
+
+| Quem                                   | Serviço                    |
+| -------------------------------------- | -------------------------- |
+| Funcionários em várias contas AWS      | IAM Identity Center        |
+| Clientes do aplicativo                 | Amazon Cognito             |
+| Aplicação dentro da AWS                | IAM role                   |
+| Servidor fora da AWS com certificado   | IAM Roles Anywhere         |
+| Fornecedor externo                     | IAM role com External ID   |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Identity Center como padrão para pessoas, mesmo com poucas contas
+- Managed Microsoft AD para aplicações Windows que dependem de domínio
+- MFA para o root e para todas as pessoas
+
+</Usar>
+<Evitar>
+
+- IAM users para funcionários em várias contas
+- AD Connector quando o login não pode depender do data center
+- Simple AD quando é preciso trust com o AD da empresa
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Usar o AD da empresa” tem duas respostas. **Proibido guardar na nuvem** → AD Connector. **Precisa funcionar sem o data center** → Managed Microsoft AD com trust.
+</Atencao>
+
+<Atencao>
+Configurar **SAML em cada conta** funciona, mas perde quando a questão pede menos esforço com **muitas contas**.
+</Atencao>
+
+<Dica>
+Materiais antigos chamam o Identity Center de **AWS SSO**. É o mesmo serviço.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Funcionários entram pelo Identity Center, clientes pelo Cognito; AD real na AWS é Managed Microsoft AD, e a ponte sem cópia é o AD Connector.</Resumo>
