@@ -113,7 +113,7 @@ Além da bucket policy, o S3 tem ferramentas para situações específicas: **em
 - **Presigned URL**: acesso temporário a **um objeto**, para baixar **ou enviar**. Usa as permissões de quem assinou.
 - Assinada por **role**, ela vale no máximo até a **sessão da role** acabar. Com credencial longa, até **7 dias**.
 - **Access point**: uma porta de entrada com policy própria. Pode aceitar **só uma VPC**.
-- **Object Lock** (WORM): ==compliance = ninguém apaga. Governance = quem tem permissão especial apaga. Legal hold = sem prazo.==
+- **Object Lock** (WORM): ==compliance: ninguém apaga. Governance: quem tem permissão especial apaga. Legal hold: sem prazo.==
 - Object Lock **exige versionamento** e, depois de ligado no bucket, não pode ser desligado.
 - **Bucket owner enforced** (padrão): ACLs desativadas, e o dono do bucket é dono de tudo.
 - **Block Public Access** na conta vence qualquer policy pública.
