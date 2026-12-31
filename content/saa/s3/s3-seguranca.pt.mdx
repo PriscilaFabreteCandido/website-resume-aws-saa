@@ -5,7 +5,7 @@ order: 1
 tags: [s3, acesso, bucket-policy, block-public-access]
 relatedServices: [s3-criptografia, iam-policy, role-vs-policy, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-12-03
+updatedAt: 2026-12-31
 references:
   - title: "Segurança no S3"
     url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security.html"
@@ -54,6 +54,31 @@ O bucket é um cofre. A IAM policy é o crachá dos funcionários, a bucket poli
 Os tipos de criptografia (SSE-S3, SSE-KMS, SSE-C…) e a diferença entre eles estão em “S3: criptografia (SSE-S3 vs SSE-KMS)”.
 
 Em trânsito, use HTTPS. Para obrigar, a bucket policy nega quando `aws:SecureTransport` é `false`.
+
+## Só de dentro da VPC
+
+Um pedido comum da prova: “o bucket só pode ser acessado pela VPC”. Use um **Deny** na bucket policy para tudo o que **não** vier do seu endpoint:
+
+```json
+{
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": "s3:*",
+  "Resource": [
+    "arn:aws:s3:::financeiro",
+    "arn:aws:s3:::financeiro/*"
+  ],
+  "Condition": {
+    "StringNotEquals": {
+      "aws:SourceVpce": "vpce-1a2b3c"
+    }
+  }
+}
+```
+
+- Por que **Deny** e não Allow? O Allow só **acrescenta** acesso. Quem já tem permissão no IAM continuaria entrando pela internet.
+- Por que não o IP privado? Pelo gateway endpoint, `aws:SourceIp` não mostra o IP privado da instância.
+- Para liberar a **organização inteira**, a condição é `aws:PrincipalOrgID`.
 
 ## Diagrama
 

@@ -5,7 +5,7 @@ order: 2
 tags: [lambda, concurrency, throttling, cotas]
 relatedServices: [lambda-fundamentos, sns-fundamentos, cotas-aws]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-31
 references:
   - title: "Simultaneidade do Lambda (como a função escala)"
     url: "https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html"
@@ -85,6 +85,14 @@ A conta é uma cozinha com no máximo 1.000 cozinheiros ao mesmo tempo, regra do
 | Aumenta a cota da conta? | Não                                           | Não                                              |
 
 </Comparacao>
+
+## SnapStart: outro jeito de reduzir o cold start
+
+O **SnapStart** guarda uma “foto” da função **já iniciada** e começa dela. Ele ajuda funções que demoram para carregar, como as em **Java** (também vale para versões recentes de Python e .NET).
+
+- **SnapStart** → início mais rápido sem manter ambientes ligados. Palavra-chave: “Java” + “início lento” + “sem pagar por ambiente parado”.
+- **Provisioned concurrency** → ambientes sempre prontos, com o início mais previsível. Você paga por eles.
+- Os dois não funcionam juntos na mesma versão da função.
 
 ## Diagrama
 

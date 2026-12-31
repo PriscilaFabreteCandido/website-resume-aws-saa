@@ -5,7 +5,7 @@ order: 2
 tags: [iam, permissoes, policy, json]
 relatedServices: [role-vs-policy, iam-fundamentos, menor-privilegio]
 status: estudando
-updatedAt: 2026-11-28
+updatedAt: 2026-12-31
 references:
   - title: "Policies e permissões no IAM"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html"
@@ -121,6 +121,21 @@ Numa **resource-based policy** (aqui, uma bucket policy) aparece o `Principal`, 
 | ACL                      | S3 (legado) e alguns serviços               | Lista de acesso entre contas, em formato próprio (não é JSON de policy).  |
 
 </Comparacao>
+
+## ABAC: permissão por tag
+
+No jeito comum (**RBAC**), cada equipe tem uma policy com a lista de recursos. São 80 projetos? São 80 policies. No **ABAC** (*attribute-based access control*), uma policy só compara **tags**: a pessoa com a tag `projeto=alfa` mexe nos recursos com a tag `projeto=alfa`.
+
+```json
+"Condition": {
+  "StringEquals": {
+    "aws:ResourceTag/projeto":
+      "${aws:PrincipalTag/projeto}"
+  }
+}
+```
+
+Projeto novo? Basta usar a tag certa. Em troca, você precisa **controlar quem pode mudar as tags**: quem troca a própria tag troca o próprio acesso.
 
 ## Diagrama
 

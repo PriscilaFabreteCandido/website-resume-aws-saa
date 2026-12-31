@@ -5,7 +5,7 @@ order: 1
 tags: [service-quotas, cotas, limites, escalabilidade]
 relatedServices: [lambda-simultaneidade, elb-load-balancers, sns-fundamentos]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-31
 references:
   - title: "O que é o Service Quotas?"
     url: "https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html"
@@ -84,6 +84,12 @@ O ALB **escala sozinho** com o tráfego, mas leva um tempo para crescer. Num pic
 | ALB      | Capacidade que escala com o tempo                      | Lentidão/erros no começo de um pico enorme e repentino  | Reservar capacidade (LCU) antes do evento              |
 
 </Comparacao>
+
+## Cotas e recuperação de desastres
+
+As cotas são **por região**. Se a região principal aceita 500 vCPUs e a reserva ainda está no valor inicial, o plano de DR falha na pior hora: as AMIs e os modelos estão lá, mas as instâncias não iniciam.
+
+Peça o aumento na região reserva **antes** do desastre e teste o plano com a capacidade real.
 
 ## Diagrama
 

@@ -188,6 +188,10 @@ Dois cuidados que viram questão:
 
 O par clássico é **Inventory + Batch Operations**: o primeiro gera a lista, e o segundo executa.
 
+## Um endereço para várias regiões
+
+O **S3 Multi-Region Access Point** dá **um endpoint global** para buckets em regiões diferentes, ligados por replicação. Ele leva cada pedido ao bucket mais próximo ou, no modo ativo/passivo, deixa uma região de reserva: se a principal falhar, você troca com um comando, **sem mudar a aplicação**.
+
 ## Quando usar / Quando NÃO usar
 
 <QuandoUsar>

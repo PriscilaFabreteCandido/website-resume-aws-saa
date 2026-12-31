@@ -5,7 +5,7 @@ order: 1
 tags: [rds, aurora, banco-de-dados, multi-az, read-replica, dms, migracao]
 relatedServices: [vpc-fundamentos, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-12-17
+updatedAt: 2026-12-31
 references:
   - title: "Read replicas do RDS (inclui custo de transferência)"
     url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html"
@@ -206,6 +206,17 @@ Mandar uma cópia para outra sala do mesmo prédio é de graça. Mandar para out
 </Analogia>
 
 Isso é diferente do tráfego normal entre AZs (por exemplo, EC2 conversando com EC2 em outra AZ), que é cobrado. A replicação do RDS dentro da região é uma exceção. Veja o resto da escada de preços em [Custos de transferência](/pt/saa/vpc/custos-transferencia/).
+
+## Aurora Standard ou I/O-Optimized
+
+O Aurora cobra **computação + armazenamento + I/O** (leituras e gravações no disco). Há duas configurações:
+
+| Configuração      | Cobra I/O? | Compensa quando                          |
+| ----------------- | ---------- | ---------------------------------------- |
+| **Standard**      | Sim        | O I/O é menos de **25%** da conta do banco |
+| **I/O-Optimized** | **Não**    | O I/O é **25% ou mais**, ou a conta precisa ser previsível |
+
+Na I/O-Optimized, a computação e o armazenamento custam mais, mas o I/O deixa de ser cobrado.
 
 ## Como criar o banco de dev
 
