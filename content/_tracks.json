@@ -25,7 +25,8 @@
     },
     "groups": [
       { "slug": "well-architected", "order": 1, "tone": "yellow", "name": { "pt": "Well-Architected", "en": "Well-Architected" } },
-      { "slug": "seguranca", "order": 2, "tone": "yellow", "name": { "pt": "Segurança", "en": "Security" } }
+      { "slug": "seguranca", "order": 2, "tone": "yellow", "name": { "pt": "Segurança", "en": "Security" } },
+      { "slug": "prova", "order": 3, "tone": "yellow", "name": { "pt": "Estratégia de prova", "en": "Exam strategy" } }
     ]
   },
   {

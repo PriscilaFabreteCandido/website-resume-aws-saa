@@ -1,0 +1,156 @@
+---
+title: "Como ler uma questão da SAA-C03 (e eliminar alternativas)"
+order: 1
+tags: [prova, estrategia, saa-c03, eliminacao, tempo, desempate]
+relatedServices: [palavras-chave, pilares, responsabilidade-compartilhada, menor-privilegio]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Guia oficial da prova SAA-C03"
+    url: "https://docs.aws.amazon.com/aws-certification/latest/examguides/solutions-architect-associate-03.html"
+flashcards:
+  - id: ler-criterio
+    front: "Numa questão da SAA, o que ler primeiro num enunciado longo?"
+    back: "A última frase. Ela traz o critério: MENOR custo, MENOR esforço, MAIS seguro, MENOR latência."
+    why: "Várias alternativas funcionam. O critério diz qual delas é a certa."
+  - id: ler-duas-boas
+    front: "Sobraram duas alternativas, e as duas funcionam. Como desempatar?"
+    back: "Procure a restrição do enunciado que uma delas quebra. Se nenhuma quebra, fique com a mais gerenciada e com menos peças."
+quiz:
+  - id: lerq-criterio
+    question: "Uma empresa quer rodar relatórios SQL sobre arquivos no S3, duas vezes por mês, com o MENOR custo. Todas as alternativas funcionam. Qual delas o critério escolhe?"
+    answer: C
+    options:
+      - text: "Redshift provisionado, carregando os arquivos com COPY."
+        why: "Funciona, mas paga o cluster o mês inteiro por duas consultas."
+      - text: "EMR permanente com Hive sobre o S3."
+        why: "Funciona, mas é o mais caro e o mais trabalhoso."
+      - text: "Athena consultando os arquivos direto no S3."
+        why: "Paga por consulta. Sem uso, não há custo de computação."
+      - text: "RDS com importação dos arquivos antes de cada relatório."
+        why: "Funciona, mas exige um banco e um processo de carga."
+  - id: lerq-restricao
+    question: "O enunciado diz: “a aplicação usa um protocolo UDP próprio e precisa de IPs fixos”. Qual alternativa pode ser eliminada na hora?"
+    answer: A
+    options:
+      - text: "Application Load Balancer com Elastic IP."
+        why: "O ALB só entende HTTP e HTTPS e não aceita Elastic IP. Quebra as duas restrições."
+      - text: "Network Load Balancer com um Elastic IP por AZ."
+        why: "Atende: aceita UDP e tem IP fixo."
+      - text: "Global Accelerator na frente de instâncias EC2."
+        why: "Atende: aceita UDP e entrega dois IPs fixos."
+      - text: "Network Load Balancer atrás do Global Accelerator."
+        why: "Atende às duas restrições, embora tenha mais peças."
+  - id: lerq-tempo
+    question: "Na prova, você está há 4 minutos numa questão e ainda tem dúvida entre duas alternativas. O que rende mais pontos?"
+    answer: D
+    options:
+      - text: "Continuar até ter certeza, porque cada questão vale muito."
+        why: "O tempo gasto aqui falta em questões mais fáceis no fim."
+      - text: "Deixar em branco para não perder pontos."
+        why: "Não há desconto por erro. Em branco conta como errada."
+      - text: "Escolher a alternativa mais longa."
+        why: "O tamanho não indica a certa."
+      - text: "Marcar a melhor opção, sinalizar para revisão e seguir."
+        why: "Você garante uma chance de acerto e volta se sobrar tempo."
+---
+
+## Definição
+
+<Definicao>
+A SAA-C03 raramente pergunta “o que é X?”. Ela descreve uma empresa, dá **restrições** e oferece quatro soluções que **parecem** boas. Quem passa não é quem decorou mais: é quem acha a **restrição** que elimina três delas.
+</Definicao>
+
+## Pontos-chave
+
+- **65 questões em 130 minutos**: cerca de **2 minutos** por questão.
+- Só **50** valem nota. As outras 15 são testes da AWS, e ninguém sabe quais são.
+- Para passar: **720** de 1000.
+- **Não há desconto por erro**: nunca deixe em branco.
+- Tipos: **uma certa em quatro** ou **duas ou mais certas em cinco ou mais**.
+- Peso: Segurança **30%**, Resiliência **26%**, Performance **24%**, Custo **20%**.
+
+## O método em 4 passos
+
+1. **Leia a última frase.** Ela diz o critério: “MENOR custo”, “MENOR esforço operacional”.
+2. **Marque as restrições.** “Sem mudar o código”, “outra região”, “só 4 horas por dia”, “não pode passar pela internet”.
+3. **Elimine.** Para cada alternativa, pergunte: “qual restrição ela quebra?”.
+4. **Desempate** pelo critério do passo 1.
+
+```mermaid-pt
+flowchart TD
+  A([Última frase: qual o critério?]):::azul --> B[Marque as restrições]:::amarelo
+  B --> C{A alternativa quebra<br/>alguma restrição?}:::amarelo
+  C -->|sim| X[Elimine]:::coral
+  C -->|não| D{Sobrou mais de uma?}:::amarelo
+  D -->|não| OK([Marque]):::menta
+  D -->|sim| E[Use o critério:<br/>custo, esforço, segurança]:::lilas --> OK
+```
+
+```mermaid-en
+flowchart TD
+  A([Last sentence: what is the criterion?]):::azul --> B[Mark the constraints]:::amarelo
+  B --> C{Does the option break<br/>any constraint?}:::amarelo
+  C -->|yes| X[Eliminate]:::coral
+  C -->|no| D{More than one left?}:::amarelo
+  D -->|no| OK([Answer]):::menta
+  D -->|yes| E[Use the criterion:<br/>cost, effort, security]:::lilas --> OK
+```
+
+## Um exemplo resolvido
+
+> Uma aplicação web usa EC2 atrás de um ALB e grava **sessões** na memória das instâncias. Quando o Auto Scaling remove uma instância, os usuários são **desconectados**. A empresa quer resolver isso com **latência mínima**.
+
+- **Critério**: latência mínima. **Problema**: sessão presa à instância.
+- “Ativar **sticky sessions**” → o usuário continua na mesma instância, mas, se ela for removida, a sessão some. **Quebra o problema principal.** Eliminada.
+- “Gravar a sessão no **EBS**” → o volume é de uma instância só. Eliminada.
+- “Gravar no **RDS**” → funciona, mas é mais lento. Perde no critério.
+- “Gravar no **ElastiCache**” → fora da instância e em memória. **É a resposta.**
+
+Repare: a do RDS **não está errada**. Ela só não é a **melhor**.
+
+## O que cada critério quer dizer
+
+<Comparacao titulo="Critério → para onde pender">
+
+| Critério                       | Prefira                                                   | Desconfie de                          |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------------- |
+| MENOR esforço operacional      | Serverless, gerenciado, recurso que já existe             | Script, cron em EC2, Lambda que imita um recurso pronto |
+| MENOR custo                    | Pagar por uso, Spot, classe fria, gateway endpoint        | Recurso ligado o dia todo             |
+| MAIS seguro                    | Role, credencial temporária, rede privada, menos permissão | Access key, IP público, asterisco    |
+| MENOR latência                 | Cache, borda, mesma AZ                                    | Outra região sem necessidade          |
+| MENOR mudança na aplicação     | Serviço compatível (Aurora, MQ, MSK, FSx, DocumentDB)     | DynamoDB no lugar de um relacional    |
+| ALTA disponibilidade           | Várias AZs, Multi-AZ, Auto Scaling                        | Uma instância maior                   |
+
+</Comparacao>
+
+## Alternativas que quase sempre estão erradas
+
+- **Access keys** dentro de instância, código ou AMI.
+- **Script caseiro** quando existe um recurso que faz o mesmo.
+- Abrir **0.0.0.0/0** para SSH ou para o banco.
+- **Uma AZ só** quando se pede alta disponibilidade.
+- Resolver **leitura** com Multi-AZ clássico, ou **disponibilidade** com cache.
+- **SCP que “permite”** alguma coisa: SCP só limita.
+
+## No dia da prova
+
+- Primeira passada: responda tudo. Dúvida? Marque a melhor, **sinalize** e siga.
+- “Escolha DUAS”: avalie **cada** alternativa sozinha, como verdadeiro ou falso. Depois confira se as duas funcionam **juntas**.
+- Chegou à questão 33 com 65 minutos? Está no ritmo.
+- Termo que você nunca viu numa alternativa costuma ser distrator. Não troque uma resposta sólida por ele.
+- Fazer a prova em inglês sem ser sua língua materna pode dar direito a **30 minutos extras**. É preciso pedir **antes** de agendar.
+
+## Pegadinhas da prova
+
+<Atencao>
+“Funciona” não basta. Se o enunciado diz **MENOR esforço**, a solução que funciona com três Lambdas perde para a que é uma caixinha marcada.
+</Atencao>
+
+<Atencao>
+Não traga restrições que **não estão** no enunciado. Se ele não fala de outra região, você não precisa protegê-la.
+</Atencao>
+
+## Resumo em 1 linha
+
+<Resumo>Leia o critério na última frase, marque as restrições, elimine quem quebra uma delas e desempate pelo mais gerenciado.</Resumo>

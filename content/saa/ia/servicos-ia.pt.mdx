@@ -1,0 +1,206 @@
+---
+title: "Serviços de IA: Rekognition, Textract, Transcribe, Comprehend e outros"
+domain: performance
+order: 1
+tags: [ia, machine-learning, rekognition, textract, transcribe, polly, translate, comprehend, lex, sagemaker, a2i, kinesis-video-streams]
+relatedServices: [lambda-fundamentos, step-functions-fundamentos, s3-desempenho-gestao, analise-dados, kinesis-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o Amazon Rekognition?"
+    url: "https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html"
+  - title: "O que é o Amazon Textract?"
+    url: "https://docs.aws.amazon.com/textract/latest/dg/what-is.html"
+  - title: "O que é o Amazon Transcribe?"
+    url: "https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html"
+  - title: "O que é o Amazon Comprehend?"
+    url: "https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html"
+  - title: "O que é o Amazon Polly?"
+    url: "https://docs.aws.amazon.com/polly/latest/dg/what-is.html"
+  - title: "O que é o Amazon Translate?"
+    url: "https://docs.aws.amazon.com/translate/latest/dg/what-is.html"
+  - title: "O que é o Amazon Lex?"
+    url: "https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html"
+  - title: "O que é o Amazon SageMaker AI?"
+    url: "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+flashcards:
+  - id: ia-textract
+    front: "Milhares de formulários escaneados precisam virar campos num banco (nome, valor, data), sem digitar. O que usar?"
+    back: "Amazon Textract: extrai texto, formulários e tabelas de documentos."
+    why: "Rekognition acha texto em fotos (uma placa), mas não entende campos e tabelas. Documento → Textract."
+  - id: ia-chamadas
+    front: "Uma central quer saber se os clientes ligam satisfeitos ou irritados, a partir das gravações. Qual sequência de serviços?"
+    back: "Transcribe (áudio → texto) e depois Comprehend (texto → sentimento)."
+    why: "Os serviços de IA se encaixam em cadeia: a saída de um é a entrada do outro."
+  - id: ia-rekognition
+    front: "Um site recebe fotos de usuários e precisa barrar conteúdo impróprio sem treinar modelo. O que usar?"
+    back: "Amazon Rekognition, com moderação de conteúdo."
+    why: "Se for preciso que uma pessoa revise os casos duvidosos, a prova cita o Amazon A2I (Augmented AI)."
+  - id: ia-lex-polly
+    front: "Lex ou Polly: um chatbot que entende “quero remarcar minha consulta” e um aplicativo que lê notícias em voz alta?"
+    back: "Chatbot → Lex. Ler em voz alta → Polly."
+    why: "Lex entende intenção e conversa. Polly só fala. Transcribe faz o contrário do Polly: ouve e escreve."
+quiz:
+  - id: iaq-notas
+    question: "Uma empresa recebe 50 mil notas fiscais em PDF por mês e quer gravar fornecedor, data e total num banco. Ela não tem equipe de machine learning. O que exige MENOS esforço?"
+    answer: B
+    options:
+      - text: "Treinar um modelo próprio no SageMaker AI com notas antigas."
+        why: "Daria certo, mas exige dados rotulados, treino e uma equipe para manter."
+      - text: "Enviar os PDFs ao Textract por uma Lambda e gravar os campos no DynamoDB."
+        why: "O Textract já reconhece formulários, tabelas e notas."
+      - text: "Usar o Rekognition para ler o texto de cada página."
+        why: "Ele encontra palavras em imagens, mas não devolve pares de campo e valor."
+      - text: "Usar o Comprehend direto sobre os arquivos PDF escaneados."
+        why: "Ele analisa texto. Primeiro alguém precisa extrair o texto da imagem."
+  - id: iaq-legendas
+    question: "Uma plataforma de cursos em português quer legendas em inglês e espanhol para todos os vídeos, sem servidores. Qual sequência?"
+    answer: D
+    options:
+      - text: "Polly para gerar o texto e Translate para traduzir."
+        why: "O Polly transforma texto em voz, o contrário do que é preciso."
+      - text: "Lex para entender a fala e Comprehend para traduzir."
+        why: "Lex é para chatbots, e o Comprehend não traduz."
+      - text: "Rekognition para ler os lábios e Translate para traduzir."
+        why: "O Rekognition analisa imagens. Ele não transcreve a fala."
+      - text: "Transcribe para gerar o texto e Translate para traduzir."
+        why: "Áudio vira texto, e o texto vira outro idioma."
+  - id: iaq-comentarios
+    question: "Uma loja quer classificar 2 milhões de avaliações em positivas e negativas e descobrir os assuntos mais citados. O que é mais simples?"
+    answer: A
+    options:
+      - text: "Amazon Comprehend com jobs em lote sobre o S3."
+        why: "Sentimento, entidades e frases-chave já vêm prontos."
+      - text: "Amazon OpenSearch com busca por palavras negativas."
+        why: "Encontra palavras, mas não entende “não gostei nada do atraso”."
+      - text: "Amazon Lex com uma intenção para cada assunto."
+        why: "Serve para conversar com o usuário, não para analisar textos em lote."
+      - text: "Amazon EMR com um algoritmo próprio em Spark."
+        why: "É possível, mas a equipe constrói e mantém tudo."
+  - id: iaq-proprio
+    question: "Um hospital tem 10 anos de exames rotulados por médicos e quer prever o risco de uma doença rara. Nenhum serviço pronto faz isso. O que usar?"
+    answer: C
+    options:
+      - text: "Amazon Rekognition com detecção de rótulos."
+        why: "Reconhece objetos comuns, não o risco de uma doença."
+      - text: "Amazon Comprehend com análise de sentimento."
+        why: "Analisa a linguagem de textos."
+      - text: "Amazon SageMaker AI para treinar e publicar um modelo próprio."
+        why: "É a escolha quando o problema é específico e há dados para treinar."
+      - text: "Amazon Textract com consultas aos exames."
+        why: "Extrai o que está escrito. Não faz previsão."
+  - id: iaq-cameras
+    question: "Câmeras de 200 lojas devem enviar vídeo ao vivo para a AWS, para análise e armazenamento. O que recebe esses vídeos?"
+    answer: B
+    options:
+      - text: "Amazon Kinesis Data Streams."
+        why: "É para registros pequenos de dados, não para vídeo contínuo."
+      - text: "Amazon Kinesis Video Streams."
+        why: "Recebe e guarda vídeo de câmeras e entrega a serviços como o Rekognition."
+      - text: "Amazon CloudFront."
+        why: "Distribui vídeo para quem assiste. Não é para receber das câmeras."
+      - text: "AWS DataSync."
+        why: "Copia arquivos entre armazenamentos, em tarefas. Não recebe vídeo ao vivo."
+---
+
+## Definição
+
+<Definicao>
+A AWS tem serviços de IA **prontos**: você manda um arquivo pela API e recebe a resposta, **sem treinar nada**. A prova não cobra machine learning. Ela só quer saber **qual serviço faz o quê**.
+</Definicao>
+
+## Pontos-chave
+
+- **Rekognition** → imagem e vídeo (rostos, objetos, conteúdo impróprio)
+- **Textract** → documento escaneado (texto, formulário, tabela)
+- **Transcribe** → voz **para texto**
+- **Polly** → texto **para voz**
+- **Translate** → um idioma para outro
+- **Comprehend** → **entender** texto (sentimento, entidades, dados pessoais)
+- **Lex** → chatbot, por texto ou voz
+- **SageMaker AI** → **treinar** o próprio modelo
+- **Kinesis Video Streams** → receber vídeo ao vivo de câmeras
+- ==“Sem experiência em ML” ou “menor esforço” → serviço pronto, não SageMaker.==
+
+## Explicação
+
+Leia o enunciado procurando duas coisas: **o que entra** e **o que sai**. Entra foto e sai “tem uma pessoa sem capacete” → Rekognition. Entra áudio e sai texto → Transcribe. Quando a entrada e a saída estão longe uma da outra, encadeie dois serviços.
+
+<Analogia>
+Pense num escritório com especialistas. O Rekognition olha as fotos. O Textract digita os formulários. O Transcribe anota as ligações. O Translate é o tradutor. O Comprehend lê e diz “este cliente está bravo”. O Polly é o locutor. O Lex é o atendente. O SageMaker é a escola onde você forma um especialista que ainda não existe.
+</Analogia>
+
+## Entra → sai
+
+```mermaid-pt
+flowchart LR
+  V([Voz]):::azul --> T[Transcribe]:::lilas --> X([Texto]):::menta
+  D([Documento]):::azul --> TX[Textract]:::lilas --> X
+  X --> C[Comprehend]:::amarelo --> S([Sentimento e assuntos]):::menta
+  X --> TR[Translate]:::amarelo --> O([Outro idioma]):::menta
+  X --> P[Polly]:::amarelo --> A([Voz]):::menta
+  F([Foto ou vídeo]):::azul --> R[Rekognition]:::lilas --> L([Objetos e rostos]):::menta
+```
+
+```mermaid-en
+flowchart LR
+  V([Voice]):::azul --> T[Transcribe]:::lilas --> X([Text]):::menta
+  D([Document]):::azul --> TX[Textract]:::lilas --> X
+  X --> C[Comprehend]:::amarelo --> S([Sentiment and topics]):::menta
+  X --> TR[Translate]:::amarelo --> O([Another language]):::menta
+  X --> P[Polly]:::amarelo --> A([Voice]):::menta
+  F([Photo or video]):::azul --> R[Rekognition]:::lilas --> L([Objects and faces]):::menta
+```
+
+## Pares que confundem
+
+<Comparacao titulo="Qual dos dois?">
+
+| Dúvida                      | Como decidir                                                             |
+| --------------------------- | ------------------------------------------------------------------------ |
+| Rekognition × Textract      | Foto do mundo real → Rekognition. Documento → Textract                   |
+| Transcribe × Polly          | Ouvir e escrever → Transcribe. Falar → Polly                             |
+| Lex × Comprehend            | Conversar com o usuário → Lex. Analisar textos prontos → Comprehend      |
+| Comprehend × Macie          | Entender textos → Comprehend. Achar dados sensíveis em buckets S3 → Macie |
+| Serviço pronto × SageMaker  | Problema comum → pronto. Problema só seu, com dados → SageMaker AI       |
+
+</Comparacao>
+
+## A arquitetura que se repete
+
+Quase toda questão de IA tem o mesmo desenho: o arquivo chega ao **S3**, um **evento** chama uma **Lambda**, ela chama o **serviço de IA** e grava o resultado no **DynamoDB** ou no próprio S3. Várias etapas ou espera longa? Entra o **Step Functions**.
+
+O **Amazon A2I** (*Augmented AI*) aparece quando a IA tem dúvida e uma **pessoa** precisa conferir.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Serviço pronto para imagem, voz, documento e texto comuns
+- Encadear serviços quando a saída de um é a entrada do outro
+- SageMaker AI quando existem dados e o problema é específico
+
+</Usar>
+<Evitar>
+
+- Treinar modelo para algo que já existe pronto
+- Rekognition para ler formulários
+- Kinesis Data Streams para vídeo
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa com **SageMaker** costuma ser distrator quando o enunciado diz “sem experiência em machine learning”.
+</Atencao>
+
+<Dica>
+**Kendra**, **Forecast** e **Fraud Detector** aparecem em materiais antigos, mas estão fechados para clientes novos e fora da lista oficial atual da SAA-C03.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Veja o que entra e o que sai: foto → Rekognition, documento → Textract, voz → Transcribe, sentimento → Comprehend, conversa → Lex, modelo próprio → SageMaker.</Resumo>

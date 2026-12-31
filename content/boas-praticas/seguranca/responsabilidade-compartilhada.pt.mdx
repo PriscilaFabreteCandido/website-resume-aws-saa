@@ -1,0 +1,134 @@
+---
+title: "Modelo de responsabilidade compartilhada"
+domain: seguranca
+order: 2
+tags: [seguranca, responsabilidade-compartilhada, shared-responsibility, conformidade, patch]
+relatedServices: [menor-privilegio, pilares, control-tower-governanca, systems-manager-fundamentos, rds-operacao]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Modelo de responsabilidade compartilhada"
+    url: "https://aws.amazon.com/compliance/shared-responsibility-model/"
+  - title: "O que é o AWS Artifact?"
+    url: "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
+flashcards:
+  - id: resp-patch
+    front: "Quem aplica as correções do sistema operacional: numa EC2, num RDS e numa Lambda?"
+    back: "EC2: você. RDS: a AWS, na janela de manutenção que você escolhe. Lambda: a AWS."
+    why: "Quanto mais gerenciado o serviço, mais a AWS faz. É por isso que “menor esforço operacional” aponta para serviços gerenciados."
+  - id: resp-sempre-sua
+    front: "O que continua sendo responsabilidade SUA em qualquer serviço, até no S3 e na Lambda?"
+    back: "Seus dados, quem tem acesso a eles (IAM) e a configuração de segurança."
+    why: "Macete: a AWS cuida da segurança DA nuvem. Você cuida da segurança NA nuvem."
+quiz:
+  - id: respq-bucket
+    question: "Um bucket S3 ficou público por engano, e dados vazaram. Pelo modelo de responsabilidade compartilhada, de quem era a tarefa que falhou?"
+    answer: B
+    options:
+      - text: "Da AWS, porque o S3 é um serviço totalmente gerenciado."
+        why: "A AWS cuida da infraestrutura do S3. Quem acessa os dados é escolha do cliente."
+      - text: "Do cliente, porque ele configura quem acessa os dados."
+        why: "Policies, Block Public Access e classificação dos dados são do cliente."
+      - text: "Dos dois, porque o acesso público exige aprovação da AWS."
+        why: "A AWS bloqueia por padrão, mas não aprova configurações."
+      - text: "De ninguém, porque o S3 criptografa os dados por padrão."
+        why: "A criptografia no servidor não impede a leitura por quem tem acesso liberado."
+  - id: respq-ec2
+    question: "Uma vulnerabilidade no Linux afeta 300 instâncias EC2. Quem corrige e qual a forma com MENOS esforço?"
+    answer: D
+    options:
+      - text: "A AWS corrige sozinha, durante a manutenção do hardware."
+        why: "A AWS corrige o hardware e o hypervisor, não o sistema dentro da sua instância."
+      - text: "O cliente, entrando por SSH em cada instância."
+        why: "A responsabilidade está certa, mas o esforço é enorme."
+      - text: "A AWS, depois de um chamado aberto no Support."
+        why: "O suporte orienta, mas não aplica correções nas suas instâncias."
+      - text: "O cliente, com o Systems Manager Patch Manager."
+        why: "Aplica as correções em todas as instâncias e mostra o que falta."
+  - id: respq-mover
+    question: "Uma equipe pequena quer reduzir ao máximo o que precisa corrigir e configurar em servidores. Hoje usa EC2 com MySQL instalado. Qual mudança transfere MAIS tarefas à AWS com pouca alteração no código?"
+    answer: C
+    options:
+      - text: "Passar para instâncias EC2 maiores e com menos servidores."
+        why: "Menos servidores, mas o sistema e o banco continuam com a equipe."
+      - text: "Usar EC2 Dedicated Hosts."
+        why: "Muda onde a instância roda. As correções continuam com o cliente."
+      - text: "Migrar o banco para o Amazon RDS for MySQL."
+        why: "A AWS passa a cuidar do sistema, das correções e dos backups. O código quase não muda."
+      - text: "Criar imagens (AMIs) novas todo mês."
+        why: "É uma boa prática, mas quem monta e aplica é a equipe."
+---
+
+## Definição
+
+<Definicao>
+A segurança na AWS é **dividida**. A AWS cuida da segurança **DA** nuvem: prédios, hardware, rede e virtualização. Você cuida da segurança **NA** nuvem: seus dados, seus acessos e suas configurações.
+</Definicao>
+
+## Pontos-chave
+
+- **AWS**: data centers, hardware, rede global, hypervisor.
+- **Você, sempre**: dados, IAM, configuração, criptografia escolhida.
+- ==Quanto mais gerenciado o serviço, menos sobra para você.==
+- **EC2**: o sistema operacional é **seu**.
+- **RDS**: o sistema é da AWS. Usuários do banco e security group são seus.
+- Provar a conformidade da parte da AWS → **Artifact**.
+
+## Explicação
+
+A linha que divide as tarefas **se move**. Numa EC2 ela fica baixa: a AWS entrega a máquina virtual, e tudo dali para cima é seu. Numa Lambda ela fica alta: você só entrega o código e as permissões.
+
+<Analogia>
+Alugar um apartamento, ficar num hotel ou jantar num restaurante. No apartamento, o prédio cuida da estrutura, e você limpa e troca a lâmpada (EC2). No hotel, arrumam o quarto, mas você tranca a porta (RDS). No restaurante, você só escolhe o prato (Lambda). Em todos, sua carteira é problema seu.
+</Analogia>
+
+## Quem faz o quê
+
+<Comparacao titulo="A linha se move">
+
+| Tarefa                              | EC2     | RDS           | Lambda, S3, DynamoDB |
+| ----------------------------------- | ------- | ------------- | -------------------- |
+| Prédio, energia, hardware           | AWS     | AWS           | AWS                  |
+| Correções do sistema operacional    | **Você** | AWS          | AWS                  |
+| Correções do banco ou do runtime    | **Você** | AWS          | AWS                  |
+| Firewall (security group)           | **Você** | **Você**     | Depende da configuração |
+| Permissões (IAM)                    | **Você** | **Você**     | **Você**             |
+| Dados e classificação               | **Você** | **Você**     | **Você**             |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  V[Você · segurança NA nuvem]:::azul --> D[Dados]:::azul
+  V --> I[IAM e acessos]:::azul
+  V --> C[Configuração e sistema da EC2]:::azul
+  A[AWS · segurança DA nuvem]:::amarelo --> H[Hardware e data centers]:::amarelo
+  A --> R[Rede global]:::amarelo
+  A --> Y[Hypervisor e serviços gerenciados]:::amarelo
+```
+
+```mermaid-en
+flowchart TD
+  V[You · security IN the cloud]:::azul --> D[Data]:::azul
+  V --> I[IAM and access]:::azul
+  V --> C[Configuration and EC2 OS]:::azul
+  A[AWS · security OF the cloud]:::amarelo --> H[Hardware and data centers]:::amarelo
+  A --> R[Global network]:::amarelo
+  A --> Y[Hypervisor and managed services]:::amarelo
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“A AWS corrige o sistema operacional da EC2” está **errado**. Você corrige, de preferência com o **Patch Manager**.
+</Atencao>
+
+<Dica>
+Criptografia é dividida: a AWS oferece a ferramenta (KMS), e **você** decide usar e controla a chave.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>A AWS protege a nuvem, você protege o que coloca nela; dados, acessos e configuração são sempre seus.</Resumo>

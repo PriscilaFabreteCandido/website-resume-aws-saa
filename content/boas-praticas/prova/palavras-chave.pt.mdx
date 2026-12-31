@@ -1,0 +1,144 @@
+---
+title: "Palavras-chave: do enunciado à resposta"
+order: 2
+tags: [prova, palavras-chave, resumo, revisao, decorar, cheat-sheet]
+relatedServices: [como-ler-questoes, escolher-banco, escolher-computacao, analise-dados, servicos-ia, mq-appflow-transfer]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Serviços cobrados na SAA-C03"
+    url: "https://docs.aws.amazon.com/aws-certification/latest/examguides/saa-03-in-scope-services.html"
+  - title: "Guia oficial da prova SAA-C03"
+    url: "https://docs.aws.amazon.com/aws-certification/latest/examguides/solutions-architect-associate-03.html"
+flashcards:
+  - id: chave-rto-rpo
+    front: "RTO e RPO: qual fala de tempo parado e qual fala de dados perdidos?"
+    back: "RTO = quanto tempo pode ficar parado. RPO = quanto dado pode perder."
+    why: "Macete: T de tempo, P de perda."
+---
+
+## Definição
+
+<Definicao>
+Uma folha para revisar **na véspera**. À esquerda, o que o enunciado diz. À direita, para onde ele aponta. A pista **não substitui** a leitura: confira se nenhuma restrição a derruba.
+</Definicao>
+
+## Segurança
+
+| O enunciado diz                                          | Pense em                               |
+| -------------------------------------------------------- | -------------------------------------- |
+| Aplicação na EC2 precisa acessar o S3                    | IAM role (instance profile)            |
+| Senha do banco que troca sozinha                         | Secrets Manager                        |
+| Guardar configuração barata, sem rotação                 | Parameter Store                        |
+| Bloquear um IP específico na subnet                      | Network ACL                            |
+| SQL injection, XSS, limite por IP                        | AWS WAF                                |
+| DDoS com equipe de resposta e proteção de custo          | Shield Advanced                        |
+| Conta fazendo algo suspeito, mineração de criptomoeda    | GuardDuty                              |
+| Vulnerabilidades (CVE) em EC2, imagens e Lambda          | Inspector                              |
+| Dados pessoais dentro do S3                              | Macie                                  |
+| Quem apagou o recurso?                                   | CloudTrail                             |
+| Como a configuração estava ontem? Está conforme?         | AWS Config                             |
+| Acessar S3 ou DynamoDB sem internet                      | Gateway endpoint                       |
+| Expor um serviço a outras VPCs sem peering               | PrivateLink                            |
+| Entrar na instância sem porta 22 aberta                  | Session Manager                        |
+| Módulo de hardware de chaves só seu, sem dividir         | CloudHSM                               |
+| Funcionários em muitas contas                            | IAM Identity Center                    |
+| Usuários do aplicativo                                   | Cognito                                |
+| Impedir uma ação em várias contas                        | SCP                                    |
+| Ninguém apaga por 7 anos, nem o root                     | S3 Object Lock, compliance             |
+
+## Resiliência
+
+| O enunciado diz                                          | Pense em                               |
+| -------------------------------------------------------- | -------------------------------------- |
+| Desacoplar, absorver pico, não perder pedido             | SQS                                    |
+| Um evento para vários destinos                           | SNS + SQS (fan-out)                    |
+| Ordem garantida e sem duplicar                           | SQS FIFO                               |
+| Várias etapas, com erro e repetição                      | Step Functions                         |
+| Banco continua se a AZ cair                              | RDS Multi-AZ                           |
+| Perda de segundos em outra região, relacional            | Aurora Global Database                 |
+| Gravar em várias regiões, chave-valor                    | DynamoDB global tables                 |
+| Voltar a um segundo exato                                | Point-in-time recovery                 |
+| Backup central de vários serviços e contas               | AWS Backup                             |
+| DR mais barato, volta em horas                           | Backup and restore                     |
+| Banco replicando, servidores desligados                  | Pilot light                            |
+| Ambiente pequeno já funcionando                          | Warm standby                           |
+| Mandar o tráfego para outra região se a principal cair   | Route 53 failover                      |
+| Lambda derruba o banco com conexões                      | RDS Proxy                              |
+
+## Performance
+
+| O enunciado diz                                          | Pense em                               |
+| -------------------------------------------------------- | -------------------------------------- |
+| Conteúdo estático para o mundo                           | CloudFront                             |
+| UDP, IP fixo, jogos, failover rápido entre regiões       | Global Accelerator                     |
+| Milhões de requisições por segundo, TCP ou UDP           | Network Load Balancer                  |
+| Rota por caminho ou por host                             | Application Load Balancer              |
+| A mesma leitura repetida no banco                        | ElastiCache                            |
+| Microssegundos no DynamoDB                               | DAX                                    |
+| Relatório deixa o banco lento                            | Read replica                           |
+| HPC, Lustre, ligado ao S3                                | FSx for Lustre                         |
+| Pasta Windows, SMB, Active Directory                     | FSx for Windows File Server            |
+| Pasta Linux compartilhada em várias AZs                  | EFS                                    |
+| O maior número de IOPS num volume EBS                    | io2 Block Express                      |
+| Disco mais rápido que existe, pode perder os dados       | Instance store                         |
+| Nós conversando com latência mínima                      | Cluster placement group + EFA          |
+| Streaming com releitura e vários consumidores            | Kinesis Data Streams                   |
+| Entregar streaming no S3 sem código                      | Data Firehose                          |
+| SQL no S3 de vez em quando                               | Athena                                 |
+| Data warehouse                                           | Redshift                               |
+
+## Custo
+
+| O enunciado diz                                          | Pense em                               |
+| -------------------------------------------------------- | -------------------------------------- |
+| Pode ser interrompido, tolera falhas                     | Spot                                   |
+| Uso constante por 1 ou 3 anos, EC2, Fargate e Lambda     | Compute Savings Plans                  |
+| Licença por núcleo ou soquete                            | Dedicated Host                         |
+| Padrão de acesso desconhecido no S3                      | Intelligent-Tiering                    |
+| Arquivo por anos, recuperar em 12 horas serve            | Glacier Deep Archive                   |
+| NAT gateway caro por causa do S3                         | Gateway endpoint                       |
+| Instância maior do que precisa                           | Compute Optimizer                      |
+| Avisar antes de estourar                                 | AWS Budgets                            |
+| Gasto fora do normal, sem definir limite                 | Cost Anomaly Detection                 |
+| Relatório mais detalhado para consultar com SQL          | Cost and Usage Report + Athena         |
+| Ambiente de teste só no horário comercial                | Desligar por agendamento               |
+
+## Migração
+
+| O enunciado diz                                          | Pense em                               |
+| -------------------------------------------------------- | -------------------------------------- |
+| Mover servidores sem mudar nada                          | Application Migration Service (MGN)    |
+| Mover banco com pouca parada                             | DMS                                    |
+| Trocar de motor de banco                                 | Schema Conversion + DMS                |
+| Copiar arquivos por NFS ou SMB pela rede                 | DataSync                               |
+| Dezenas de TB, link lento, prazo curto                   | Snowball                               |
+| Aplicação local usa o S3 como pasta, com cache           | S3 File Gateway                        |
+| Trocar fitas físicas                                     | Tape Gateway                           |
+| Parceiros enviam por SFTP                                | Transfer Family                        |
+
+## Números que valem decorar
+
+- **S3 Standard**: 11 noves de durabilidade.
+- **Lambda**: 15 minutos (limite clássico da prova).
+- **API Gateway**: 29 segundos para o backend responder.
+- **SQS**: mensagem fica até **14 dias** (padrão: 4). Visibilidade até **12 horas**.
+- **Backup automático do RDS**: até **35 dias**.
+- **Aurora**: até **15** réplicas, 6 cópias em 3 AZs.
+- **CIDR da VPC**: de /16 a /28. A AWS reserva **5** IPs por subnet.
+- **Spot**: aviso de **2 minutos**.
+- **CloudTrail**: histórico de **90 dias** sem criar nada.
+
+## Pegadinhas da prova
+
+<Atencao>
+A pista aponta, mas a **restrição manda**. “Fila” + “RabbitMQ sem mudar o código” não é SQS: é **Amazon MQ**.
+</Atencao>
+
+<Dica>
+Cubra a coluna da direita e tente responder. Errou? Abra a página do serviço pela busca.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Revise esta folha na véspera: a palavra-chave dá a direção, e a restrição do enunciado confirma.</Resumo>

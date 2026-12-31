@@ -1,0 +1,207 @@
+---
+title: "Amazon MQ, AppFlow e Transfer Family: integrar sem reescrever"
+domain: resilience
+order: 1
+tags: [amazon-mq, activemq, rabbitmq, appflow, transfer-family, sftp, ftps, saas, appsync, graphql, amplify]
+relatedServices: [sqs-fundamentos, sns-fundamentos, eventbridge-fundamentos, datasync-fundamentos, s3-desempenho-gestao, efs-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o Amazon MQ?"
+    url: "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/welcome.html"
+  - title: "Alta disponibilidade no Amazon MQ (ActiveMQ)"
+    url: "https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/amazon-mq-broker-architecture.html"
+  - title: "O que é o Amazon AppFlow?"
+    url: "https://docs.aws.amazon.com/appflow/latest/userguide/what-is-appflow.html"
+  - title: "O que é o AWS Transfer Family?"
+    url: "https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html"
+  - title: "Servidor do Transfer Family dentro da VPC"
+    url: "https://docs.aws.amazon.com/transfer/latest/userguide/create-server-in-vpc.html"
+flashcards:
+  - id: integ-mq
+    front: "Uma aplicação antiga usa RabbitMQ (AMQP) e vai para a AWS sem mudar o código. SQS ou Amazon MQ?"
+    back: "Amazon MQ: mantém os protocolos do RabbitMQ e do ActiveMQ."
+    why: "SQS e SNS têm API própria da AWS. Aplicação nova → SQS/SNS. Aplicação existente com AMQP, MQTT, JMS ou STOMP → Amazon MQ."
+  - id: integ-transfer
+    front: "Parceiros enviam arquivos por SFTP e não vão mudar o programa deles. Os arquivos devem cair direto no S3. O que usar?"
+    back: "AWS Transfer Family: servidor SFTP gerenciado, com o S3 (ou o EFS) por trás."
+    why: "DataSync é para você copiar dados em massa. Transfer Family é para terceiros se conectarem por SFTP, FTPS, FTP ou AS2."
+  - id: integ-appflow
+    front: "O time de vendas quer os dados do Salesforce no Redshift todo dia, sem escrever código. O que usar?"
+    back: "Amazon AppFlow: transfere dados entre aplicações SaaS e a AWS."
+    why: "“SaaS” + “sem código” + dados → AppFlow. SaaS enviando EVENTOS para reagir na hora → EventBridge."
+  - id: integ-mq-ha
+    front: "Como deixar um broker ActiveMQ do Amazon MQ tolerante à queda de uma AZ?"
+    back: "Implantação active/standby: dois brokers em duas AZs, com as mensagens no EFS."
+quiz:
+  - id: integq-legado
+    question: "Um sistema de pedidos usa JMS com ActiveMQ num servidor só, que já caiu duas vezes. A empresa quer ir para a AWS com alta disponibilidade e sem mexer no código. O que usar?"
+    answer: C
+    options:
+      - text: "Amazon SQS com filas FIFO."
+        why: "É altamente disponível, mas a aplicação teria de trocar o cliente JMS."
+      - text: "ActiveMQ numa instância EC2 com Auto Recovery."
+        why: "Mantém o código, mas continua num servidor e numa AZ só."
+      - text: "Amazon MQ em active/standby, em duas AZs."
+        why: "Mantém o ActiveMQ e o protocolo e assume na outra AZ se um broker cair."
+      - text: "Amazon MSK em três AZs."
+        why: "É Kafka, com outro protocolo e outro modelo de consumo."
+  - id: integq-sftp
+    question: "Uma seguradora recebe arquivos de 300 parceiros por SFTP num servidor EC2. Ela quer eliminar o servidor, manter o nome sftp.empresa.com e guardar tudo no S3. O que fazer?"
+    answer: B
+    options:
+      - text: "Dar aos parceiros presigned URLs do S3."
+        why: "Elimina o servidor, mas obriga os 300 parceiros a mudar de método."
+      - text: "Criar um servidor no AWS Transfer Family e apontar o DNS para ele."
+        why: "Os parceiros continuam usando o mesmo nome e o mesmo SFTP."
+      - text: "Instalar o agente do DataSync em cada parceiro."
+        why: "O agente é para quem controla a origem. Os parceiros não vão instalá-lo."
+      - text: "Montar o bucket na EC2 com o Mountpoint for S3."
+        why: "O servidor continuaria existindo."
+  - id: integq-saas
+    question: "Uma empresa quer copiar, a cada hora, chamados do Zendesk para o S3, filtrando campos e sem expor o tráfego quando o SaaS aceitar PrivateLink. Ninguém quer manter código. O que usar?"
+    answer: D
+    options:
+      - text: "Uma Lambda agendada que chama a API do Zendesk."
+        why: "Funciona, mas é código para escrever e manter."
+      - text: "AWS DataSync com uma tarefa por hora."
+        why: "Copia arquivos entre armazenamentos. Não conhece a API do Zendesk."
+      - text: "AWS DMS com o Zendesk como origem."
+        why: "O DMS migra bancos de dados."
+      - text: "Amazon AppFlow com um fluxo agendado."
+        why: "Tem conector pronto, filtros e agendamento."
+  - id: integq-novo
+    question: "Uma aplicação NOVA precisa de uma fila entre o site e o processamento. O volume pode crescer 100 vezes, e a equipe é pequena. O que usar?"
+    answer: A
+    options:
+      - text: "Amazon SQS."
+        why: "Serverless, cresce sozinha e não tem broker para dimensionar."
+      - text: "Amazon MQ com RabbitMQ em cluster."
+        why: "Tem brokers para dimensionar. Faz sentido para quem já usa RabbitMQ."
+      - text: "Amazon AppFlow com fluxo por evento."
+        why: "Move dados de SaaS. Não é fila."
+      - text: "RabbitMQ em contêineres no Fargate."
+        why: "Daria mais trabalho do que uma fila gerenciada."
+  - id: integq-graphql
+    question: "Um aplicativo móvel precisa juntar dados de três fontes numa chamada só, receber atualizações em tempo real e pedir apenas os campos que usa. O que atende com MENOS operação?"
+    answer: C
+    options:
+      - text: "API Gateway REST com três recursos."
+        why: "O aplicativo faria três chamadas e receberia campos a mais."
+      - text: "Application Load Balancer com três target groups."
+        why: "Distribui tráfego. Não junta respostas."
+      - text: "AWS AppSync com uma API GraphQL."
+        why: "GraphQL junta fontes, devolve só os campos pedidos e oferece assinaturas em tempo real."
+      - text: "Amazon SNS com um tópico por fonte."
+        why: "Envia avisos. Não responde a consultas."
+---
+
+## Definição
+
+<Definicao>
+Nem tudo nasce na nuvem. A empresa já tem um **RabbitMQ**, parceiros que só falam **SFTP** e dados no **Salesforce**. Estes serviços ligam o que **já existe** à AWS **sem reescrever**.
+</Definicao>
+
+## Pontos-chave
+
+- **Amazon MQ** = ActiveMQ e RabbitMQ gerenciados. Protocolos: AMQP, MQTT, STOMP, OpenWire, JMS.
+- **AppFlow** = dados de **SaaS** (Salesforce, Zendesk, Slack) ↔ S3 e Redshift, sem código.
+- **Transfer Family** = **SFTP, FTPS, FTP e AS2** → S3 ou EFS.
+- **AppSync** = API **GraphQL** com tempo real.
+- **Amplify** = criar e publicar aplicações web e móveis rapidamente.
+- ==Aplicação nova → SQS/SNS. Aplicação que já usa broker → Amazon MQ.==
+
+## Explicação
+
+O SQS é melhor em quase tudo: não tem servidor, cresce sozinho e custa pouco. Mas ele fala **a língua da AWS**. Uma aplicação feita para RabbitMQ fala AMQP. Trocar significa mudar código, testar e arriscar.
+
+Por isso a palavra que decide é “**sem mudar o código**”.
+
+<Analogia>
+O Amazon MQ é um adaptador de tomada: o aparelho antigo funciona no lugar novo. O SQS é trocar a tomada e o aparelho: fica melhor, mas dá obra. O Transfer Family é a caixa de correio com o endereço de sempre, só que as cartas já caem dentro do arquivo certo.
+</Analogia>
+
+## Mensageria: qual escolher?
+
+<Comparacao titulo="Fila, tópico, barramento ou broker?">
+
+| Situação                                            | Serviço       |
+| --------------------------------------------------- | ------------- |
+| Aplicação nova, desacoplar duas partes              | SQS           |
+| Avisar vários destinos de uma vez                   | SNS           |
+| Reagir a eventos com regras, inclusive de SaaS      | EventBridge   |
+| RabbitMQ ou ActiveMQ existente                      | **Amazon MQ** |
+| Kafka existente                                     | MSK           |
+| Copiar **dados** de SaaS para análise               | **AppFlow**   |
+
+</Comparacao>
+
+O Amazon MQ **tem servidores** (brokers): você escolhe o tamanho e a implantação. Para alta disponibilidade: **active/standby** em duas AZs (ActiveMQ) ou **cluster** em várias AZs (RabbitMQ).
+
+## Transfer Family no desenho
+
+```mermaid-pt
+flowchart LR
+  P1([Parceiro · SFTP]):::azul --> T[Transfer Family<br/>sftp.empresa.com]:::destaque
+  P2([Parceiro · FTPS]):::azul --> T
+  T --> S[(S3)]:::menta
+  T --> E[(EFS)]:::menta
+  S -->|evento| L[Lambda processa]:::lilas
+```
+
+```mermaid-en
+flowchart LR
+  P1([Partner · SFTP]):::azul --> T[Transfer Family<br/>sftp.company.com]:::destaque
+  P2([Partner · FTPS]):::azul --> T
+  T --> S[(S3)]:::menta
+  T --> E[(EFS)]:::menta
+  S -->|event| L[Lambda processes]:::lilas
+```
+
+Os parceiros liberam só IPs conhecidos no firewall? Crie o servidor com endpoint **na VPC**, com **Elastic IPs**: os endereços ficam fixos, e o **security group** limita quem entra.
+
+<Comparacao titulo="Transfer Family, DataSync ou Storage Gateway?">
+
+|                 | Transfer Family              | DataSync                       | Storage Gateway                  |
+| --------------- | ---------------------------- | ------------------------------ | -------------------------------- |
+| Quem usa        | **Terceiros**, por SFTP      | **Você**, para copiar em massa | Aplicações locais, no dia a dia  |
+| Palavra-chave   | “SFTP”, “parceiros”          | “migrar”, “sincronizar”        | “acesso local com cache”         |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Amazon MQ para migrar um broker existente
+- Transfer Family quando o outro lado exige SFTP
+- AppFlow para levar dados de SaaS ao S3 ou ao Redshift
+
+</Usar>
+<Evitar>
+
+- Amazon MQ em aplicação nova que só precisa de uma fila
+- SFTP em EC2 quando se pede menor esforço
+- AppFlow para copiar bancos de dados → DMS
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Migrar o broker” + “alta escala e **pode mudar o código**” → SQS/SNS. “**Não pode** mudar o código” → Amazon MQ.
+</Atencao>
+
+<Atencao>
+“FTP” não significa Transfer Family sempre. Se é uma cópia **única** de um servidor de arquivos seu, pense em **DataSync**.
+</Atencao>
+
+<Dica>
+GraphQL → AppSync. Testar o aplicativo em celulares reais → **Device Farm**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Sem mudar o que existe: broker → Amazon MQ, SFTP de parceiros → Transfer Family, dados de SaaS → AppFlow; aplicação nova → SQS e SNS.</Resumo>

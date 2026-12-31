@@ -1,0 +1,213 @@
+---
+title: "Qual computação escolher? Batch, Beanstalk, Outposts, Wavelength e os outros"
+domain: performance
+order: 1
+tags: [computacao, batch, beanstalk, outposts, wavelength, local-zones, vmware, fargate, lambda, ec2]
+relatedServices: [ec2-tipos-instancia, ec2-compra, lambda-fundamentos, ecs-fundamentos, cloudformation-beanstalk, step-functions-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o AWS Batch?"
+    url: "https://docs.aws.amazon.com/batch/latest/userguide/what-is-batch.html"
+  - title: "AWS Batch no Fargate"
+    url: "https://docs.aws.amazon.com/batch/latest/userguide/fargate.html"
+  - title: "O que é o AWS Outposts?"
+    url: "https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html"
+  - title: "O que é o AWS Local Zones?"
+    url: "https://docs.aws.amazon.com/local-zones/latest/ug/what-is-aws-local-zones.html"
+  - title: "O que é o AWS Wavelength?"
+    url: "https://docs.aws.amazon.com/wavelength/latest/developerguide/what-is-wavelength.html"
+  - title: "O que é o AWS Elastic Beanstalk?"
+    url: "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+flashcards:
+  - id: comp-batch
+    front: "Milhares de simulações em contêiner, de 2 a 6 horas cada, rodam toda noite e podem recomeçar se pararem. O que usar com o menor custo e esforço?"
+    back: "AWS Batch com instâncias Spot: ele cuida da fila, das dependências e de criar e remover máquinas."
+    why: "Lambda para em 15 minutos no limite clássico da prova. O Batch é para jobs longos em lote, sem pressa de resposta."
+  - id: comp-outposts
+    front: "Por lei, os dados não podem sair do prédio da fábrica, mas a equipe quer usar as mesmas APIs, EC2 e RDS da AWS. O que usar?"
+    back: "AWS Outposts: a AWS instala e cuida de servidores dela no seu data center."
+  - id: comp-borda
+    front: "Local Zones, Wavelength ou Outposts: usuários de celular 5G; usuários de uma cidade sem região da AWS; processamento dentro da fábrica?"
+    back: "5G → Wavelength. Cidade → Local Zones. Dentro da fábrica → Outposts."
+    why: "Macete pelo lugar: rede da operadora, cidade, seu prédio."
+  - id: comp-qual
+    front: "Que perguntas decidem entre Lambda, Fargate, EC2 e Batch?"
+    back: "Curto e por evento → Lambda. Contêiner sem servidor → Fargate. Controle do sistema ou GPU → EC2. Fila de jobs longos → Batch."
+quiz:
+  - id: compq-render
+    question: "Um estúdio renderiza 10 mil quadros por projeto. Cada quadro usa GPU por 40 minutos, em contêiner, e pode ser refeito. Os projetos são esporádicos. O que atende com o MENOR custo e operação?"
+    answer: A
+    options:
+      - text: "AWS Batch com instâncias Spot com GPU."
+        why: "O Batch cria as máquinas quando há fila e as remove no fim. Quadros podem ser refeitos, então Spot serve."
+      - text: "AWS Batch no Fargate Spot."
+        why: "É barato e sem servidores, mas o Fargate não oferece GPU."
+      - text: "Uma função Lambda por quadro, com a memória máxima."
+        why: "Não tem GPU, e o tempo passa do limite clássico de 15 minutos."
+      - text: "Um Auto Scaling group de instâncias com GPU em On-Demand."
+        why: "Funciona, mas custa mais e exige criar a lógica da fila."
+  - id: compq-5g
+    question: "Um jogo de realidade aumentada para celulares 5G precisa de latência mínima até o servidor, sem que o tráfego saia da rede da operadora. Onde rodar os servidores?"
+    answer: C
+    options:
+      - text: "Em edge locations do CloudFront."
+        why: "Entregam cache e funções pequenas. Não rodam servidores de jogo."
+      - text: "Numa Local Zone próxima dos usuários."
+        why: "Fica na cidade, mas o tráfego sai da rede da operadora para chegar até ela."
+      - text: "Numa Wavelength Zone da operadora."
+        why: "Coloca EC2 dentro da rede 5G da operadora."
+      - text: "Num Outposts na sede da empresa."
+        why: "Aproxima os servidores da empresa, não dos celulares."
+  - id: compq-fabrica
+    question: "Uma fábrica precisa controlar máquinas com latência de poucos milissegundos. A equipe já usa ECS e RDS na AWS e quer as mesmas ferramentas dentro da fábrica. O que usar?"
+    answer: D
+    options:
+      - text: "ECS Anywhere com servidores próprios e RDS na região."
+        why: "Os contêineres ficam na fábrica, mas o banco e a latência continuam na região."
+      - text: "Um Direct Connect dedicado até a região."
+        why: "Dá latência estável, mas a distância física continua."
+      - text: "AWS Snowball Edge como servidor permanente."
+        why: "É para migração e locais com pouca conexão. Não oferece o RDS."
+      - text: "AWS Outposts instalado na fábrica."
+        why: "Roda ECS e RDS localmente, com a mesma API e cuidado pela AWS."
+  - id: compq-dev
+    question: "Duas pessoas desenvolvem um site em Python. Elas querem enviar o código e ter balanceador, Auto Scaling e monitoramento prontos, mas ainda poder mexer nas instâncias. O que usar?"
+    answer: B
+    options:
+      - text: "AWS Lambda com API Gateway."
+        why: "Não há instâncias para ajustar, e o site teria de ser adaptado."
+      - text: "AWS Elastic Beanstalk."
+        why: "Monta tudo a partir do código, e os recursos continuam acessíveis."
+      - text: "Amazon EKS com nós gerenciados."
+        why: "Exige aprender e operar Kubernetes."
+      - text: "AWS CloudFormation com um modelo próprio."
+        why: "Cria o mesmo ambiente, mas elas teriam de escrever cada recurso."
+  - id: compq-relatorio
+    question: "Um script em Python roda uma vez por dia, por 45 minutos, usa 2 GB de memória e já está num contêiner. A equipe não quer servidores ligados. O que usar?"
+    answer: B
+    options:
+      - text: "Uma instância EC2 t3.small ligada o dia todo, com cron."
+        why: "Paga 24 horas por 45 minutos de uso e mantém um servidor."
+      - text: "Uma task do ECS no Fargate, iniciada pelo EventBridge Scheduler."
+        why: "Paga só os 45 minutos, sem servidor e sem mudar o contêiner."
+      - text: "Um serviço do ECS no Fargate com uma task sempre ativa."
+        why: "Um serviço mantém a task ligada o tempo todo."
+      - text: "Um cluster do EMR criado todo dia."
+        why: "É para big data. É pesado demais para um script."
+---
+
+## Definição
+
+<Definicao>
+“Onde este código vai rodar?” é uma das perguntas mais comuns da prova. A resposta depende de **quanto tempo** ele roda, **quanto controle** você precisa e **em que lugar** ele tem de estar.
+</Definicao>
+
+## Pontos-chave
+
+- **Lambda**: evento, execução curta, sem servidor.
+- **Fargate**: contêiner sem cuidar de servidor.
+- **EC2**: controle total, GPU, licença, sistema operacional.
+- **Batch**: ==fila de jobs longos em contêiner, com Spot e sem você criar as máquinas==.
+- **Beanstalk**: você entrega o código, e ele monta EC2, ELB e Auto Scaling.
+- **Outposts**: AWS dentro do **seu prédio**.
+- **Local Zones**: AWS perto de uma **cidade**.
+- **Wavelength**: AWS dentro da rede **5G** da operadora.
+
+## Explicação
+
+Quanto mais a AWS cuida, menos você controla. A prova quase sempre pede “menor esforço operacional”, então comece pelo mais gerenciado e só desça quando uma **restrição** obrigar.
+
+<Analogia>
+EC2 é ter carro: você escolhe tudo e cuida de tudo. Fargate é táxi: você diz aonde vai, sem se preocupar com o motor. Lambda é patinete por minuto: ótimo para trajetos curtos. Batch é a transportadora: você entrega mil caixas, e ela decide quantos caminhões usar.
+</Analogia>
+
+## Como decidir
+
+```mermaid-pt
+flowchart TD
+  I([Preciso rodar código]):::azul --> T{É curto e<br/>disparado por evento?}:::amarelo
+  T -->|sim| L[Lambda]:::menta
+  T -->|não| F{São muitos jobs<br/>em lote, em fila?}:::amarelo
+  F -->|sim| B[AWS Batch]:::destaque
+  F -->|não| G{Precisa de GPU, licença<br/>ou acesso ao sistema?}:::amarelo
+  G -->|sim| E[EC2]:::menta
+  G -->|não| C[Contêiner no Fargate]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  I([I need to run code]):::azul --> T{Is it short and<br/>event driven?}:::amarelo
+  T -->|yes| L[Lambda]:::menta
+  T -->|no| F{Many batch jobs<br/>in a queue?}:::amarelo
+  F -->|yes| B[AWS Batch]:::destaque
+  F -->|no| G{Needs GPU, a license<br/>or OS access?}:::amarelo
+  G -->|yes| E[EC2]:::menta
+  G -->|no| C[Container on Fargate]:::menta
+```
+
+## AWS Batch
+
+Você define um **job** (um contêiner com CPU e memória), coloca numa **fila** e escolhe um **ambiente de computação**: EC2, Spot ou Fargate. O Batch cria as máquinas, respeita dependências (“só rode B depois de A”), tenta de novo e **remove tudo** no fim. Você paga só os recursos usados.
+
+- Precisa de **GPU** ou de instância específica → ambiente com **EC2**.
+- Jobs menores, que devem começar rápido → **Fargate**.
+- Jobs que podem recomeçar → **Spot**.
+
+## Perto do usuário ou dentro do prédio
+
+<Comparacao titulo="AWS fora da região">
+
+|               | Onde fica                    | Palavra-chave                                  |
+| ------------- | ---------------------------- | ---------------------------------------------- |
+| **Outposts**  | No seu data center           | “Dados não podem sair”, “mesmas APIs no local” |
+| **Local Zone** | Numa cidade, longe da região | “Latência baixa em tal cidade”                |
+| **Wavelength** | Na rede da operadora        | “5G”, “celular”                                |
+| **CloudFront** | Em centenas de pontos       | “Cache”, “conteúdo para o mundo”               |
+
+</Comparacao>
+
+O Outposts continua **ligado a uma região**. Ele não é uma AWS isolada: a administração vem da região, e você cuida da energia, do espaço e da rede do prédio.
+
+## Outros nomes da lista oficial
+
+- **VMware Cloud on AWS**: levar máquinas VMware sem converter. A palavra “VMware vSphere” entrega.
+- **Serverless Application Repository**: biblioteca de aplicações serverless prontas.
+- **ECS Anywhere e EKS Anywhere**: contêineres nos **seus** servidores.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Batch para simulação, renderização e processamento noturno
+- Fargate para contêiner que roda mais do que o Lambda permite
+- Outposts quando a lei ou a latência prende você ao prédio
+
+</Usar>
+<Evitar>
+
+- Batch para responder a um usuário na hora: a fila pode demorar
+- Lambda para trabalho contínuo de horas
+- Outposts só para “ter nuvem híbrida”, sem exigência local
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+**Batch no Fargate não tem GPU.** Se o enunciado cita GPU, o ambiente é EC2.
+</Atencao>
+
+<Atencao>
+O limite do Lambda que a prova conhece é **15 minutos**. A AWS lançou opções mais longas, mas “job de horas” continua apontando para Batch, Fargate ou EC2.
+</Atencao>
+
+<Dica>
+“Enviar o código e não pensar na infraestrutura” + “ainda acessar as instâncias” → **Beanstalk**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Curto → Lambda, contêiner → Fargate, controle ou GPU → EC2, lote longo → Batch; prédio → Outposts, cidade → Local Zone, 5G → Wavelength.</Resumo>
