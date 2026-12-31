@@ -1,0 +1,232 @@
+---
+title: "Contêineres: ECS, EKS, Fargate e ECR"
+domain: performance
+order: 1
+tags: [ecs, eks, fargate, ecr, container, docker, kubernetes, fargate-spot, task-role]
+relatedServices: [iam-roles, elb-load-balancers, efs-fundamentos, ec2-auto-scaling, lambda-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon ECS?"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html"
+  - title: "AWS Fargate no ECS"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+  - title: "Fargate e Fargate Spot"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html"
+  - title: "Task role"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"
+  - title: "Task execution role"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html"
+  - title: "Armazenamento para tasks (EFS, EBS, FSx)"
+    url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_data_volumes.html"
+  - title: "O que é o Amazon EKS?"
+    url: "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+  - title: "VPC endpoints do ECR"
+    url: "https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html"
+flashcards:
+  - id: ecs-fargate-vs-ec2
+    front: "No ECS, como decidir entre Fargate e instâncias EC2?"
+    back: "Não quer cuidar de servidores → Fargate. Precisa controlar a máquina (GPU, tipo de instância, software no host) → EC2."
+    why: "O ECS é quem organiza os contêineres. Fargate e EC2 são o lugar onde eles rodam."
+  - id: ecs-vs-eks
+    front: "Uma empresa já usa Kubernetes no data center e quer ir para a AWS sem reescrever os manifestos nem trocar as ferramentas. ECS ou EKS?"
+    back: "EKS: é o Kubernetes gerenciado pela AWS."
+    why: "Sem Kubernetes no enunciado e com “mais simples”, a resposta tende a ser ECS com Fargate."
+  - id: ecs-execution-role
+    front: "Uma task do ECS nem inicia: ela não consegue baixar a imagem do ECR nem ler a senha no Secrets Manager. Qual role corrigir?"
+    back: "A task execution role: é a que o ECS usa para preparar a task (baixar a imagem, buscar segredos, enviar logs)."
+    why: "A task role é outra: dá permissão ao código que já está rodando, como ler um bucket."
+  - id: ecs-fargate-spot
+    front: "Um lote de contêineres processa imagens à noite e pode ser interrompido e refeito. A equipe não quer servidores. Como pagar menos?"
+    back: "Fargate Spot: usa capacidade ociosa com desconto e avisa 2 minutos antes de interromper."
+  - id: ecs-efs
+    front: "Várias tasks no Fargate, em AZs diferentes, precisam ler e gravar os mesmos arquivos, que não podem sumir quando a task termina. O que usar?"
+    back: "Amazon EFS montado nas tasks."
+    why: "O disco que vem com a task é temporário. O EFS é compartilhado e permanente."
+  - id: ecs-duas-escalas
+    front: "Um serviço ECS em EC2 aumentou o número de tasks, mas as novas ficam pendentes por falta de espaço. O que faltou?"
+    back: "Escalar também as instâncias, com um capacity provider ligado ao Auto Scaling group."
+    why: "Em EC2 há duas escalas: tasks (Service Auto Scaling) e máquinas. No Fargate, só a de tasks."
+  - id: ecs-ecr-privado
+    front: "Tasks no Fargate em subnets privadas, sem saída para a internet, precisam baixar imagens do ECR. O que criar na VPC?"
+    back: "Interface endpoints do ECR e um gateway endpoint do S3."
+    why: "O ECR guarda as camadas das imagens no S3. Sem o endpoint do S3, o download trava no meio."
+  - id: ecs-on-premises
+    front: "A empresa precisa rodar contêineres nos próprios servidores, usando o mesmo painel do ECS. O que usar?"
+    back: "ECS Anywhere: registra servidores locais no cluster do ECS."
+    why: "Se a empresa usa Kubernetes, a opção é o EKS Anywhere ou o EKS Hybrid Nodes."
+quiz:
+  - id: ecsq-menos-operacao
+    question: "Uma startup tem uma API em contêiner com tráfego que varia muito. A equipe é pequena, não conhece Kubernetes e não quer aplicar patches em servidores. Qual opção?"
+    answer: C
+    options:
+      - text: "EKS com nós EC2 administrados pela equipe."
+        why: "Exige conhecer Kubernetes e cuidar dos nós."
+      - text: "ECS com instâncias EC2 num Auto Scaling group."
+        why: "Funciona, mas a equipe teria que cuidar das instâncias."
+      - text: "ECS com Fargate e Service Auto Scaling, atrás de um ALB."
+        why: "Sem servidores para cuidar, e o número de tasks acompanha o tráfego."
+      - text: "Docker instalado à mão numa EC2 grande."
+        why: "Não escala sozinho, e a queda da instância derruba a API."
+  - id: ecsq-role
+    question: "Uma task no Fargate inicia normalmente, mas recebe Access Denied ao gravar num bucket S3. O que corrigir, seguindo o menor privilégio?"
+    answer: B
+    options:
+      - text: "Dar permissão de escrita no S3 à task execution role."
+        why: "Ela serve para iniciar a task. O código da aplicação não usa essa role."
+      - text: "Dar permissão de escrita naquele bucket à task role."
+        why: "É a role que a aplicação dentro do contêiner usa."
+      - text: "Guardar uma access key dentro da imagem."
+        why: "Expõe uma credencial permanente a quem tiver acesso à imagem."
+      - text: "Criar um instance profile no cluster."
+        why: "No Fargate não há instância sua para receber um instance profile."
+  - id: ecsq-gpu
+    question: "Um contêiner precisa de uma instância com GPU e de um agente instalado no servidor. A empresa quer continuar usando o ECS. Onde rodar?"
+    answer: D
+    options:
+      - text: "Fargate."
+        why: "Você não escolhe a máquina nem instala software nela."
+      - text: "Fargate Spot."
+        why: "É o Fargate mais barato, com os mesmos limites."
+      - text: "Lambda com imagem de contêiner."
+        why: "Não dá acesso ao servidor nem à GPU."
+      - text: "Instâncias EC2 com GPU no cluster do ECS."
+        why: "Você escolhe o tipo da instância e controla o que é instalado nela."
+  - id: ecsq-lote-barato
+    question: "Um processamento noturno roda 50 contêineres por 2 horas. Ele salva o progresso no S3 e pode parar e continuar depois. A empresa quer o menor custo sem administrar servidores. O que usar?"
+    answer: A
+    options:
+      - text: "Tasks do ECS no Fargate Spot."
+        why: "O trabalho aceita interrupção, e o desconto é grande."
+      - text: "Tasks do ECS no Fargate comum."
+        why: "Funciona, mas paga o preço cheio por algo que tolera interrupção."
+      - text: "Instâncias EC2 reservadas."
+        why: "O compromisso é de 24 horas por dia, para 2 horas de uso, e há servidores para cuidar."
+      - text: "Um cluster EKS ligado o tempo todo."
+        why: "Paga pelo cluster mesmo sem trabalho."
+  - id: ecsq-az
+    question: "Um site roda numa única task do ECS no Fargate. Quando a AZ teve um problema, ele saiu do ar. Qual mudança resolve?"
+    answer: C
+    options:
+      - text: "Dar mais CPU e memória à task."
+        why: "Continua sendo uma task só, numa AZ só."
+      - text: "Trocar o Fargate por uma EC2 maior."
+        why: "Uma máquina maior também cai junto com a AZ."
+      - text: "Um serviço do ECS com duas ou mais tasks em AZs diferentes, atrás de um ALB."
+        why: "O ALB manda o tráfego para as tasks saudáveis, e o serviço repõe as que caírem."
+      - text: "Guardar a imagem em duas regiões no ECR."
+        why: "Protege a imagem. Não mantém o site no ar."
+---
+
+## Definição
+
+<Definicao>
+Um **contêiner** é um pacote com a aplicação e tudo de que ela precisa para rodar igual em qualquer lugar. O **ECS** e o **EKS** organizam os contêineres (quantos rodam, onde, o que fazer se um cair). O **Fargate** é onde eles rodam **sem servidor para cuidar**. O **ECR** guarda as imagens.
+</Definicao>
+
+## Pontos-chave
+
+- **ECS** = orquestrador da AWS, simples. **EKS** = **Kubernetes** gerenciado.
+- **Fargate** = sem servidores. Funciona com o ECS **e** com o EKS.
+- **EC2** = quando você precisa controlar a máquina (GPU, agente, tipo de instância).
+- ==**Task role**== = permissões do código. ==**Execution role**== = baixar a imagem, ler segredos, enviar logs.
+- **Fargate Spot** = barato, para trabalho que aceita interrupção (aviso de 2 minutos).
+- Arquivos compartilhados entre tasks → **EFS**.
+- O **ECR** examina imagens em busca de falhas e apaga as antigas com lifecycle policy.
+
+## Explicação
+
+São duas escolhas separadas, e a prova gosta de misturá-las:
+
+1. **Quem organiza?** ECS ou EKS.
+2. **Onde roda?** Fargate ou EC2.
+
+Qualquer combinação é possível. Por isso, “ECS ou Fargate?” não é uma escolha: o mais comum é ECS **com** Fargate.
+
+No ECS, a **task definition** é a receita (imagem, CPU, memória, portas). A **task** é uma cópia rodando. O **service** mantém o número certo de tasks no ar e as liga ao load balancer.
+
+<Analogia>
+Pense numa cozinha. A imagem é a receita congelada, guardada no freezer (ECR). O ECS é o chef que decide quantos pratos fazer. O EKS é um chef que segue o método internacional Kubernetes. Com EC2, a cozinha é sua: você limpa e conserta o fogão. Com Fargate, você aluga uma cozinha pronta e paga só pelo tempo de preparo.
+</Analogia>
+
+## Task role e execution role
+
+|                    | Task execution role                               | Task role                               |
+| ------------------ | ------------------------------------------------- | --------------------------------------- |
+| Quem usa           | O ECS, para **iniciar** a task                    | O **seu código**, já rodando            |
+| Exemplos           | Baixar do ECR, ler segredos, enviar logs          | Ler o S3, gravar no DynamoDB            |
+| Sintoma do erro    | A task **nem inicia**                             | A task roda e recebe **Access Denied**  |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- ECS + Fargate: contêineres com o mínimo de operação
+- EKS: a empresa já usa Kubernetes ou quer levar a mesma base para outra nuvem
+- ECS + EC2: GPU, controle do servidor, uso constante com desconto de reserva
+
+</Usar>
+<Evitar titulo="Não use">
+
+- EKS só porque “é contêiner”: sem Kubernetes no enunciado, é complexidade a mais
+- Fargate quando for preciso acessar o servidor
+- Disco da task para dados que não podem sumir → EFS, S3 ou banco
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Onde rodar o código">
+
+|                     | Lambda                  | Fargate                       | EC2                          |
+| ------------------- | ----------------------- | ----------------------------- | ---------------------------- |
+| Duração             | Até 15 minutos          | Sem limite                    | Sem limite                   |
+| Você cuida de       | Só o código             | A imagem do contêiner         | Servidor, sistema e patches  |
+| Paga por            | Chamada e tempo         | CPU e memória da task         | Instância ligada             |
+| Palavra-chave       | “evento”, “curto”       | “contêiner sem servidor”      | “GPU”, “controle do host”    |
+
+</Comparacao>
+
+Existe também o **ECS Managed Instances**: a AWS cuida das instâncias EC2 (patches, escala), e você ainda escolhe recursos como GPU. É novo e raro nas questões.
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  E[(ECR · imagens)]:::cinza --> S([ECS service]):::destaque
+  U([Usuários]):::azul --> A[ALB]:::lilas
+  A --> T1[Task · AZ a]:::menta
+  A --> T2[Task · AZ b]:::menta
+  S -.->|mantém no ar| T1
+  S -.->|mantém no ar| T2
+```
+
+```mermaid-en
+flowchart TD
+  E[(ECR · images)]:::cinza --> S([ECS service]):::destaque
+  U([Users]):::azul --> A[ALB]:::lilas
+  A --> T1[Task · AZ a]:::menta
+  A --> T2[Task · AZ b]:::menta
+  S -.->|keeps running| T1
+  S -.->|keeps running| T2
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Contêiner” + “menor esforço de operação” → **Fargate**. As alternativas com EC2 ou nós do EKS funcionam, mas deixam servidores para cuidar.
+</Atencao>
+
+<Atencao>
+Trabalho de **mais de 15 minutos** não cabe no Lambda. Em contêiner e sem servidor, a resposta é **Fargate**.
+</Atencao>
+
+<Dica>
+Task **não inicia** → execution role (ou falta de rota até o ECR). Task **roda e é negada** → task role.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>ECS (simples) ou EKS (Kubernetes) organizam os contêineres; Fargate roda sem servidor, e EC2 é para quando você precisa controlar a máquina.</Resumo>

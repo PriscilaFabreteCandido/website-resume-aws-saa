@@ -1,0 +1,211 @@
+---
+title: "EBS vs EFS: qual a diferença e como escolher"
+topic: EFS
+domain: performance
+order: 3
+tags: [ebs, efs, comparacao, armazenamento, ec2, nfs, multi-attach]
+relatedServices: [ebs-volumes, efs-fundamentos, efs-precos, fsx-fundamentos, s3-classes]
+status: estudando
+updatedAt: 2026-12-26
+references:
+  - title: "Volumes do Amazon EBS"
+    url: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html"
+  - title: "EBS Multi-Attach"
+    url: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  - title: "Volumes EBS Multi-AZ"
+    url: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-multi-az-volumes.html"
+  - title: "O que é o Amazon EFS?"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+  - title: "Como o EFS funciona"
+    url: "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+flashcards:
+  - id: ebsefs-upload-some
+    front: "Um site roda em 2 EC2 atrás de um ALB, cada uma com seu EBS. O usuário envia uma foto e, ao recarregar, às vezes ela some. Por quê, e como resolver?"
+    back: "A foto ficou no EBS de uma só instância, e o ALB às vezes manda o usuário para a outra. Solução: guardar as fotos num EFS montado nas duas."
+    why: "Macete: “às vezes aparece, às vezes some” + várias EC2 = cada uma tem o seu disco. Se a aplicação puder usar a API do S3, ele também resolve e é mais barato."
+  - id: ebsefs-banco-ec2
+    front: "Um banco de dados roda numa única EC2 e precisa da menor latência possível, com dados persistentes. EBS ou EFS?"
+    back: "EBS (gp3 ou io2). Um só servidor + banco + baixa latência = disco em bloco."
+    why: "O EFS é acessado pela rede como pasta compartilhada: tem mais latência por operação e custa mais por GB, sem ganho quando só uma máquina usa."
+  - id: ebsefs-tamanho
+    front: "Não dá para prever quanto os arquivos vão crescer, e ninguém quer gerenciar o tamanho do disco. O que muda entre EBS e EFS?"
+    back: "No EBS você escolhe o tamanho e aumenta quando precisa (não dá para diminuir o volume). O EFS cresce e encolhe sozinho, e cobra pelo que está guardado."
+quiz:
+  - id: ebsefsq-uploads
+    question: "Um CMS roda em instâncias Linux num Auto Scaling group em três AZs. Cada instância guarda os uploads no próprio EBS, e os usuários veem arquivos diferentes a cada acesso. A aplicação só sabe gravar em pastas. O que resolve com menos mudança?"
+    answer: B
+    options:
+      - text: "Copiar os volumes entre as instâncias com snapshots de hora em hora."
+        why: "Os arquivos ficariam até uma hora diferentes, e cada snapshot vira um volume novo. Não é compartilhamento."
+      - text: "Mover os uploads para um Amazon EFS e montar em todas as instâncias."
+        why: "Todas as instâncias, em qualquer AZ, veem a mesma pasta. A aplicação continua gravando em pastas."
+      - text: "Usar um volume io2 com Multi-Attach para o grupo todo."
+        why: "O Multi-Attach só liga instâncias da mesma AZ e exige sistema de arquivos de cluster."
+      - text: "Trocar os volumes para gp3 com mais IOPS."
+        why: "Deixa o disco mais rápido, mas cada instância continua com o seu."
+  - id: ebsefsq-banco
+    question: "Uma empresa instala um banco de dados numa única EC2. Ele faz muitas leituras e gravações pequenas e aleatórias e precisa de latência baixa e constante. Qual armazenamento persistente é o mais indicado?"
+    answer: D
+    options:
+      - text: "Amazon EFS em modo Elastic."
+        why: "É uma pasta compartilhada pela rede, com mais latência por operação. Não há várias máquinas para justificar."
+      - text: "Amazon S3."
+        why: "Guarda objetos por API. Um banco numa EC2 precisa de um disco em bloco."
+      - text: "Instance store."
+        why: "É muito rápido, mas os dados somem ao parar a instância. A questão pede persistente."
+      - text: "Um volume EBS com IOPS provisionado."
+        why: "Disco em bloco, persistente, com latência baixa e IOPS garantido: o caso clássico do EBS."
+  - id: ebsefsq-cluster
+    question: "Um software de cluster precisa que quatro instâncias Nitro, na mesma AZ, gravem no mesmo disco em bloco. O software já controla as gravações simultâneas. O que usar?"
+    answer: A
+    options:
+      - text: "Um volume EBS io2 com Multi-Attach."
+        why: "Liga o mesmo volume em bloco a várias instâncias Nitro da mesma AZ, e o software cuida da concorrência."
+      - text: "Amazon EFS."
+        why: "É compartilhado, mas entrega arquivos por NFS. O software exige disco em bloco."
+      - text: "Um volume EBS gp3 anexado às quatro instâncias."
+        why: "O gp3 não tem Multi-Attach: só io1 e io2 entre os tipos clássicos."
+      - text: "Quatro volumes EBS com cópia por snapshot."
+        why: "São quatro discos separados. Ninguém grava no mesmo volume."
+  - id: ebsefsq-outra-az
+    question: "Uma EC2 com dados num volume EBS comum (de uma AZ) precisa ser recriada em outra AZ da mesma região, com os mesmos dados. O que fazer?"
+    answer: C
+    options:
+      - text: "Desanexar o volume e anexar na instância da outra AZ."
+        why: "O volume só pode ser anexado a instâncias da AZ em que ele está."
+      - text: "Criar um mount target do volume na outra AZ."
+        why: "Mount target é do EFS. O EBS não tem."
+      - text: "Criar um snapshot e restaurar um volume novo na outra AZ."
+        why: "O snapshot é regional, então pode virar volume em qualquer AZ da região."
+      - text: "Ligar o Multi-Attach no volume."
+        why: "O Multi-Attach não sai da AZ do volume."
+  - id: ebsefsq-custo
+    question: "Uma única instância Linux usa 200 GB de forma constante e com acesso diário. Nenhuma outra máquina precisa dos dados. Hoje eles estão num EFS Standard. Como baixar o custo sem mudar a aplicação?"
+    answer: B
+    options:
+      - text: "Mudar o EFS para o modo Provisioned."
+        why: "O modo de throughput não baixa o preço por GB e ainda cobra pela vazão provisionada."
+      - text: "Mover os dados para um volume EBS gp3 anexado à instância."
+        why: "Sem compartilhamento, o EFS é gasto à toa. O gp3 custa bem menos por GB e a aplicação continua usando pastas."
+      - text: "Mover os dados para o EFS Archive."
+        why: "O Archive é para arquivos quase nunca abertos. Com acesso diário, a cobrança de leitura pesa."
+      - text: "Mover os dados para o S3 Glacier Deep Archive."
+        why: "A recuperação leva horas e a aplicação teria que mudar."
+---
+
+## Definição
+
+<Definicao>
+O **EBS** é o **disco** de uma instância: armazenamento em bloco, dentro de uma AZ. O **EFS** é uma **pasta de rede**: armazenamento de arquivos (NFS) que várias máquinas Linux, de várias AZs, usam ao mesmo tempo.
+</Definicao>
+
+## Pontos-chave
+
+- **Uma máquina** precisa de disco → **EBS**. **Várias máquinas** precisam dos mesmos arquivos → **EFS**.
+- O EBS atende ==uma AZ==. O EFS Regional atende ==várias AZs==.
+- No EBS você **escolhe o tamanho**. O EFS **cresce e encolhe sozinho**.
+- O EBS tem **menor latência** e serve de **disco de boot**. O EFS não serve de boot.
+- O EFS Standard custa **bem mais por GB**: vale a pena quando há compartilhamento.
+- **Nenhum dos dois é a resposta para pasta Windows (SMB)**: aí é **FSx for Windows**.
+
+<Analogia>
+O EBS é o HD dentro do seu computador: rápido, mas só você usa. O EFS é a pasta compartilhada da empresa: qualquer pessoa, de qualquer andar, abre o mesmo arquivo.
+</Analogia>
+
+## Explicação
+
+Veja a mesma situação nos dois serviços: a instância da AZ a grava um arquivo, e a instância da AZ b tenta ler.
+
+<EbsVsEfs />
+
+**No EBS**, o arquivo fica no disco daquela instância. A outra não tem como abrir. Para levar os dados a outra AZ, você faz um **snapshot** e cria um volume novo lá. É uma cópia: dali em diante, cada volume segue o seu caminho.
+
+**No EFS**, o arquivo fica no file system. Cada AZ tem um **mount target**, e todas as instâncias enxergam a mesma pasta na hora.
+
+## Comparação
+
+<Comparacao titulo="EBS vs EFS, ponto a ponto">
+
+| | EBS | EFS |
+| --- | --- | --- |
+| Tipo | Bloco (disco) | Arquivos (NFS) |
+| Quem usa | 1 instância por vez (exceção: Multi-Attach) | Milhares ao mesmo tempo |
+| Alcance | Uma AZ | Várias AZs (ou uma, no One Zone) |
+| Sistema | Linux e Windows | Só Linux |
+| Tamanho | Você define; dá para aumentar, não diminuir | Cresce e encolhe sozinho |
+| Cobrança | Pelo tamanho provisionado, mesmo vazio | Pelo que está guardado |
+| Preço por GB | Menor (gp3) | Maior no Standard; IA e Archive são baratos |
+| Latência | A menor, boa para banco | Baixa, mas maior que a do EBS |
+| Disco de boot | Sim (SSD) | Não |
+| Acesso pela rede | Não usa security group | Security group na porta 2049 |
+| Backup | Snapshot | AWS Backup e Replication |
+| Criptografar depois de criado | Copiar o snapshot com criptografia | Criar outro EFS e copiar os dados |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Escolha EBS quando">
+
+- É o disco de boot da EC2
+- Um banco de dados roda numa EC2
+- Só uma instância usa os dados
+- O enunciado fala em IOPS ou latência muito baixa
+
+</Usar>
+<Usar titulo="Escolha EFS quando">
+
+- Várias EC2 Linux leem e gravam os mesmos arquivos
+- As instâncias estão em AZs diferentes ou num Auto Scaling group
+- Lambda, ECS ou EKS precisam de uma pasta permanente
+- Ninguém sabe quanto os dados vão crescer
+
+</Usar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A([Onde guardar os dados?]):::azul --> B{Mais de uma<br/>máquina usa?}:::amarelo
+  B -->|Não| EBS[EBS]:::destaque
+  B -->|Sim| C{Precisa de disco<br/>em bloco?}:::amarelo
+  C -->|Sim, na mesma AZ| MA[EBS io2 com<br/>Multi-Attach]:::lilas
+  C -->|Não, são arquivos| D{Linux ou<br/>Windows?}:::amarelo
+  D -->|Linux| EFS[EFS]:::destaque
+  D -->|Windows| FSX[FSx for Windows]:::lilas
+```
+
+```mermaid-en
+flowchart TD
+  A([Where to store the data?]):::azul --> B{More than one<br/>machine uses it?}:::amarelo
+  B -->|No| EBS[EBS]:::destaque
+  B -->|Yes| C{Needs block<br/>storage?}:::amarelo
+  C -->|Yes, same AZ| MA[EBS io2 with<br/>Multi-Attach]:::lilas
+  C -->|No, just files| D{Linux or<br/>Windows?}:::amarelo
+  D -->|Linux| EFS[EFS]:::destaque
+  D -->|Windows| FSX[FSx for Windows]:::lilas
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+**Multi-Attach não é EFS.** Ele liga um volume io1 ou io2 a até 16 instâncias, mas todas na **mesma AZ** e com software que controle as gravações simultâneas. Apareceu “várias AZs” → EFS.
+</Atencao>
+
+<Atencao>
+**O EBS pode ser Multi-AZ agora, e isso não o transforma em EFS.** A AWS lançou volumes gp3 e io2 com uma cópia de reserva em outra AZ. Só a cópia ativa pode ser usada; a reserva só entra depois de um failover. Serve para resistir à queda de uma AZ, não para compartilhar arquivos. Materiais antigos dizem “EBS fica em uma AZ só”, e essa continua sendo a regra do volume comum.
+</Atencao>
+
+<Atencao>
+“O mais barato” não é sempre o EBS. Um volume de 1 TB com 50 GB usados cobra 1 TB. No EFS você paga só os 50 GB. E, se os arquivos podem ser acessados por API, o **S3** costuma ganhar dos dois.
+</Atencao>
+
+<Dica>
+“Compartilhado”, “várias instâncias”, “várias AZs”, “NFS”, “POSIX” → EFS. “Boot”, “banco de dados numa EC2”, “IOPS”, “uma instância” → EBS.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>EBS é o disco de uma máquina numa AZ; EFS é a pasta Linux que várias máquinas, em várias AZs, usam ao mesmo tempo.</Resumo>

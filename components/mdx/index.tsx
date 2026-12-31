@@ -9,11 +9,13 @@ import { RdsRestaurante } from "@/components/mdx/RdsRestaurante";
 import { S3Chaves } from "@/components/mdx/S3Chaves";
 import { S3Lifecycle } from "@/components/mdx/S3Lifecycle";
 import { EfsClasses, EfsMultiAz } from "@/components/mdx/EfsDiagrams";
+import { EbsVsEfs } from "@/components/mdx/EbsVsEfs";
 import { CacheAside } from "@/components/mdx/CacheAside";
 import { DrEstrategias } from "@/components/mdx/DrEstrategias";
 import { EnvelopeKms } from "@/components/mdx/EnvelopeKms";
 import { GaRede } from "@/components/mdx/GaRede";
 import { SqsCiclo } from "@/components/mdx/SqsCiclo";
+import { StepFluxo } from "@/components/mdx/StepFluxo";
 import { StatefulStateless } from "@/components/mdx/StatefulStateless";
 import { VpcArquitetura } from "@/components/mdx/VpcArquitetura";
 import { SgFlow } from "@/components/mdx/SgFlow";
@@ -75,6 +77,7 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     // Global Accelerator: internet pública (muitos saltos) vs edge + rede da AWS (animado).
     GaRede: () => <GaRede lang={lang} />,
     // KMS: envelope encryption (animado).
+    StepFluxo: () => <StepFluxo lang={lang} />,
     DrEstrategias: () => <DrEstrategias lang={lang} />,
     EnvelopeKms: () => <EnvelopeKms lang={lang} />,
     VpcArquitetura: () => <VpcArquitetura lang={lang} />,
@@ -82,6 +85,8 @@ export function getMdxComponents(dict: Dictionary, lang: Locale): MDXComponents 
     S3Lifecycle: () => <S3Lifecycle lang={lang} />,
     EfsMultiAz: () => <EfsMultiAz lang={lang} />,
     EfsClasses: () => <EfsClasses lang={lang} />,
+    // EBS vs EFS: a outra AZ tenta ler o arquivo gravado (animado).
+    EbsVsEfs: () => <EbsVsEfs lang={lang} />,
 
     // RDS e Aurora: "vídeo" da analogia do restaurante (Multi-AZ, read replica, banco de dev).
     RdsRestaurante: () => <RdsRestaurante lang={lang} />,

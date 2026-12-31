@@ -7,7 +7,9 @@ import { useSyncExternalStore } from "react";
  * Como no progresso, toda leitura e escrita fica em try/catch.
  */
 
-const STORAGE_KEY = "saa-review:exams:v1";
+/** v2: em 29/12/2026 todas as questões foram trocadas por outras mais difíceis; as notas da v1 não valem para elas. */
+const STORAGE_KEY = "saa-review:exams:v2";
+const OLD_KEY = "saa-review:exams:v1";
 
 /** Referência de aprovação: a prova real pede 720 de 1000 (nota ajustada, não é porcentagem exata). */
 export const PASS_MARK = 0.72;
@@ -95,6 +97,7 @@ export function updateExam(slug: string, fn: (rec: ExamRecord) => ExamRecord): v
 export function clearExams(): void {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(OLD_KEY);
   } catch {
     // sem armazenamento: basta zerar a memória
   }

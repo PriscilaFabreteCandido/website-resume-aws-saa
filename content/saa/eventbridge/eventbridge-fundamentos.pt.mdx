@@ -1,0 +1,229 @@
+---
+title: "EventBridge: reagir a eventos e agendar tarefas"
+domain: resilience
+order: 1
+tags: [eventbridge, eventos, event-bus, regras, scheduler, cron, pipes, saas, cloudwatch-events]
+relatedServices: [sns-fundamentos, step-functions-fundamentos, lambda-fundamentos, sqs-fundamentos, deteccao-ameacas]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o Amazon EventBridge?"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html"
+  - title: "O que é o EventBridge Scheduler?"
+    url: "https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html"
+  - title: "Tipos de agendamento"
+    url: "https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html"
+  - title: "Archive e replay"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+  - title: "Eventos de parceiros SaaS"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-saas.html"
+  - title: "Novas tentativas de entrega"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-retry-policy.html"
+  - title: "Eventos entre contas"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html"
+  - title: "EventBridge Pipes"
+    url: "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html"
+flashcards:
+  - id: eb-agendar
+    front: "Uma função Lambda precisa rodar todo dia às 6h, sem servidor. O que usar?"
+    back: "EventBridge Scheduler com uma expressão cron."
+    why: "Aceita fuso horário e também agendamento único (rodar uma vez numa data). Trocar um cron em EC2 por isso é questão clássica."
+  - id: eb-reagir
+    front: "Sempre que uma EC2 mudar para o estado “stopped”, a equipe quer rodar uma correção automática. Como, sem ficar consultando a API?"
+    back: "Uma regra no EventBridge que filtra esse evento da EC2 e chama um Lambda."
+    why: "Os serviços da AWS já mandam eventos para o EventBridge. Basta criar a regra."
+  - id: eb-vs-sns
+    front: "EventBridge ou SNS para avisar vários sistemas?"
+    back: "Eventos da AWS ou de SaaS, com filtro pelo conteúdo e muitos tipos de destino → EventBridge. Entrega simples a muitos assinantes, com SMS ou e-mail → SNS."
+  - id: eb-saas
+    front: "Uma empresa quer reagir na AWS a eventos de um sistema SaaS parceiro, como o Zendesk, sem criar uma API para recebê-los. O que usar?"
+    back: "EventBridge com uma fonte de eventos de parceiro (partner event source)."
+  - id: eb-replay
+    front: "Um bug fez o consumidor tratar errado os eventos de ontem. Como processá-los de novo depois da correção?"
+    back: "Com archive e replay do EventBridge: o arquivo guarda os eventos e permite reenviá-los."
+    why: "O arquivo precisa existir antes do problema. SNS e SQS não reenviam o que já foi entregue e apagado."
+  - id: eb-pipes
+    front: "Mensagens de uma fila SQS devem ser filtradas, completadas com um dado extra e entregues ao Step Functions, com o mínimo de código. O que usar?"
+    back: "EventBridge Pipes: liga uma origem a um destino, com filtro e enriquecimento no meio."
+    why: "Pipes é um para um. O event bus é de muitos para muitos."
+  - id: eb-outra-conta
+    front: "Uma empresa com 30 contas quer tratar num só lugar os eventos de segurança de todas. Como juntar?"
+    back: "Cada conta tem uma regra que envia os eventos para o event bus de uma conta central, cuja policy aceita a organização."
+  - id: eb-dlq
+    front: "O destino de uma regra do EventBridge ficou fora do ar por mais de um dia, e eventos sumiram. Como evitar?"
+    back: "Configurar uma DLQ (fila SQS) na regra."
+    why: "Por padrão, o EventBridge tenta por 24 horas e depois descarta o evento."
+quiz:
+  - id: ebq-cron
+    question: "Uma EC2 pequena fica ligada o mês todo só para rodar um script de 2 minutos à meia-noite. Como reduzir o custo e a administração?"
+    answer: A
+    options:
+      - text: "EventBridge Scheduler chamando uma função Lambda."
+        why: "Sem servidor, e só paga os 2 minutos por dia."
+      - text: "Uma instância reservada."
+        why: "Diminui o preço, mas continua pagando por 24 horas e cuidando do servidor."
+      - text: "Uma fila SQS que chama o Lambda."
+        why: "A fila não tem horário. Algo ainda teria que mandar a mensagem à meia-noite."
+      - text: "Um serviço ECS com uma task sempre ligada."
+        why: "Continua pagando 24 horas por 2 minutos de trabalho."
+  - id: ebq-saas
+    question: "Eventos de um CRM SaaS parceiro da AWS devem disparar fluxos diferentes conforme o tipo e a região do cliente. Qual opção tem menos código?"
+    answer: C
+    options:
+      - text: "Uma API no API Gateway que recebe webhooks e um Lambda que decide o destino."
+        why: "Funciona, mas a API e a lógica de decisão ficam por sua conta."
+      - text: "Um Lambda que consulta o CRM a cada minuto."
+        why: "Atrasa os eventos e gasta chamadas à toa."
+      - text: "EventBridge com a fonte do parceiro e regras que filtram pelo conteúdo."
+        why: "Recebe os eventos direto, e cada regra manda para um destino."
+      - text: "Kinesis Data Streams."
+        why: "É para alto volume de dados contínuos. Os consumidores teriam que filtrar."
+  - id: ebq-reagir
+    question: "A equipe quer que um tópico SNS avise sempre que uma tarefa do ECS parar com erro. Qual a solução mais simples?"
+    answer: D
+    options:
+      - text: "Um script que lista as tarefas a cada 5 minutos."
+        why: "Atrasa o aviso e exige manter um script."
+      - text: "Alterar a aplicação para publicar no SNS antes de cair."
+        why: "Se ela cair de repente, não dá tempo de avisar."
+      - text: "Ler o CloudTrail todo dia."
+        why: "Registra chamadas de API e não avisa na hora."
+      - text: "Uma regra do EventBridge para a mudança de estado da tarefa, com o SNS como destino."
+        why: "O ECS já envia esse evento. A regra só filtra e encaminha."
+  - id: ebq-reprocessar
+    question: "Uma arquitetura de eventos precisa permitir que um sistema novo receba também os eventos das últimas semanas. O que oferece isso com menos trabalho?"
+    answer: B
+    options:
+      - text: "SNS com assinatura do sistema novo."
+        why: "O assinante só recebe mensagens publicadas depois da assinatura."
+      - text: "EventBridge com archive e replay."
+        why: "Os eventos arquivados podem ser reenviados quando o sistema entrar."
+      - text: "SQS com retenção no máximo."
+        why: "A mensagem é apagada depois que o primeiro consumidor a processa."
+      - text: "Lambda gravando cada evento num arquivo."
+        why: "Funciona, mas você teria que criar o reenvio também."
+  - id: ebq-pedidos
+    question: "Quando um pedido é pago, estoque, nota fiscal e entrega devem agir, sem ordem entre eles. Pedidos acima de R$ 10.000 também vão para a análise de fraude. O que usar?"
+    answer: C
+    options:
+      - text: "Uma fila SQS Standard para todos."
+        why: "Cada mensagem iria para apenas um dos sistemas."
+      - text: "Step Functions com quatro etapas em sequência."
+        why: "Não há ordem entre os sistemas. Um atrasaria o outro."
+      - text: "EventBridge, com regras por sistema e uma que filtra pelo valor do pedido."
+        why: "Cada sistema reage sozinho, e a regra de fraude só pega os valores altos."
+      - text: "Um Lambda que chama os quatro sistemas."
+        why: "Junta tudo num ponto só, e cada mudança mexe nesse código."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon EventBridge** recebe **eventos** (“algo aconteceu”), compara com as suas **regras** e entrega a quem precisa agir. Os eventos vêm dos serviços da AWS, das suas aplicações ou de sistemas SaaS. Ele também **agenda** tarefas, como um cron sem servidor.
+</Definicao>
+
+## Pontos-chave
+
+- **Event bus** = onde os eventos chegam. **Regra** = filtro + destino.
+- Os serviços da AWS **já enviam** eventos: estado da EC2, tarefa do ECS, achado do GuardDuty.
+- **Scheduler** = cron, intervalo ou uma única vez, com fuso horário.
+- **Archive e replay** = guardar e reenviar eventos.
+- **Pipes** = uma origem → filtro → um destino.
+- Recebe eventos de **SaaS** parceiros e de **outras contas**.
+- Entrega falhou? Tenta por ==**24 horas**== e descarta. Use uma **DLQ**.
+- Nome antigo: **CloudWatch Events**.
+
+## Explicação
+
+Sem eventos, um sistema precisa perguntar o tempo todo: “já mudou? e agora?”. Com o EventBridge, quem mudou **avisa**, e as regras decidem quem deve saber. Quem envia não conhece quem recebe. Para ligar um sistema novo, você cria uma regra e não mexe no resto.
+
+O filtro olha o **conteúdo**: “só pedidos acima de R$ 10.000”, “só alertas de gravidade alta”.
+
+<Analogia>
+É a central dos correios. As cartas chegam de todo lado (event bus). Os carteiros olham o envelope e aplicam as regras: contas vão para o financeiro, convites para o RH. O Scheduler é o despertador da central, e o archive é a sala onde ficam as cópias das cartas.
+</Analogia>
+
+## As três partes
+
+| Parte         | Para quê                                          | Exemplo                                        |
+| ------------- | ------------------------------------------------- | ---------------------------------------------- |
+| **Event bus** | Muitos eventos para muitos destinos, com regras   | EC2 parou → Lambda corrige                     |
+| **Scheduler** | Rodar algo num horário                            | Todo dia às 6h → Lambda gera o relatório       |
+| **Pipes**     | Uma origem para um destino, com filtro no meio    | SQS → filtra → Step Functions                  |
+
+A AWS lançou uma versão nova do event bus, com retenção e entrega em ordem, e passou a chamar a anterior, com regras e destinos, de **Classic**. A prova ainda fala do modelo de regras. Se o enunciado pedir **ordem garantida**, pense primeiro em **SQS FIFO** ou **SNS FIFO**.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Reagir a mudanças nos serviços da AWS
+- Tarefas agendadas sem servidor
+- Eventos de SaaS ou de várias contas
+- Destinos diferentes conforme o conteúdo
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Etapas em ordem, com decisão e espera → Step Functions
+- Guardar trabalho para processar no ritmo do consumidor → SQS
+- Mandar SMS ou e-mail → SNS
+- Volume contínuo e enorme de dados → Kinesis
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="EventBridge vs SNS">
+
+|                      | EventBridge                               | SNS                                  |
+| -------------------- | ----------------------------------------- | ------------------------------------ |
+| Origem dos eventos   | AWS, SaaS, suas aplicações                | Quem publicar no tópico              |
+| Destinos             | Muitos serviços da AWS e APIs externas    | SQS, Lambda, HTTP, e-mail, SMS, push |
+| Guardar e reenviar   | Sim, archive e replay                     | Só em tópicos FIFO                   |
+| Agendamento          | Sim, Scheduler                            | Não                                  |
+| Palavra-chave        | “quando o estado mudar”, “SaaS”, “cron”   | “notificar”, “fan-out”               |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  A[Serviços AWS]:::azul --> B([Event bus]):::destaque
+  S[SaaS parceiro]:::cinza --> B
+  M[Sua aplicação]:::lilas --> B
+  B -->|regra 1| L[Lambda]:::menta
+  B -->|regra 2| N[SNS · SQS]:::menta
+  B -->|regra 3| F[Step Functions]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  A[AWS services]:::azul --> B([Event bus]):::destaque
+  S[SaaS partner]:::cinza --> B
+  M[Your application]:::lilas --> B
+  B -->|rule 1| L[Lambda]:::menta
+  B -->|rule 2| N[SNS · SQS]:::menta
+  B -->|rule 3| F[Step Functions]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Um script consulta o estado a cada minuto” é quase sempre a alternativa **errada**. Se o serviço já envia o evento, use uma **regra do EventBridge**.
+</Atencao>
+
+<Atencao>
+Tarefa agendada de **mais de 15 minutos**: o Scheduler continua certo, mas o destino é uma **task no Fargate**, não o Lambda.
+</Atencao>
+
+<Dica>
+“CloudWatch Events” em material antigo = EventBridge. É o mesmo serviço, com outro nome.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>EventBridge entrega cada evento a quem precisa agir, com regras que filtram o conteúdo, e agenda tarefas sem servidor com o Scheduler.</Resumo>

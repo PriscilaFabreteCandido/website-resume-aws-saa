@@ -1,0 +1,219 @@
+---
+title: "Step Functions: coordenar várias etapas num fluxo"
+domain: resilience
+order: 1
+tags: [step-functions, workflow, orquestracao, serverless, saga, retry, express, state-machine]
+relatedServices: [lambda-fundamentos, eventbridge-fundamentos, sqs-fundamentos, api-gateway-fundamentos, ecs-eks-fargate]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "O que é o AWS Step Functions?"
+    url: "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html"
+  - title: "Standard ou Express"
+    url: "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+  - title: "Esperar um job ou uma resposta (callback)"
+    url: "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
+  - title: "Tratamento de erros: Retry e Catch"
+    url: "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+  - title: "Distributed Map"
+    url: "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html"
+flashcards:
+  - id: sf-standard-vs-express
+    front: "Step Functions Standard ou Express: como decidir?"
+    back: "Fluxo longo ou que não pode repetir (pagamento, aprovação) → Standard. Muitos fluxos curtos por segundo, que podem repetir sem problema → Express."
+    why: "Standard dura até 1 ano e cobra por transição. Express dura até 5 minutos e cobra por execução e duração."
+  - id: sf-aprovacao-humana
+    front: "Um fluxo de reembolso precisa parar até um gerente aprovar por e-mail, o que pode levar dias. Como fazer sem deixar nada rodando?"
+    back: "Step Functions Standard com espera por callback (task token): o fluxo pausa e só continua quando o token volta."
+  - id: sf-retry-catch
+    front: "Uma etapa às vezes falha porque um sistema externo oscila. Como tentar de novo sem escrever essa lógica em cada Lambda?"
+    back: "Com Retry (repetir com intervalo crescente) e Catch (desviar para um plano B) no próprio fluxo do Step Functions."
+  - id: sf-saga
+    front: "Uma viagem reserva voo, hotel e carro em serviços separados. Se o carro falhar, as outras reservas devem ser canceladas. Como montar?"
+    back: "Padrão saga no Step Functions: cada etapa tem uma ação que a desfaz, chamada pelo Catch em caso de erro."
+    why: "Não existe uma transação única entre serviços diferentes. A saga desfaz passo a passo."
+  - id: sf-lambda-15min
+    front: "Um processo em Lambda leva 40 minutos e pode ser dividido em partes. Como manter tudo serverless?"
+    back: "Dividir em várias funções Lambda, coordenadas pelo Step Functions."
+    why: "Se não der para dividir, rode a tarefa inteira no Fargate, que não tem limite de 15 minutos."
+  - id: sf-map
+    front: "É preciso processar milhões de objetos de um bucket S3, com milhares em paralelo, acompanhando as falhas. O que usar?"
+    back: "Step Functions com Distributed Map: lê a lista no S3 e dispara as execuções em paralelo."
+  - id: sf-sync
+    front: "Um Lambda inicia um job do Glue e fica perguntando se terminou, e às vezes estoura o tempo. Como melhorar?"
+    back: "Deixar o Step Functions iniciar o job com a integração .sync: ele espera o fim e segue para a próxima etapa, sem Lambda no meio."
+  - id: sf-vs-eventbridge
+    front: "Step Functions ou EventBridge: qual usar para ligar vários serviços?"
+    back: "Etapas em ordem, com alguém no comando → Step Functions. Avisar que algo aconteceu, e cada sistema reage por conta própria → EventBridge."
+    why: "O primeiro é orquestração (um maestro). O segundo é coreografia (cada um sabe a sua parte)."
+quiz:
+  - id: sfq-emprestimo
+    question: "Um pedido de empréstimo passa por análise de crédito, consulta a um sistema externo que falha às vezes e aprovação humana em até 5 dias. A empresa quer ver em que etapa cada pedido está. O que usar?"
+    answer: D
+    options:
+      - text: "Uma função Lambda que faz tudo e espera a aprovação."
+        why: "O Lambda para em 15 minutos."
+      - text: "Uma fila SQS entre cada etapa."
+        why: "Desacopla, mas a ordem, as decisões e o acompanhamento ficariam por conta do seu código."
+      - text: "Step Functions Express."
+        why: "Dura no máximo 5 minutos e não espera por callback."
+      - text: "Step Functions Standard, com Retry e espera por callback."
+        why: "Repete as falhas, espera dias pela aprovação e mostra o estado de cada execução."
+  - id: sfq-iot
+    question: "Sensores geram 50.000 eventos por segundo. Cada um passa por 3 transformações rápidas e é gravado no DynamoDB com o mesmo ID, então repetir não causa problema. Qual opção custa menos?"
+    answer: A
+    options:
+      - text: "Step Functions Express."
+        why: "Feito para alto volume e fluxos curtos, e a repetição não atrapalha aqui."
+      - text: "Step Functions Standard."
+        why: "Cobra por transição de estado. Nesse volume, ficaria caro."
+      - text: "Uma EC2 grande com um script."
+        why: "É um servidor para cuidar, e um ponto único de falha."
+      - text: "AWS Batch."
+        why: "É para lotes de trabalho, não para eventos contínuos em tempo real."
+  - id: sfq-saga
+    question: "Uma compra debita o cartão, baixa o estoque e agenda a entrega, cada um num serviço. Se o agendamento falhar, o débito e o estoque precisam ser desfeitos. Qual a melhor forma?"
+    answer: C
+    options:
+      - text: "Uma transação do RDS que cobre os três serviços."
+        why: "A transação do banco não alcança outros serviços."
+      - text: "Um tópico SNS que avisa os três ao mesmo tempo."
+        why: "Todos agiriam sem saber se os outros falharam."
+      - text: "Um fluxo no Step Functions com ações de compensação nos erros."
+        why: "É o padrão saga: em caso de falha, desfaz as etapas anteriores na ordem."
+      - text: "Repetir a compra até funcionar."
+        why: "Pode cobrar o cartão mais de uma vez."
+  - id: sfq-quarenta
+    question: "Uma função Lambda valida, transforma e carrega um arquivo, mas agora passa dos 15 minutos. As três partes são independentes e cada uma leva menos de 10 minutos. Qual a mudança com menos operação?"
+    answer: B
+    options:
+      - text: "Pedir aumento do limite de tempo do Lambda."
+        why: "O limite de 15 minutos não pode ser aumentado."
+      - text: "Separar em três funções coordenadas pelo Step Functions."
+        why: "Cada parte cabe no limite, e o fluxo cuida da ordem e dos erros."
+      - text: "Migrar tudo para uma EC2 ligada 24 horas."
+        why: "Resolve o tempo, mas cria um servidor para administrar."
+      - text: "Fazer uma função chamar a outra e esperar."
+        why: "A primeira continua rodando enquanto espera e estoura o tempo, além de pagar em dobro."
+  - id: sfq-ordem
+    question: "Quando um cliente se cadastra, cinco sistemas de equipes diferentes devem reagir, cada um do seu jeito e sem depender dos outros. Novos sistemas vão entrar. Qual serviço combina melhor?"
+    answer: A
+    options:
+      - text: "EventBridge, com um evento “cliente cadastrado” e uma regra por sistema."
+        why: "Os sistemas são independentes. Um novo só precisa de mais uma regra."
+      - text: "Step Functions, com as cinco etapas em sequência."
+        why: "Criaria um fluxo central que precisa mudar a cada sistema novo."
+      - text: "Uma função Lambda que chama os cinco."
+        why: "Acopla tudo numa função, e uma falha pode afetar as outras chamadas."
+      - text: "Uma fila SQS lida pelos cinco sistemas."
+        why: "Cada mensagem iria para apenas um deles."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Step Functions** coordena várias etapas num **fluxo visual** (uma *state machine*). Ele chama cada serviço na ordem certa, repete o que falhou, decide o próximo passo e espera quando precisa. Você tira essa lógica do código e a deixa no desenho.
+</Definicao>
+
+## Pontos-chave
+
+- Palavras do enunciado: **etapas, ordem, retry, aprovação, decisão, visualizar o fluxo**.
+- **Standard**: até **1 ano**, cada etapa roda ==**exatamente uma vez**==, paga por transição.
+- **Express**: até **5 minutos**, altíssimo volume, pode **repetir**.
+- **Retry** e **Catch** tratam erros sem código.
+- **Callback (task token)**: pausa até uma pessoa ou sistema responder. Só no Standard.
+- **.sync**: espera um job (Glue, ECS, Batch) terminar. Só no Standard.
+- Chama centenas de serviços da AWS **direto**, sem Lambda no meio.
+
+## Explicação
+
+Imagine cinco funções Lambda que precisam rodar em ordem. Se uma chama a outra, a lógica fica espalhada, os erros se perdem e a primeira paga para esperar a última. O Step Functions vira o **maestro**: cada função faz só a sua parte.
+
+<StepFluxo />
+
+A espera é o ponto forte. Num fluxo Standard, você paga pelas **transições** entre etapas. Um pedido parado três dias esperando aprovação não consome nada nesse tempo.
+
+<Analogia>
+É a lista de tarefas de um gerente de obra. Primeiro a fundação, depois as paredes. Se o cimento não chegou, ele liga de novo amanhã (Retry). Se a prefeitura precisa aprovar, a obra pausa até a carta chegar (callback). Os pedreiros não precisam saber a ordem: o gerente sabe.
+</Analogia>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Processo com várias etapas, decisões e tratamento de erro
+- Espera longa: aprovação humana, job demorado
+- Desfazer etapas quando algo falha (saga)
+- Processar milhões de itens do S3 em paralelo
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Só absorver picos entre dois sistemas → SQS
+- Só avisar vários sistemas → SNS ou EventBridge
+- Uma única etapa simples → Lambda sozinho
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="Standard vs Express">
+
+|                     | Standard                         | Express                            |
+| ------------------- | -------------------------------- | ---------------------------------- |
+| Duração máxima      | **1 ano**                        | **5 minutos**                      |
+| Execução            | Exatamente uma vez               | Pelo menos uma vez (pode repetir)  |
+| Cobrança            | Por transição de estado          | Por execução, duração e memória    |
+| Callback e .sync    | Sim                              | Não                                |
+| Exemplo             | Pagamento, aprovação, ETL        | IoT, streaming, backend de app     |
+
+</Comparacao>
+
+<Comparacao titulo="Qual serviço de integração">
+
+|                  | Step Functions            | EventBridge                  | SQS                       | SNS                      |
+| ---------------- | ------------------------- | ---------------------------- | ------------------------- | ------------------------ |
+| Papel            | Maestro do fluxo          | Distribuidor de eventos      | Fila de espera            | Alto-falante             |
+| Palavra-chave    | “etapas”, “aprovação”     | “quando X acontecer”         | “pico”, “desacoplar”      | “avisar vários”          |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  I([Pedido]):::azul --> E[Reservar estoque]:::menta
+  E --> P[Cobrar cartão]:::destaque
+  P -->|falhou: Retry| P
+  P -->|falhou de vez: Catch| D[Devolver estoque]:::coral
+  P -->|ok| V[Enviar pedido]:::menta
+```
+
+```mermaid-en
+flowchart TD
+  I([Order]):::azul --> E[Reserve stock]:::menta
+  E --> P[Charge card]:::destaque
+  P -->|failed: Retry| P
+  P -->|failed for good: Catch| D[Return stock]:::coral
+  P -->|ok| V[Ship order]:::menta
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“Aprovação que pode levar dias” → **Standard**. **Express** para em 5 minutos e não aceita callback.
+</Atencao>
+
+<Atencao>
+Lambda chamando Lambda em cadeia funciona, mas está errado como boa prática: paga em dobro e esconde os erros. A resposta é **Step Functions**.
+</Atencao>
+
+<Dica>
+Materiais antigos citam o **SWF** (Simple Workflow Service) para fluxos com pessoas. Em aplicação nova, a resposta é Step Functions.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Step Functions é o maestro serverless: põe as etapas em ordem, repete falhas, espera aprovações por até 1 ano no Standard e processa alto volume em até 5 minutos no Express.</Resumo>

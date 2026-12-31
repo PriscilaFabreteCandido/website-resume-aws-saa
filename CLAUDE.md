@@ -42,7 +42,7 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `sns`, `sqs`, `kinesis`, `dynamodb`, `elasticache`, `route53`, `cloudfront`, `kms`, `deteccao-protecao`, `service-quotas`, `recuperacao`, `storage-gateway`, `fsx`, `datasync`, `athena`, `glue`; o domínio da prova
+Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `containers`, `api-gateway`, `step-functions`, `eventbridge`, `sns`, `sqs`, `kinesis`, `dynamodb`, `elasticache`, `route53`, `cloudfront`, `kms`, `deteccao-protecao`, `service-quotas`, `recuperacao`, `storage-gateway`, `fsx`, `datasync`, `athena`, `glue`; o domínio da prova
 vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)
@@ -161,7 +161,19 @@ vem do campo `domain` de cada conceito).
   A letra da certa é sorteada no build (`lib/exam-content.ts`): não cite letras nos textos.
 - `rule` = regra curta para decorar. `ref` = chave do conceito (`saa/s3/s3-classes`) ou, sem página no site, link da
   documentação da AWS. **Criou a página do assunto? Troque o `ref` para ela.** Referência errada quebra o build.
-- **Nunca mude o `id`** de uma questão: a prova em andamento é salva por ele (`lib/exams.ts`).
+- **Nunca mude o `id`** de uma questão: a prova em andamento é salva por ele (`lib/exams.ts`). Trocou a questão por outra → `id` novo.
+- **Nível da prova real** (pedido de 29/12/2026: “estão muito fáceis e não focados em eu passar”). Toda questão segue isto:
+  - **Enunciado curto** (pedido de 29/12/2026: “complexos, mas sem enunciado tão grande para eu não ficar cansada”): do Simulado 6 em
+    diante, 1 a 3 frases, 100 a 190 caracteres, e alternativas de uma linha (~50 caracteres, máx. 90). A dificuldade vem do raciocínio
+    (causa de um erro, conta, exceção, detalhe que muda a resposta), nunca do texto comprido. Não repita regra já cobrada em outro simulado.
+  - Nos Simulados 1 a 5, enunciado de 200 a 400 caracteres: uma empresa, a situação atual e **2 ou 3 restrições** (custo, RTO/RPO, prazo, “sem mudar o código”).
+    Nunca “qual serviço faz X?”. O serviço certo sozinho não basta: decide-se pela **configuração** ou pela combinação.
+  - Pergunta com o critério em maiúsculas quando houver: MENOR custo, MENOR esforço operacional, MENOR mudança.
+  - Erradas são **arquiteturas plausíveis**: pelo menos duas usam o serviço certo com um detalhe errado ou funcionam, mas
+    violam **uma** restrição. O `why` diz qual. Nada de alternativa absurda.
+  - A certa não pode se entregar: as 4 com tamanho e estrutura parecidos, e a certa é a mais longa em no máximo 10 das 25.
+  - Só uma resposta defensável. Confira na documentação se a errada ainda é errada (a AWS muda: réplica criptografada no RDS,
+    EBS Multi-AZ, Lambda de 30 minutos). Se o número mudou, escreva a questão de modo que valha com o antigo e o novo.
 
 ### Revisão contra a documentação (agente `revisor-aws`)
 

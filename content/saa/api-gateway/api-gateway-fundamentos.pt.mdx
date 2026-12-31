@@ -1,0 +1,237 @@
+---
+title: "API Gateway: a porta de entrada das suas APIs"
+domain: performance
+order: 1
+tags: [api-gateway, rest, http-api, websocket, throttling, cache, serverless, vpc-link, authorizer]
+relatedServices: [lambda-fundamentos, cognito-fundamentos, waf-shield, sqs-fundamentos, step-functions-fundamentos]
+status: estudando
+updatedAt: 2026-12-23
+references:
+  - title: "REST API ou HTTP API"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html"
+  - title: "Tipos de endpoint"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-endpoint-types.html"
+  - title: "Limites de requisições (throttling)"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+  - title: "Usage plans e API keys"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+  - title: "Cache de respostas"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+  - title: "Controle de acesso"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-control-access-to-api.html"
+  - title: "Integração privada com VPC link"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/private-integration.html"
+  - title: "Cotas de execução (tempo limite)"
+    url: "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html"
+flashcards:
+  - id: apigw-rest-vs-http
+    front: "Uma API simples só repassa chamadas para o Lambda. A equipe quer o menor custo e não precisa de cache, WAF nem API keys. REST API ou HTTP API?"
+    back: "HTTP API: mais barata e mais simples."
+    why: "Precisou de cache, WAF, API keys com usage plan ou endpoint privado? Aí é REST API."
+  - id: apigw-usage-plan
+    front: "Uma empresa vende acesso à API em planos: o básico com 1.000 chamadas por dia e o premium com 100.000. Como controlar isso?"
+    back: "Usage plans com API keys no API Gateway: cada cliente tem uma chave, ligada a um plano com limite e cota."
+    why: "API key identifica o cliente. Não é autenticação: use IAM, Cognito ou um Lambda authorizer para isso."
+  - id: apigw-cache
+    front: "Uma API REST devolve a mesma lista de produtos milhares de vezes por minuto, e o Lambda e o banco estão sobrecarregados. Qual a correção com menos mudança?"
+    back: "Ligar o cache do API Gateway no stage."
+    why: "A resposta sai do cache até o TTL acabar (padrão de 5 minutos), sem chamar o Lambda."
+  - id: apigw-endpoint-privado
+    front: "Uma API interna só pode ser chamada de dentro da VPC, sem aparecer na internet. Como configurar?"
+    back: "REST API com endpoint do tipo private, acessada por um interface VPC endpoint."
+    why: "Os outros tipos: Regional (clientes na mesma região) e edge-optimized (clientes espalhados pelo mundo, via CloudFront)."
+  - id: apigw-websocket
+    front: "Um chat precisa que o servidor mande mensagens aos usuários na hora, sem o app ficar perguntando. Qual tipo de API?"
+    back: "WebSocket API do API Gateway: a conexão fica aberta nos dois sentidos."
+  - id: apigw-timeout
+    front: "Uma chamada à API gera um relatório que leva 5 minutos, e o cliente recebe erro de tempo esgotado. Como redesenhar?"
+    back: "Tornar assíncrono: a API inicia o trabalho (Step Functions ou fila SQS), responde na hora com um ID, e o cliente busca o resultado depois."
+    why: "O API Gateway espera cerca de 29 segundos por padrão. Aumentar o tempo do Lambda não resolve."
+  - id: apigw-vpc-link
+    front: "O API Gateway precisa chamar um serviço que roda em ECS dentro de subnets privadas, sem expor o serviço à internet. O que usar?"
+    back: "Um VPC link, que liga o API Gateway ao load balancer interno."
+    why: "Materiais antigos dizem que a REST API só aceita NLB no VPC link. Hoje ela também aceita ALB."
+  - id: apigw-lambda-authorizer
+    front: "A API deve aceitar um token próprio da empresa, validado por uma regra que não segue padrão de mercado. Como autorizar as chamadas?"
+    back: "Com um Lambda authorizer: uma função valida o token e devolve se pode ou não."
+    why: "Usuários no Cognito → Cognito authorizer. Quem chama é um serviço da AWS → autorização do IAM."
+  - id: apigw-direto
+    front: "Uma API só recebe pedidos e os coloca numa fila SQS. Precisa de um Lambda no meio?"
+    back: "Não. O API Gateway se integra direto a serviços da AWS, como SQS, DynamoDB e Step Functions."
+    why: "Menos código, menos custo e um ponto de falha a menos."
+quiz:
+  - id: apigwq-parceiros
+    question: "Uma API REST é usada por 20 parceiros. Um deles manda tantas chamadas que prejudica os outros. Como limitar cada parceiro separadamente?"
+    answer: B
+    options:
+      - text: "Aumentar a simultaneidade do Lambda."
+        why: "Atende mais chamadas, mas o parceiro exagerado continua sem limite."
+      - text: "Criar usage plans com uma API key por parceiro."
+        why: "Cada chave tem o próprio limite de requisições e a própria cota."
+      - text: "Bloquear o parceiro no security group."
+        why: "O API Gateway não usa security group, e o pedido é limitar, não bloquear."
+      - text: "Ligar o cache do stage."
+        why: "Reduz chamadas ao backend. Não separa os parceiros."
+  - id: apigwq-longo
+    question: "Uma API recebe um vídeo já enviado ao S3 e o converte, o que leva 10 minutos. Os clientes recebem erro 504. Qual é a melhor solução?"
+    answer: D
+    options:
+      - text: "Aumentar o timeout do Lambda para 15 minutos."
+        why: "O Lambda aguenta, mas o API Gateway desiste bem antes."
+      - text: "Dar mais memória ao Lambda."
+        why: "Acelera um pouco. Não leva 10 minutos para menos de 29 segundos."
+      - text: "Ligar o cache do API Gateway."
+        why: "O cache guarda respostas prontas. Aqui a resposta nem chega."
+      - text: "Responder na hora com um ID e fazer a conversão em segundo plano, com Step Functions."
+        why: "O cliente não fica esperando e consulta o resultado depois."
+  - id: apigwq-privada
+    question: "Um sistema de RH em EC2, numa VPC, chama uma API no API Gateway. A API não pode ser acessível pela internet. O que fazer?"
+    answer: C
+    options:
+      - text: "Usar uma API edge-optimized com WAF."
+        why: "Ela continua pública. O WAF só filtra."
+      - text: "Usar uma API Regional com API key."
+        why: "Continua com endereço público, e API key não é autenticação."
+      - text: "Usar uma REST API privada com um interface VPC endpoint."
+        why: "Só responde ao tráfego que chega pelo endpoint da VPC."
+      - text: "Colocar o API Gateway numa subnet privada."
+        why: "O API Gateway é um serviço gerenciado. Ele não fica numa subnet sua."
+  - id: apigwq-mais-barato
+    question: "Uma API serverless com milhões de chamadas por dia usa só rotas simples para o Lambda e login com JWT. Hoje é uma REST API sem recursos extras. Como reduzir o custo?"
+    answer: A
+    options:
+      - text: "Migrar para uma HTTP API."
+        why: "Custa menos por chamada e já valida JWT."
+      - text: "Trocar por uma WebSocket API."
+        why: "É para conversa nos dois sentidos, não para chamadas simples."
+      - text: "Ligar o cache da REST API."
+        why: "O cache é cobrado por hora e não reduz o preço por chamada à API."
+      - text: "Mudar para edge-optimized."
+        why: "Muda por onde o tráfego entra. Não baixa o preço por chamada."
+  - id: apigwq-pico
+    question: "Uma API grava pedidos num banco pequeno. Nos picos, o banco não aguenta e pedidos se perdem. O cliente não precisa da confirmação na hora. O que muda com menos esforço?"
+    answer: B
+    options:
+      - text: "Reduzir o limite de requisições da API."
+        why: "Protege o banco, mas recusa pedidos com erro 429."
+      - text: "Integrar a API com uma fila SQS e gravar no banco no ritmo que ele aguenta."
+        why: "A fila guarda os pedidos do pico até serem processados."
+      - text: "Ligar o cache na API."
+        why: "Cache ajuda leitura. Aqui são gravações."
+      - text: "Trocar a REST API por uma HTTP API."
+        why: "O gargalo é o banco, não a API."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon API Gateway** é a porta de entrada das suas APIs. Ele recebe as chamadas dos clientes, confere **quem pode entrar** e **quantas vezes**, e repassa para quem faz o trabalho: Lambda, um serviço HTTP ou outro serviço da AWS. É serverless: você não cuida de servidor e ele escala sozinho.
+</Definicao>
+
+## Pontos-chave
+
+- **REST API** = completa: **cache, WAF, API keys, endpoint privado**.
+- **HTTP API** = simples e **mais barata**, com JWT.
+- **WebSocket API** = conversa nos dois sentidos (chat, placar ao vivo).
+- O backend tem ==**cerca de 29 segundos**== para responder. Mais que isso → **assíncrono**.
+- Passou do limite de chamadas → erro **429**. Backend demorou → erro **504**.
+- **Usage plan + API key** = limite por cliente.
+- Autorização: **IAM**, **Cognito** ou **Lambda authorizer**.
+- **VPC link** = chegar a serviços em subnets privadas.
+
+## Explicação
+
+Sem o API Gateway, cada função teria que cuidar de login, limite de chamadas e registro de acessos. Ele faz isso num lugar só, antes de o seu código rodar. O trio **API Gateway + Lambda + DynamoDB** é a arquitetura serverless mais comum da prova.
+
+Os tipos de endpoint dizem **por onde** o cliente entra:
+
+- **Edge-optimized**: pela borda do CloudFront. Bom para clientes no mundo todo.
+- **Regional**: direto na região. Bom para clientes na mesma região.
+- **Private**: só pela VPC, com um interface endpoint.
+
+<Analogia>
+É a recepção de um prédio. O recepcionista confere o crachá (autorização), controla quantas visitas cada empresa pode receber (usage plan), responde sozinho às perguntas repetidas (cache) e encaminha o resto para a sala certa (integração).
+</Analogia>
+
+## Quando a tarefa demora
+
+O API Gateway não foi feito para esperar. O caminho é responder logo e trabalhar depois:
+
+1. O cliente chama a API, que inicia um fluxo no **Step Functions** ou grava numa fila **SQS**.
+2. A API responde na hora com um **ID**.
+3. O cliente consulta o ID depois ou recebe um aviso (SNS ou WebSocket).
+
+A cota de 29 segundos até pode ser aumentada em APIs Regionais e privadas do tipo REST, mas a resposta de prova é o desenho assíncrono.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- API serverless na frente do Lambda
+- Limites e planos por cliente
+- Login e autorização antes do backend
+- Receber dados e gravar direto em SQS ou DynamoDB
+
+</Usar>
+<Evitar titulo="Não use">
+
+- Esperar tarefas de minutos na mesma chamada
+- Distribuir tráfego web comum entre EC2 → ALB
+- API key como única proteção → ela só identifica
+
+</Evitar>
+</QuandoUsar>
+
+## Comparação
+
+<Comparacao titulo="REST API, HTTP API ou ALB">
+
+|                        | REST API          | HTTP API         | ALB                           |
+| ---------------------- | ----------------- | ---------------- | ----------------------------- |
+| Custo                  | Maior por chamada | Menor            | Por hora e por uso            |
+| Cache de respostas     | Sim               | Não              | Não                           |
+| WAF                    | Sim               | Não              | Sim                           |
+| API keys e planos      | Sim               | Não              | Não                           |
+| Endpoint privado       | Sim               | Não              | Sim (interno)                 |
+| Melhor para            | API com controle  | API simples      | Site ou API em EC2 e ECS      |
+
+</Comparacao>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  C([Cliente]):::azul --> G[API Gateway<br/>login · limite · cache]:::destaque
+  G --> L[Lambda]:::menta
+  G --> Q[SQS · Step Functions]:::lilas
+  G -->|VPC link| A[ALB interno · ECS]:::amarelo
+  L --> D[(DynamoDB)]:::cinza
+```
+
+```mermaid-en
+flowchart TD
+  C([Client]):::azul --> G[API Gateway<br/>auth · limits · cache]:::destaque
+  G --> L[Lambda]:::menta
+  G --> Q[SQS · Step Functions]:::lilas
+  G -->|VPC link| A[Internal ALB · ECS]:::amarelo
+  L --> D[(DynamoDB)]:::cinza
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+“O relatório leva 5 minutos” com “aumentar o timeout do Lambda” nas alternativas → **errado**. Quem corta a chamada é o API Gateway.
+</Atencao>
+
+<Atencao>
+Associar o **WAF** direto a uma **HTTP API** não funciona. Use REST API ou coloque o CloudFront na frente.
+</Atencao>
+
+<Dica>
+“Menor custo” + API simples → **HTTP API**. “Cache”, “API key”, “plano por cliente” ou “privada” → **REST API**. “Tempo real, dois sentidos” → **WebSocket**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>API Gateway é a recepção da API: autoriza, limita, guarda respostas em cache e encaminha, com REST para controle, HTTP para baixo custo e WebSocket para tempo real.</Resumo>
