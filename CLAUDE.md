@@ -42,7 +42,7 @@ content/TEMPLATE.mdx             modelo de conceito
 lib/content.ts                   leitura do conteúdo no build (getConcepts, getNavTree, groupByTopic…)
 ```
 
-Trilhas: `fundamentos`, `boas-praticas`, `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `s3`, `rds`, `lambda`, `containers`, `api-gateway`, `step-functions`, `eventbridge`, `sns`, `sqs`, `kinesis`, `dynamodb`, `elasticache`, `route53`, `cloudfront`, `kms`, `deteccao-protecao`, `service-quotas`, `recuperacao`, `storage-gateway`, `fsx`, `datasync`, `athena`, `glue`; o domínio da prova
+Trilhas: `fundamentos`, `boas-praticas` (inclui o grupo `prova`, “Estratégia de prova”), `saa` (grupos = serviços `iam`, `vpc`, `ec2`, `ebs`, `efs`, `fsx`, `s3`, `lambda`, `ecs`, `computacao`, `api-gateway`, `step-functions`, `eventbridge`, `sns`, `sqs`, `kinesis`, `integracao`, `dynamodb`, `elasticache`, `route53`, `cloudfront`, `kms`, `deteccao-protecao`, `service-quotas`, `monitoramento`, `systems-manager`, `cloudformation`, `recuperacao`, `storage-gateway`, `datasync`, `athena`, `glue`, `analise-dados`, `ia`, `rds`, `redshift`, `bancos-especiais`, `cognito`, `organizations`, `custos`; o domínio da prova
 vem do campo `domain` de cada conceito).
 
 ## Como criar um conceito (receita)
@@ -156,8 +156,9 @@ vem do campo `domain` de cada conceito).
 
 - Pedido do usuário (21/12/2026): 3 simulados com foco em passar e decorar, com o porquê do erro e o conteúdo ligado.
   Ícone de prancheta no header, ao lado dos flashcards. Rotas `/simulados/` e `/simulados/<slug>/`.
-- Um arquivo por prova (`<slug>.pt.md`, só frontmatter), 25 questões na proporção dos domínios: 8 segurança, 6 resiliência,
-  6 performance, 5 custo. `ok` = certas (1, ou 2 em “Quais DUAS”), `no` = 3 erradas, sempre `[texto, porquê]`.
+- **Dois formatos**: os Simulados 1 a 8 têm 25 questões (8 segurança, 6 resiliência, 6 performance, 5 custo). Do 9 em diante são
+  **provas completas de 65 questões** (20/17/15/13), com 6 a 11 de “Quais DUAS” ou “Quais TRÊS”, domínios intercalados e 130 minutos.
+- Um arquivo por prova (`<slug>.pt.md`, só frontmatter). `ok` = certas (1, 2 em “Quais DUAS” ou 3 em “Quais TRÊS”), `no` = 3 erradas, sempre `[texto, porquê]`.
   A letra da certa é sorteada no build (`lib/exam-content.ts`): não cite letras nos textos.
 - `rule` = regra curta para decorar. `ref` = chave do conceito (`saa/s3/s3-classes`) ou, sem página no site, link da
   documentação da AWS. **Criou a página do assunto? Troque o `ref` para ela.** Referência errada quebra o build.

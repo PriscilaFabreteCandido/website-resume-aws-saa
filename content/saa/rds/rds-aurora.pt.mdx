@@ -186,6 +186,12 @@ Na prova, a migração é tratada como possível. O que decide a resposta é qua
 
 Existe também o **Multi-AZ DB cluster** do RDS (MySQL e PostgreSQL), com **dois standbys que aceitam leitura**. Quando a questão diz “standby”, sem falar em cluster, pense no modo clássico, em que o standby não é usado.
 
+## Como o Multi-AZ faz manutenção
+
+Na correção do **sistema operacional**, o RDS corrige a **standby** primeiro, faz o **failover** e depois corrige a antiga principal. A parada fica perto do tempo do failover.
+
+Já o upgrade da **versão do banco** acontece nas duas ao mesmo tempo, e o banco para. Para reduzir essa parada, use **Blue/Green**.
+
 ## Quanto custa replicar
 
 A read replica sempre custa a **instância** dela (como qualquer outro banco). A dúvida da prova é a **transferência dos dados** do primário para a réplica:

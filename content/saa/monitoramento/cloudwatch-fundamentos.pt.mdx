@@ -186,6 +186,14 @@ flowchart LR
   L -->|Logs Insights| I([Investigate]):::azul
 ```
 
+## Reduzir a conta dos logs
+
+O maior custo costuma ser a **ingestão** (enviar o log), não o armazenamento.
+
+- **Retenção**: por padrão, o log nunca expira. Defina um prazo.
+- **Classe Infrequent Access**: ingestão mais barata para logs raramente consultados. Em troca, perde recursos como metric filters e subscription filters.
+- **Exportar para o S3**: bom para guardar por anos, mas não reduz a ingestão já cobrada.
+
 ## Quando usar / Quando NÃO usar
 
 <QuandoUsar>

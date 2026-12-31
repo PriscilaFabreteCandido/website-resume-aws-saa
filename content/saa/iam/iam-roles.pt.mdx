@@ -5,7 +5,7 @@ order: 3
 tags: [iam, identidade]
 relatedServices: [role-vs-policy, sts]
 status: estudando
-updatedAt: 2026-11-20
+updatedAt: 2026-12-31
 references:
   - title: "IAM roles"
     url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
@@ -37,6 +37,14 @@ Um serviço, usuário ou outra conta pede para assumir a role. O STS confere a t
 <Analogia>
 Crachá de visitante: você retira na portaria, ele abre só algumas portas e para de funcionar no fim do dia.
 </Analogia>
+
+## Role para quem está fora da AWS
+
+Uma role também pode confiar em um **provedor de identidade externo** (OIDC ou SAML):
+
+- **GitHub Actions, GitLab** → provedor **OIDC** no IAM. O pipeline troca o token dele por credenciais temporárias, sem access key guardada.
+- **Pods do EKS** → também usam OIDC para receber uma role cada um (ou o recurso Pod Identity).
+- **Servidor com certificado X.509** → IAM Roles Anywhere.
 
 ## Quando usar / Quando NÃO usar
 

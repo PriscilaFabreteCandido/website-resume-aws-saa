@@ -137,6 +137,12 @@ No jeito comum (**RBAC**), cada equipe tem uma policy com a lista de recursos. S
 
 Projeto novo? Basta usar a tag certa. Em troca, você precisa **controlar quem pode mudar as tags**: quem troca a própria tag troca o próprio acesso.
 
+## Negar por IP e o serviço que age por você
+
+Uma policy comum nega tudo o que não vem do IP do escritório (`aws:SourceIp`). Funciona para as pessoas, mas quebra quando um **serviço age em seu nome**. Exemplo: você pede ao CloudFormation para criar uma EC2. Quem chama a EC2 é o CloudFormation, com um IP que não é o do escritório, e o Deny bloqueia.
+
+A correção é somar a condição `aws:ViaAWSService` igual a `false`: o Deny passa a valer só para chamadas **feitas direto** por você.
+
 ## Diagrama
 
 ```mermaid-pt

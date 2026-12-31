@@ -5,7 +5,7 @@ order: 1
 tags: [elasticache, cache, valkey, redis, memcached, sessao, memorydb]
 relatedServices: [dynamodb-recursos, dynamodb-fundamentos, rds-aurora, ec2-auto-scaling]
 status: estudando
-updatedAt: 2026-12-23
+updatedAt: 2026-12-31
 references:
   - title: "O que é o Amazon ElastiCache?"
     url: "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html"
@@ -167,6 +167,12 @@ O cache é o post-it na tela do atendente. A primeira vez que alguém pergunta o
 <Dica>
 O Valkey é o fork open source do Redis que a AWS passou a oferecer e recomendar. Para a prova, trate Valkey e Redis OSS como a mesma escolha.
 </Dica>
+
+## Outra região e custo
+
+- **Global Datastore**: replica o cache para **outra região**. Uma região grava, as outras leem e podem ser promovidas. Multi-AZ protege só dentro da região.
+- **Reserved nodes**: desconto por 1 ou 3 anos para clusters que ficam sempre ligados. Compute Savings Plans **não** cobre ElastiCache.
+- **ElastiCache Serverless**: cresce sozinho, bom para uso que varia muito.
 
 ## Quando usar / Quando NÃO usar
 

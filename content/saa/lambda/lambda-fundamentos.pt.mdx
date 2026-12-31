@@ -5,7 +5,7 @@ order: 1
 tags: [lambda, serverless, computacao]
 relatedServices: [lambda-simultaneidade, sns-fundamentos, cotas-aws]
 status: estudando
-updatedAt: 2026-11-29
+updatedAt: 2026-12-31
 references:
   - title: "O que é o AWS Lambda?"
     url: "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
@@ -78,6 +78,13 @@ A primeira execução num ambiente novo é mais lenta (**cold start**): o Lambda
 <Analogia>
 O Lambda é um restaurante que só chama cozinheiros quando chega pedido. Você não paga cozinheiro parado, mas o primeiro pedido do dia demora mais (o cozinheiro ainda está chegando: cold start). E a cozinha tem um número máximo de cozinheiros ao mesmo tempo: a cota de simultaneidade.
 </Analogia>
+
+## Duas permissões diferentes
+
+- **Execution role**: o que a função **pode fazer** (ler o bucket, gravar na tabela).
+- **Resource policy** da função: **quem pode chamá-la** (S3, SNS, API Gateway, outra conta).
+
+O S3 não dispara a função? Falta a **resource policy**. A função dispara, mas dá AccessDenied ao ler o arquivo? Falta permissão na **execution role**. Já SQS, Kinesis e DynamoDB Streams são lidos **pela** função, então a permissão fica na execution role.
 
 ## Comparação
 

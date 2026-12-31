@@ -5,7 +5,7 @@ order: 1
 tags: [ebs, ec2, gp3, io2, snapshot]
 relatedServices: [ebs-vs-efs, ec2-instancias, ec2-tipos-instancia, efs-fundamentos, s3-versionamento-replicacao]
 status: estudando
-updatedAt: 2026-12-26
+updatedAt: 2026-12-31
 references:
   - title: "O que é o Amazon EBS?"
     url: "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html"
@@ -113,6 +113,13 @@ O EBS é um pen drive conectado à instância por um cabo de rede: dá para desc
 <Dica>
 Palavras-chave: “mais barato que gp2” → gp3. “Missão crítica / 99,999%” → io2. “Throughput, sequencial” → st1. “Cold, acesso raro, menor custo” → sc1.
 </Dica>
+
+## Quando um volume só não basta
+
+Se a instância aguenta mais do que o limite de um volume, junte vários pelo sistema operacional:
+
+- **RAID 0**: soma IOPS e vazão. Perder um volume perde **tudo**.
+- **RAID 1**: grava igual em dois volumes. Não acelera a gravação, e o EBS já replica os dados dentro da AZ.
 
 ## Quando usar / Quando NÃO usar
 

@@ -5,7 +5,7 @@ order: 1
 tags: [step-functions, workflow, orquestracao, serverless, saga, retry, express, state-machine]
 relatedServices: [lambda-fundamentos, eventbridge-fundamentos, sqs-fundamentos, api-gateway-fundamentos, ecs-fundamentos]
 status: estudando
-updatedAt: 2026-12-23
+updatedAt: 2026-12-31
 references:
   - title: "O que é o AWS Step Functions?"
     url: "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html"
@@ -136,6 +136,12 @@ A espera é o ponto forte. Num fluxo Standard, você paga pelas **transições**
 <Analogia>
 É a lista de tarefas de um gerente de obra. Primeiro a fundação, depois as paredes. Se o cimento não chegou, ele liga de novo amanhã (Retry). Se a prefeitura precisa aprovar, a obra pausa até a carta chegar (callback). Os pedreiros não precisam saber a ordem: o gerente sabe.
 </Analogia>
+
+## Erro, trava e plano B
+
+- **Retry**: tenta de novo quando a etapa **dá erro**, com espera crescente.
+- **Catch**: se continuar falhando, segue por **outro caminho** (avisar, desfazer).
+- **TimeoutSeconds**: limita quanto a etapa pode demorar. Sem ele, um serviço que **trava** não gera erro, e nem o Retry nem o Catch são acionados.
 
 ## Quando usar / Quando NÃO usar
 
