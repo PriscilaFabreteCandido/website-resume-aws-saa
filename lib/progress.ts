@@ -31,6 +31,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * 2026-11-29: a SAA-C03 deixou de ser organizada por domínio e passou a ser por serviço.
  */
 const KEY_MOVES: Record<string, string> = {
+  // 31/12/2026: as duas páginas de ECS viraram uma só.
+  "saa/containers/ecs-eks-fargate": "saa/ecs/ecs-fundamentos",
   // 23/12/2026: o SQS ganhou página própria.
   "saa/lambda/lambda-fundamentos#lambda-sqs-visibility": "saa/sqs/sqs-fundamentos#lambda-sqs-visibility",
   "saa/security/iam-fundamentos": "saa/iam/iam-fundamentos",

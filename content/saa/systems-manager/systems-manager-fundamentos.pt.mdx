@@ -1,0 +1,214 @@
+---
+title: "Systems Manager: acesso, patches e automação de servidores"
+domain: security
+order: 1
+tags: [systems-manager, ssm, session-manager, patch-manager, run-command, parameter-store, imdsv2]
+relatedServices: [cloudtrail-config, segredos-certificados, iam-roles, ec2-instancias, vpc-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o AWS Systems Manager?"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html"
+  - title: "Session Manager"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html"
+  - title: "Patch Manager"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html"
+  - title: "Run Command"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html"
+  - title: "Automation (runbooks)"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-automation.html"
+  - title: "VPC endpoints para o Systems Manager"
+    url: "https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html"
+  - title: "Metadados da instância e IMDSv2"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
+flashcards:
+  - id: ssm-session
+    front: "Administradores precisam de terminal em EC2 privadas, sem porta 22, sem chave SSH, sem bastion e com registro do que foi digitado. O que usar?"
+    back: "Session Manager. O acesso é controlado pelo IAM, e a sessão pode ser gravada no S3 ou no CloudWatch Logs."
+    why: "A conexão sai de dentro da instância para a AWS. Por isso nenhuma porta de entrada precisa ser aberta."
+  - id: ssm-requisitos
+    front: "Uma EC2 não aparece no Session Manager. Quais três coisas conferir?"
+    back: "1) O SSM Agent está rodando. 2) A instância tem uma role com permissão para o Systems Manager. 3) Há caminho até o serviço: internet, NAT ou interface endpoints."
+    why: "Agente, role e rota. Em VPC sem internet, a rota são os interface endpoints do Systems Manager."
+  - id: ssm-patch-run
+    front: "Tarefa A: aplicar correções de segurança em 500 servidores toda semana. Tarefa B: rodar um script agora em todas as EC2 com a tag web. Qual recurso do Systems Manager para cada uma?"
+    back: "A: Patch Manager, com maintenance window. B: Run Command."
+    why: "Patch Manager cuida do ciclo (regras, janela, relatório). Run Command executa um comando avulso em muitas máquinas, sem SSH."
+  - id: ssm-automation
+    front: "Uma tarefa de várias etapas na AWS (parar a EC2, criar uma AMI, iniciar de novo) deve rodar sozinha, sem código próprio. O que usar?"
+    back: "Systems Manager Automation, com um runbook pronto ou seu."
+    why: "Run Command roda dentro do servidor. Automation chama as APIs da AWS. É ele que o AWS Config usa para corrigir desvios."
+  - id: ssm-imdsv2
+    front: "Uma falha SSRF no site permitiu ler as credenciais da role pelo endereço 169.254.169.254. O que exigir nas instâncias?"
+    back: "IMDSv2: para ler os metadados é preciso antes obter um token de sessão, o que barra a maioria dos ataques SSRF."
+quiz:
+  - id: ssmq-bastion
+    question: "Uma empresa mantém um bastion host só para acessar 80 EC2 privadas por SSH. Ela quer eliminar o bastion, as chaves e as portas abertas, com o MENOR esforço, e controlar o acesso pelo IAM. O que fazer?"
+    answer: C
+    options:
+      - text: "Mover as EC2 para subnets públicas e liberar SSH só para o IP da empresa."
+        why: "Expõe as instâncias e mantém a porta 22 e as chaves."
+      - text: "Criar uma Client VPN e manter o SSH pela rede privada."
+        why: "Tira o bastion, mas continua com chaves e porta 22, e ainda há a VPN para manter."
+      - text: "Usar o Session Manager, com uma role nas instâncias."
+        why: "Sem bastion, chave ou porta de entrada. O IAM decide quem conecta."
+      - text: "Trocar o bastion por um Network Load Balancer com listener na porta 22."
+        why: "Continua usando SSH e expõe a porta 22."
+  - id: ssmq-hibrido
+    question: "Uma empresa tem 200 EC2 e 150 servidores no data center, com Windows e Linux. Ela quer aplicar patches em todos, na madrugada de domingo, e ver um relatório único. O que exige MENOS esforço?"
+    answer: A
+    options:
+      - text: "Patch Manager do Systems Manager, com maintenance windows, incluindo os servidores locais como nós gerenciados."
+        why: "O Systems Manager gerencia servidores da AWS e do data center com o mesmo agente."
+      - text: "Amazon Inspector nas EC2 e nos servidores locais."
+        why: "O Inspector encontra vulnerabilidades. Não aplica patches."
+      - text: "Uma AMI nova por semana e um instance refresh."
+        why: "Funciona para grupos de Auto Scaling, mas não atende os servidores do data center."
+      - text: "Um script com cron em cada servidor, com os logs no S3."
+        why: "Funciona, mas a empresa mantém o script e monta o relatório."
+  - id: ssmq-vpc-isolada
+    question: "O Session Manager funciona nas instâncias com NAT Gateway, mas não nas de uma VPC totalmente isolada, que não pode ter saída para a internet. A role e o agente estão certos. O que falta?"
+    answer: B
+    options:
+      - text: "Uma regra de entrada na porta 443 no security group das instâncias."
+        why: "A conexão parte da instância. Entrada não é o problema."
+      - text: "Interface endpoints do Systems Manager na VPC."
+        why: "Dão à instância um caminho privado até o serviço."
+      - text: "Um gateway endpoint do Systems Manager na tabela de rotas."
+        why: "Gateway endpoint só existe para S3 e DynamoDB."
+      - text: "Um Elastic IP em cada instância."
+        why: "Sem internet gateway na VPC, o IP público não leva a lugar nenhum."
+  - id: ssmq-parametros
+    question: "Uma aplicação lê 40 configurações, como endereços e nomes de filas, e uma senha de API trocada à mão uma vez por ano. A empresa quer guardar tudo fora do código com o MENOR custo. O que usar?"
+    answer: D
+    options:
+      - text: "Secrets Manager para as 41 informações."
+        why: "Funciona, mas cobra por segredo, e a rotação automática não é necessária."
+      - text: "Variáveis fixas na AMI da aplicação."
+        why: "Qualquer mudança exige uma AMI nova, e a senha fica dentro da imagem."
+      - text: "Um arquivo num bucket S3 público com nome difícil."
+        why: "Nome difícil não é segurança."
+      - text: "Parameter Store, com a senha como SecureString."
+        why: "Os parâmetros padrão não têm custo extra, e a SecureString é criptografada com o KMS."
+  - id: ssmq-comando
+    question: "Uma falha grave exige mudar um arquivo de configuração agora em 300 EC2 Linux com a tag “loja”. Não há acesso SSH. Qual opção é a mais rápida e segura?"
+    answer: B
+    options:
+      - text: "Abrir o Session Manager em cada instância e editar o arquivo."
+        why: "É seguro, mas seriam 300 sessões manuais."
+      - text: "Usar o Run Command com alvo na tag “loja”."
+        why: "Executa o comando em todas as instâncias da tag e mostra o resultado de cada uma."
+      - text: "Mudar o user data das instâncias e reiniciar todas."
+        why: "Por padrão, o user data só roda no primeiro boot, e reiniciar para a loja."
+      - text: "Usar o CloudFormation para recriar as 300 instâncias."
+        why: "Muito mais lento e arriscado que alterar um arquivo."
+---
+
+## Definição
+
+<Definicao>
+O **AWS Systems Manager** (SSM) é um conjunto de ferramentas para **administrar servidores em grande quantidade**, na AWS e no data center, **sem entrar um por um por SSH**. Um pequeno programa, o **SSM Agent**, roda em cada servidor e recebe as ordens.
+</Definicao>
+
+## Pontos-chave
+
+- **Session Manager**: terminal no servidor ==sem porta aberta, sem chave SSH e sem bastion==. O IAM controla e o log grava.
+- **Patch Manager**: aplica correções do sistema em horários marcados (maintenance windows).
+- **Run Command**: roda um comando em centenas de servidores de uma vez.
+- **Automation**: runbooks que chamam a AWS (criar AMI, trocar regra). É a “mão” que corrige no AWS Config.
+- **Parameter Store**: guarda configurações e senhas simples. Senha com rotação automática → **Secrets Manager**.
+- **State Manager**: mantém o servidor sempre no estado definido (ex.: antivírus instalado).
+- Requisitos: **agente + role + caminho até o serviço** (internet, NAT ou interface endpoints).
+
+## Explicação
+
+O jeito antigo de cuidar de servidores era abrir a porta 22, guardar chaves SSH e passar por um servidor intermediário, o **bastion**. São três coisas que podem vazar ou ser esquecidas.
+
+O Systems Manager inverte a direção. O agente, dentro do servidor, abre uma conexão **de saída** para a AWS e pergunta: “há algo para mim?”. Como a conexão sai de dentro, **não é preciso abrir nenhuma porta de entrada**.
+
+<Analogia>
+SSH é deixar a porta da casa com fechadura para a rua: quem tiver a chave entra. O Systems Manager é um funcionário dentro da casa que liga para a central e pergunta o que fazer. Ninguém precisa bater à porta, então ela pode ser uma parede.
+</Analogia>
+
+## Qual ferramenta para qual tarefa
+
+<Comparacao titulo="As ferramentas do Systems Manager">
+
+| Preciso…                                              | Ferramenta          |
+| ----------------------------------------------------- | ------------------- |
+| Abrir um terminal numa instância privada              | **Session Manager** |
+| Aplicar patches toda semana e ver quem está atrasado  | **Patch Manager**   |
+| Rodar um script agora em muitas máquinas              | **Run Command**     |
+| Automatizar passos na AWS (parar, criar AMI, iniciar) | **Automation**      |
+| Guardar configuração ou senha sem rotação             | **Parameter Store** |
+| Garantir sempre a mesma configuração no servidor      | **State Manager**   |
+| Saber quais programas estão instalados                | **Inventory**       |
+
+</Comparacao>
+
+## Numa VPC sem internet
+
+O agente precisa alcançar o Systems Manager. Sem internet nem NAT, crie **interface endpoints** na VPC para os serviços do Systems Manager (`ssm` e `ssmmessages`; materiais antigos incluem também `ec2messages`). Se as sessões são gravadas no S3, some o **gateway endpoint do S3**.
+
+```mermaid-pt
+flowchart LR
+  ADM([Administrador]):::azul -->|IAM permite?| SSM[Session Manager]:::destaque
+  subgraph VPC["VPC sem internet"]
+    E[EC2 privada<br/>agente + role]:::menta -->|conexão de saída| VPE[Interface endpoints]:::lilas
+  end
+  VPE --> SSM
+  SSM -->|registro da sessão| L[(S3 ou CloudWatch Logs)]:::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  ADM([Administrator]):::azul -->|IAM allows?| SSM[Session Manager]:::destaque
+  subgraph VPC["VPC with no internet"]
+    E[Private EC2<br/>agent + role]:::menta -->|outbound connection| VPE[Interface endpoints]:::lilas
+  end
+  VPE --> SSM
+  SSM -->|session log| L[(S3 or CloudWatch Logs)]:::amarelo
+```
+
+## IMDSv2: proteja a role da instância
+
+Toda EC2 consegue ler os próprios dados em `169.254.169.254`, inclusive as **credenciais temporárias da role**. Se o site tiver uma falha de **SSRF** (o atacante faz o servidor acessar um endereço por ele), essas credenciais vazam.
+
+O **IMDSv2** exige um token antes de responder, e o ataque simples deixa de funcionar. Some a isso o **menor privilégio** na role: se vazar, vaza pouco.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- Tirar bastion, chaves SSH e portas abertas
+- Patches e comandos em frotas grandes, inclusive no data center
+- Corrigir desvios achados pelo AWS Config
+
+</Usar>
+<Evitar>
+
+- Senha de banco com rotação automática → Secrets Manager
+- Procurar vulnerabilidades → Amazon Inspector (ele acha, o Patch Manager corrige)
+- Criar a infraestrutura inteira → CloudFormation
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+**Inspector × Patch Manager**: o Inspector **encontra** a vulnerabilidade, e o Patch Manager **aplica** a correção. Uma alternativa que usa o Inspector para corrigir está errada.
+</Atencao>
+
+<Atencao>
+Alternativa com **bastion** “funciona”, mas perde para o **Session Manager** quando o enunciado fala em menor esforço, sem portas abertas ou sem chaves.
+</Atencao>
+
+<Dica>
+“Sem abrir porta 22”, “sem chaves SSH”, “registrar os comandos” → **Session Manager**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Systems Manager administra frotas pelo agente: Session Manager entra sem porta aberta, Patch Manager corrige, Run Command executa e Automation chama a AWS.</Resumo>

@@ -5,7 +5,7 @@ order: 1
 tags: [ecs, fargate, eks, ecr, containers, docker, kubernetes]
 relatedServices: [lambda-fundamentos, ec2-auto-scaling, elb-load-balancers, iam-roles, efs-fundamentos, segredos-certificados]
 status: estudando
-updatedAt: 2026-12-25
+updatedAt: 2026-12-31
 references:
   - title: "O que é o Amazon ECS? (guia do desenvolvedor)"
     url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html"
@@ -68,6 +68,14 @@ flashcards:
     front: "Tasks no Fargate, em subnets privadas sem NAT, não conseguem baixar a imagem do ECR. Quais VPC endpoints criar?"
     back: "Dois interface endpoints do ECR (ecr.api e ecr.dkr) e o gateway endpoint do S3."
     why: "O S3 é a parte que todo mundo esquece: o ECR guarda as camadas da imagem lá. Se a task envia logs ao CloudWatch, crie também o endpoint logs."
+  - id: ecs-on-premises
+    front: "A empresa precisa rodar containers nos próprios servidores, usando o mesmo painel do ECS. O que usar?"
+    back: "ECS Anywhere: registra servidores locais no cluster do ECS."
+    why: "Se a empresa usa Kubernetes, a opção é o EKS Anywhere."
+  - id: ecs-efs
+    front: "Várias tasks no Fargate, em AZs diferentes, precisam ler e gravar os mesmos arquivos, que não podem sumir quando a task termina. O que usar?"
+    back: "Amazon EFS montado nas tasks."
+    why: "O disco que vem com a task é temporário. O EFS é compartilhado e permanente."
   - id: ecs-agendada
     front: "Um relatório em container roda 40 minutos, uma vez por noite. Como executar sem deixar nada ligado o dia todo?"
     back: "O EventBridge Scheduler inicia uma task no Fargate no horário. Ela roda, termina e para de cobrar."
@@ -133,6 +141,18 @@ quiz:
         why: "Duas horas passam do tempo máximo de uma função Lambda comum."
       - text: "ECS com instâncias EC2 Reserved."
         why: "Exige compromisso de 1 ou 3 anos e servidores para cuidar."
+  - id: ecsq-az
+    question: "Um site roda numa única task do ECS no Fargate. Quando a AZ teve um problema, ele saiu do ar. Qual mudança resolve?"
+    answer: C
+    options:
+      - text: "Dar mais CPU e memória à task."
+        why: "Continua sendo uma task só, numa AZ só."
+      - text: "Trocar o Fargate por uma EC2 maior."
+        why: "Uma máquina maior também cai junto com a AZ."
+      - text: "Um service do ECS com duas ou mais tasks em AZs diferentes, atrás de um ALB."
+        why: "O ALB manda o tráfego para as tasks saudáveis, e o service repõe as que caírem."
+      - text: "Guardar a imagem em duas regiões no ECR."
+        why: "Protege a imagem. Não mantém o site no ar."
 ---
 
 ## Definição
@@ -155,6 +175,13 @@ Um **container** é um pacote com a aplicação e tudo o que ela precisa para ro
 - O ECS não tem custo próprio com Fargate ou EC2: você paga a computação. O **EKS cobra por hora por cluster**, além dela.
 
 ## Explicação
+
+São duas escolhas separadas, e a prova gosta de misturá-las:
+
+1. **Quem organiza os containers?** ECS ou EKS.
+2. **Onde eles rodam?** Fargate ou EC2.
+
+Qualquer combinação é possível. Por isso, “ECS ou Fargate?” não é uma escolha: o mais comum é ECS **com** Fargate.
 
 Sem um serviço como o ECS, você teria que entrar em cada servidor, iniciar os containers, perceber quando um cai e decidir onde colocar o próximo. O ECS faz isso: você diz “quero 4 cópias desta aplicação atrás deste load balancer”, e ele mantém 4.
 

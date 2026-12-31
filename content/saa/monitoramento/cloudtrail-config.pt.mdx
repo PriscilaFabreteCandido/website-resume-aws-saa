@@ -1,0 +1,218 @@
+---
+title: "CloudTrail e AWS Config: quem fez e como está configurado"
+domain: security
+order: 2
+tags: [cloudtrail, config, auditoria, compliance, governanca]
+relatedServices: [cloudwatch-fundamentos, organizations-scp, control-tower-governanca, systems-manager-fundamentos, deteccao-ameacas]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o AWS CloudTrail?"
+    url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+  - title: "Event history (90 dias)"
+    url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+  - title: "Data events"
+    url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
+  - title: "Validação de integridade dos logs"
+    url: "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+  - title: "O que é o AWS Config?"
+    url: "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html"
+  - title: "Correção automática com o AWS Config"
+    url: "https://docs.aws.amazon.com/config/latest/developerguide/remediation.html"
+  - title: "Agregador de várias contas e regiões"
+    url: "https://docs.aws.amazon.com/config/latest/developerguide/aggregate-data.html"
+flashcards:
+  - id: ctcfg-diferenca
+    front: "Um security group está aberto para o mundo. O auditor quer saber: (1) quem abriu, (2) desde quando está assim e se isso fere a regra. Qual serviço responde cada parte?"
+    back: "(1) CloudTrail: quem fez a chamada, quando e de qual IP. (2) AWS Config: histórico da configuração e conformidade com a regra."
+    why: "CloudTrail é a câmera: grava a ação. Config é o álbum de fotos: mostra como o recurso estava em cada data."
+  - id: ctcfg-data-events
+    front: "É preciso saber quem baixou cada objeto de um bucket S3. O CloudTrail já está ligado, mas esses acessos não aparecem. O que falta?"
+    back: "Ativar os data events do S3. Por padrão, a trilha só registra management events (criar, apagar, configurar)."
+    why: "Mexer no recurso = management event. Mexer nos dados dentro dele (ler objeto, invocar Lambda) = data event, pago à parte."
+  - id: ctcfg-90-dias
+    front: "A auditoria pede as chamadas de API de 2 anos atrás. O event history do CloudTrail resolve?"
+    back: "Não: ele guarda só 90 dias. É preciso ter criado antes uma trilha (trail) que grava num bucket S3."
+  - id: ctcfg-integridade
+    front: "Como provar ao auditor que ninguém alterou os arquivos de log do CloudTrail no S3?"
+    back: "Com a validação de integridade (log file validation), que gera assinaturas dos arquivos. Para impedir que alguém os apague, some S3 Object Lock."
+    why: "Validação detecta a mudança. Object Lock impede a mudança."
+  - id: ctcfg-config-nao-bloqueia
+    front: "Uma regra do AWS Config exige volumes EBS criptografados. Alguém cria um volume sem criptografia. O Config impede?"
+    back: "Não. Ele detecta, marca como não conforme e pode corrigir depois (remediation pelo Systems Manager)."
+    why: "Config = detectar e corrigir. Impedir = SCP ou IAM. Se o enunciado diz “impedir”, Config sozinho está errado."
+quiz:
+  - id: ctcfgq-quem
+    question: "Uma instância EC2 de produção foi encerrada na semana passada. A empresa precisa descobrir qual usuário fez isso e de qual endereço IP. Nenhuma configuração especial foi feita antes. Onde procurar?"
+    answer: B
+    options:
+      - text: "No histórico da instância no AWS Config."
+        why: "Mostraria que o estado mudou, mas só se o Config já estivesse gravando. E a resposta direta sobre quem fez é do CloudTrail."
+      - text: "No event history do CloudTrail."
+        why: "Vem ligado em toda conta e guarda 90 dias de management events, com usuário, hora e IP."
+      - text: "Nos VPC Flow Logs da subnet."
+        why: "Registram tráfego de rede, não chamadas de API."
+      - text: "Nos logs da aplicação no CloudWatch Logs."
+        why: "A aplicação não sabe quem encerrou a instância."
+  - id: ctcfgq-impedir
+    question: "Uma empresa precisa que seja IMPOSSÍVEL criar buckets S3 fora de sa-east-1 em qualquer conta da organização. O que atende?"
+    answer: D
+    options:
+      - text: "Uma regra do AWS Config com correção automática que apaga o bucket."
+        why: "O bucket chega a existir antes de ser apagado. Não é impedir."
+      - text: "Uma trilha da organização com um alarme para CreateBucket."
+        why: "Avisa depois que aconteceu."
+      - text: "O Trusted Advisor com aviso semanal."
+        why: "Dá recomendações. Não bloqueia nada."
+      - text: "Uma service control policy que nega a criação em outras regiões."
+        why: "A SCP barra a chamada antes de ela acontecer, em todas as contas-membro."
+  - id: ctcfgq-remediacao
+    question: "Buckets S3 às vezes ficam sem criptografia com a chave da empresa. A arquiteta quer detectar e corrigir isso sozinho, em 30 contas, com um painel central. Qual opção exige MENOS esforço?"
+    answer: A
+    options:
+      - text: "Regras do AWS Config com remediation pelo Systems Manager e um agregador central."
+        why: "Há regras e runbooks prontos, e o agregador junta a conformidade de todas as contas."
+      - text: "Uma Lambda agendada em cada conta, que lista e corrige os buckets."
+        why: "Funciona, mas é código para escrever e manter em 30 contas."
+      - text: "Uma trilha da organização com consultas no Athena."
+        why: "Mostra chamadas de API. Não avalia nem corrige a configuração."
+      - text: "O Amazon Macie em todas as contas."
+        why: "Procura dados sensíveis nos objetos. Não corrige configuração."
+  - id: ctcfgq-leituras
+    question: "Por exigência legal, um hospital precisa registrar cada leitura de objeto num bucket com exames e guardar os registros por 5 anos. O que configurar?"
+    answer: C
+    options:
+      - text: "O event history do CloudTrail, exportado todo mês."
+        why: "Ele não contém leituras de objetos, que são data events."
+      - text: "Uma regra do AWS Config para o bucket."
+        why: "Acompanha a configuração do bucket, não quem lê os objetos."
+      - text: "Uma trilha do CloudTrail com data events do bucket, gravando em outro bucket com lifecycle de 5 anos."
+        why: "Data events registram GetObject, e o S3 guarda pelo tempo exigido."
+      - text: "O Amazon GuardDuty com proteção do S3."
+        why: "Detecta acessos suspeitos. Não é um registro completo para auditoria."
+  - id: ctcfgq-historico
+    question: "Um incidente aconteceu em 3 de março. A equipe precisa saber quais regras um security group tinha naquele dia e a quais instâncias ele estava ligado. O que mostra isso diretamente?"
+    answer: A
+    options:
+      - text: "A linha do tempo de configuração do recurso no AWS Config."
+        why: "O Config guarda cada versão da configuração e as relações com outros recursos."
+      - text: "As métricas do CloudWatch de 3 de março."
+        why: "São números de desempenho, não regras de rede."
+      - text: "O relatório de conformidade do AWS Artifact."
+        why: "Traz certificações da própria AWS, não a configuração da sua conta."
+      - text: "Os achados do Security Hub de 3 de março."
+        why: "Reúnem alertas. Não mostram a configuração completa do recurso naquela data."
+---
+
+## Definição
+
+<Definicao>
+O **AWS CloudTrail** grava **as ações**: quem chamou qual API, quando e de onde. O **AWS Config** grava **o estado**: como cada recurso está configurado, como estava antes e se cumpre as suas regras. Os dois servem para auditoria, e a prova adora trocar um pelo outro.
+</Definicao>
+
+## Pontos-chave
+
+- **CloudTrail** = “**quem** fez?”. Já vem ligado, com **90 dias** de histórico.
+- Mais de 90 dias → criar uma **trilha** que grava no **S3**.
+- Por padrão só **management events**. ==Leitura de objeto do S3 e chamada de Lambda são **data events**: precisam ser ativados.==
+- **Organization trail**: todas as contas, inclusive as futuras, e as contas-membro não desligam.
+- **Config** = “**como** está e como estava?”. Precisa ser ativado, por região.
+- **Regra do Config** marca o que está fora do padrão. ==Ela não impede.== Pode **corrigir** com o Systems Manager.
+- **Agregador** do Config: conformidade de várias contas e regiões num lugar só.
+
+## Explicação
+
+Quase tudo na AWS é uma chamada de API: clicar em “criar bucket” no console chama a mesma API que a linha de comando. O CloudTrail fica nessa porta e anota tudo. Por isso ele responde “quem”.
+
+O Config não olha a porta. Ele tira uma **foto** do recurso a cada mudança e guarda o álbum. Com o álbum, ele responde “como estava em 3 de março?” e compara cada foto com as regras que você escolheu.
+
+<Analogia>
+Num prédio, o CloudTrail é a câmera do corredor: mostra que o João abriu a porta da sala 12 às 22h. O Config é o vistoriador que fotografa a sala todo dia: mostra que, desde aquela noite, a janela está sem trava, e que o regulamento exige trava. Nenhum dos dois é o porteiro. Quem impede de entrar é a SCP ou o IAM.
+</Analogia>
+
+## Os tipos de evento do CloudTrail
+
+| Tipo                  | O que registra                                        | Padrão                  |
+| --------------------- | ----------------------------------------------------- | ----------------------- |
+| **Management events** | Criar, apagar e configurar recursos; login no console | Ligado                  |
+| **Data events**       | Ler e gravar objetos do S3, invocar Lambda, itens do DynamoDB | Desligado, pago   |
+| **Insights events**   | Atividade fora do normal, como um pico de chamadas    | Desligado, pago         |
+
+Para **proteger** os logs, junte as peças: bucket numa **conta separada**, **criptografia**, **log file validation** (prova que nada mudou) e **Object Lock** (impede apagar). Para **consultar** com SQL, use o **Athena** sobre o bucket.
+
+Você pode encontrar o **CloudTrail Lake** em materiais: é um banco pronto para consultar eventos com SQL. A AWS fechou o serviço para clientes novos em 31/05/2026, então trilha + S3 + Athena é o caminho seguro.
+
+## Impedir, detectar, corrigir
+
+Esse é o raciocínio que decide a maioria das questões de governança:
+
+<Comparacao titulo="O verbo do enunciado escolhe o serviço">
+
+| O enunciado pede…                        | Tipo de controle | Resposta                                  |
+| ---------------------------------------- | ---------------- | ----------------------------------------- |
+| “Impedir”, “garantir que ninguém possa”  | Preventivo       | SCP, IAM policy, permission boundary      |
+| “Detectar”, “avisar se estiver fora”     | Detectivo        | Regras do AWS Config                      |
+| “Corrigir automaticamente”               | Corretivo        | Config + runbook do Systems Manager       |
+| “Saber quem fez”                         | Investigação     | CloudTrail                                |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- CloudTrail: descobrir quem apagou, mudou ou acessou algo
+- CloudTrail: guardar o registro de todas as contas para auditoria
+- Config: ver a configuração de um recurso numa data do passado
+- Config: checar o tempo todo se os recursos seguem o padrão e corrigir desvios
+
+</Usar>
+<Evitar>
+
+- Impedir uma ação antes que ela aconteça → SCP ou IAM
+- Detectar comportamento de ataque → GuardDuty
+- Medir CPU, erros ou latência → CloudWatch
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  P([Pessoa ou serviço]):::azul -->|chama a API| API[API da AWS]:::cinza
+  API -->|quem, quando, IP| CT[CloudTrail]:::lilas --> S[(S3 da conta de logs)]:::menta
+  API --> R[Recurso mudou]:::amarelo -->|nova foto| CF[AWS Config]:::destaque
+  CF --> Q{Dentro da regra?}:::amarelo
+  Q -->|sim| OK([Conforme]):::menta
+  Q -->|não| SSM[Systems Manager corrige]:::coral
+```
+
+```mermaid-en
+flowchart LR
+  P([Person or service]):::azul -->|calls the API| API[AWS API]:::cinza
+  API -->|who, when, IP| CT[CloudTrail]:::lilas --> S[(Log account S3)]:::menta
+  API --> R[Resource changed]:::amarelo -->|new snapshot| CF[AWS Config]:::destaque
+  CF --> Q{Within the rule?}:::amarelo
+  Q -->|yes| OK([Compliant]):::menta
+  Q -->|no| SSM[Systems Manager fixes it]:::coral
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+Alternativa que usa o Config para **impedir** uma ação está errada. Ele age depois.
+</Atencao>
+
+<Atencao>
+“O CloudTrail está ligado, mas não mostra quem baixou o arquivo” → faltam os **data events**.
+</Atencao>
+
+<Dica>
+“**Quem**” → CloudTrail. “**Como estava**” ou “**está em conformidade?**” → Config. “**Quanto**” (CPU, erros) → CloudWatch.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>CloudTrail grava quem fez a ação; Config guarda como o recurso está e estava, avalia regras e corrige, mas não impede.</Resumo>

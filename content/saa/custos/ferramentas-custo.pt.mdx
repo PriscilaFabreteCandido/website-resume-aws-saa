@@ -1,0 +1,242 @@
+---
+title: "Ferramentas de custo: Budgets, Cost Explorer, Compute Optimizer e tags"
+domain: cost
+order: 1
+tags: [custo, budgets, cost-explorer, cur, compute-optimizer, trusted-advisor, tags, anomaly-detection]
+relatedServices: [ec2-reserved-savings, ec2-compra, organizations-scp, custos-transferencia, s3-classes]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "AWS Budgets"
+    url: "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html"
+  - title: "Ações automáticas do Budgets"
+    url: "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-controls.html"
+  - title: "Cost Explorer"
+    url: "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+  - title: "Cost Anomaly Detection"
+    url: "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
+  - title: "Cost and Usage Report (CUR)"
+    url: "https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html"
+  - title: "Cost allocation tags"
+    url: "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html"
+  - title: "O que é o AWS Compute Optimizer?"
+    url: "https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html"
+  - title: "AWS Trusted Advisor"
+    url: "https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html"
+  - title: "Tipos de Savings Plans"
+    url: "https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html"
+flashcards:
+  - id: custo-budgets-explorer
+    front: "Pedido A: “quero ver em que gastei nos últimos 6 meses”. Pedido B: “quero um aviso se a previsão passar de US$ 5.000”. Qual ferramenta para cada um?"
+    back: "A: Cost Explorer. B: AWS Budgets."
+    why: "Explorer olha e analisa (passado e previsão em gráficos). Budgets tem um limite e avisa, pelo gasto real ou pelo previsto."
+  - id: custo-anomalia
+    front: "A empresa quer saber quando um gasto foge do normal, mas não sabe qual limite definir. O que usar?"
+    back: "Cost Anomaly Detection: aprende o padrão de gasto e avisa do que foge dele."
+    why: "Tem um limite → Budgets. Não tem limite, só “fora do normal” → Anomaly Detection."
+  - id: custo-tags
+    front: "Os recursos têm a tag “projeto”, mas ela não aparece no Cost Explorer. O que falta?"
+    back: "Ativá-la como cost allocation tag, na conta de gerenciamento."
+    why: "Criar a tag no recurso não basta: é preciso ativá-la no faturamento. Ela passa a valer dali em diante; para o passado, há um pedido de backfill de até 12 meses."
+  - id: custo-cur
+    front: "O financeiro quer o detalhe máximo do gasto, linha por linha e por hora, para consultar com SQL. O que usar?"
+    back: "O Cost and Usage Report (CUR), entregue no S3 e consultado com o Athena."
+    why: "Hoje ele é criado pelo AWS Data Exports (CUR 2.0). Na prova, “mais detalhado” → CUR."
+  - id: custo-optimizer-ta
+    front: "Compute Optimizer ou Trusted Advisor: qual recomenda o tamanho certo de cada recurso, e qual dá uma checagem geral da conta?"
+    back: "Compute Optimizer: tamanho de EC2, EBS, Lambda e outros, pelo uso real. Trusted Advisor: checagens de custo, segurança, desempenho, tolerância a falhas e cotas."
+  - id: custo-budgets-acao
+    front: "Quando o ambiente de testes passar do orçamento, ninguém mais deve conseguir criar EC2, sem ação manual. Como?"
+    back: "Um budget com budget action: ao atingir o limite, ele aplica uma IAM policy ou uma SCP, ou para instâncias EC2 e RDS."
+    why: "Budget comum só avisa. A action é que age."
+quiz:
+  - id: custoq-previsao
+    question: "Uma startup quer receber um e-mail se a previsão de gasto do mês passar de US$ 2.000, antes que o valor seja gasto. O que exige MENOS esforço?"
+    answer: B
+    options:
+      - text: "Um relatório salvo no Cost Explorer, conferido toda semana."
+        why: "Mostra a previsão, mas alguém precisa olhar. Não envia o aviso pelo limite."
+      - text: "Um budget no AWS Budgets com alerta sobre o valor previsto."
+        why: "O Budgets avisa pelo gasto real ou pelo previsto."
+      - text: "Um alarme no CloudWatch sobre a métrica de cobrança estimada."
+        why: "Avisa quando o gasto já aconteceu. Não usa a previsão do mês."
+      - text: "O Cost and Usage Report no S3 com uma Lambda que calcula a previsão."
+        why: "Funciona, mas é muito trabalho para algo pronto."
+  - id: custoq-tamanho
+    question: "Uma empresa vai comprar Savings Plans para 400 EC2, mas muitas usam menos de 10% da CPU. O que fazer PRIMEIRO para economizar mais?"
+    answer: D
+    options:
+      - text: "Comprar o Savings Plans com base no gasto atual."
+        why: "Firmaria um compromisso de 1 ou 3 anos sobre máquinas grandes demais."
+      - text: "Trocar tudo por Spot Instances."
+        why: "Spot pode ser interrompida. Nada diz que as cargas aceitam isso."
+      - text: "Ativar o detailed monitoring em todas as instâncias."
+        why: "Mostra métricas mais frequentes e aumenta o custo. Não reduz nada."
+      - text: "Usar as recomendações do Compute Optimizer para acertar o tamanho e só depois comprar."
+        why: "Primeiro ajuste o tamanho, depois assuma o compromisso sobre o uso já correto."
+  - id: custoq-rateio
+    question: "Uma empresa quer dividir a conta da AWS entre 8 departamentos que usam as mesmas contas. O que permite ver o custo de cada um?"
+    answer: A
+    options:
+      - text: "Tags de departamento nos recursos, ativadas como cost allocation tags."
+        why: "As tags ativadas aparecem no Cost Explorer, no Budgets e no CUR."
+      - text: "Um IAM group para cada departamento."
+        why: "Controla permissões. Não separa custos."
+      - text: "Faturamento consolidado no Organizations."
+        why: "Separa por conta, mas os departamentos dividem as mesmas contas."
+      - text: "Um tópico SNS por departamento."
+        why: "Só envia avisos."
+  - id: custoq-anomalia
+    question: "Um erro deixou uma Lambda em laço por 4 dias e gerou US$ 9.000. O gasto normal varia muito entre serviços. Como descobrir casos assim cedo, sem definir limites por serviço?"
+    answer: C
+    options:
+      - text: "Um budget mensal único com alerta em 100%."
+        why: "Só avisaria quando o total do mês estourasse, talvez semanas depois."
+      - text: "O Trusted Advisor, com as checagens de custo."
+        why: "Aponta desperdícios conhecidos, como recursos ociosos, não saltos de gasto."
+      - text: "O Cost Anomaly Detection com monitor por serviço."
+        why: "Aprende o padrão de cada serviço e avisa do desvio."
+      - text: "Um budget por serviço, com valores revisados todo mês."
+        why: "Funciona, mas exige definir e manter os limites que a empresa não quer."
+  - id: custoq-banco
+    question: "Uma empresa usa Aurora, RDS e DynamoDB o tempo todo, mas deve trocar de motor e de família de instância no próximo ano. Ela aceita um compromisso de 1 ano. Qual compromisso cobre melhor essas mudanças?"
+    answer: B
+    options:
+      - text: "Compute Savings Plans."
+        why: "Cobrem EC2, Fargate e Lambda. Não cobrem bancos de dados."
+      - text: "Database Savings Plans."
+        why: "Cobrem vários serviços de banco e acompanham a troca de motor e de família."
+      - text: "Reserved DB Instances do motor atual."
+        why: "Dão desconto, mas ficam presas ao motor e à família comprados."
+      - text: "EC2 Instance Savings Plans."
+        why: "Cobrem só uma família de EC2 numa região."
+---
+
+## Definição
+
+<Definicao>
+A AWS tem várias ferramentas de custo, e cada uma responde a uma pergunta: **onde gastei** (Cost Explorer), **me avise do limite** (Budgets), **me avise do estranho** (Anomaly Detection), **quero cada linha** (CUR) e **o que está grande demais** (Compute Optimizer).
+</Definicao>
+
+## Pontos-chave
+
+- **Cost Explorer**: gráficos do gasto passado e previsão. Recomenda Savings Plans e reservas.
+- **Budgets**: limite + aviso, pelo gasto **real ou previsto**. Com **budget actions**, também age.
+- **Cost Anomaly Detection**: avisa do que foge do padrão, ==sem você definir limite==.
+- **CUR** (Cost and Usage Report): o dado mais detalhado, no S3, para Athena ou BI.
+- **Cost allocation tags**: dividem o gasto por time ou projeto. Precisam ser **ativadas**.
+- **Compute Optimizer**: tamanho certo de EC2, EBS, Lambda e outros, pelo uso real.
+- **Trusted Advisor**: checagem geral (custo, segurança, desempenho, falhas, cotas).
+- Ordem certa: **acertar o tamanho → depois** comprar Savings Plans.
+
+## Explicação
+
+O domínio de custo vale **20%** da prova. A maior parte das questões pede a arquitetura mais barata, mas sempre há algumas sobre ferramentas. Elas parecem iguais no nome, então guarde a **pergunta** de cada uma, não a definição.
+
+<Analogia>
+Pense no dinheiro da casa. O Cost Explorer é o extrato do banco com gráficos. O Budgets é o aviso “você já gastou 80% do que planejou para o mercado”. O Anomaly Detection é o banco ligando: “esta compra não parece sua”. O CUR é a caixa com todos os recibos. O Compute Optimizer é o amigo que diz: “você paga uma academia de luxo e só usa a esteira”.
+</Analogia>
+
+## Qual ferramenta o enunciado pede
+
+<Comparacao titulo="A frase entrega a ferramenta">
+
+| O enunciado diz…                                    | Resposta                        |
+| --------------------------------------------------- | ------------------------------- |
+| “Visualizar”, “analisar os últimos meses”           | Cost Explorer                   |
+| “Avisar quando passar de X”, “previsão do mês”      | Budgets                         |
+| “Gasto fora do normal”, “sem definir limite”        | Cost Anomaly Detection          |
+| “Mais detalhado”, “consultar com SQL”               | CUR + Athena                    |
+| “Por time”, “por projeto”                           | Cost allocation tags            |
+| “Superdimensionado”, “tamanho recomendado”          | Compute Optimizer               |
+| “Boas práticas da conta”, “recursos ociosos”        | Trusted Advisor                 |
+| “Uma fatura só”, “dividir descontos entre contas”   | Organizations (consolidado)     |
+| “Impedir o gasto ao atingir o limite”               | Budgets com budget actions      |
+
+</Comparacao>
+
+Há também o **Cost Optimization Hub**, que junta num lugar só as recomendações de todas as contas e regiões. Ele é recente e ainda aparece pouco.
+
+## Da maior para a menor economia
+
+Quando a questão pede para reduzir a conta, siga esta ordem:
+
+1. **Desligar** o que não é usado: ambiente de testes à noite, volumes soltos, IPs públicos sem uso.
+2. **Acertar o tamanho** com o Compute Optimizer.
+3. **Trocar a geração**: Graviton, gp2 → gp3.
+4. **Escalar** conforme o uso: Auto Scaling, serverless.
+5. **Comprar com compromisso** o que sobrou de uso constante: Savings Plans ou reservas.
+
+Se você compra antes de acertar o tamanho, assina um contrato de anos para pagar por desperdício.
+
+## Savings Plans: o que cada um cobre
+
+| Tipo                       | Cobre                                        | Flexibilidade                              |
+| -------------------------- | -------------------------------------------- | ------------------------------------------ |
+| **Compute Savings Plans**  | EC2, Fargate e Lambda                        | Qualquer família, tamanho e região         |
+| **EC2 Instance Savings Plans** | EC2                                      | Uma família numa região; desconto maior    |
+| **Database Savings Plans** | Aurora, RDS, DynamoDB, ElastiCache e outros  | Troca de motor, família e tamanho          |
+| **SageMaker AI Savings Plans** | SageMaker AI                             | Qualquer família e região                  |
+
+O **Database Savings Plans** é recente. Materiais antigos dizem que, para bancos, só existem **Reserved DB Instances**, e a prova ainda pode tratar assim.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="Use">
+
+- Budgets em toda conta, até nas de estudo
+- Tags desde o primeiro dia: o gasto de um recurso sem tag não pode ser dividido depois
+- Compute Optimizer antes de qualquer compromisso
+
+</Usar>
+<Evitar titulo="Não espere">
+
+- Que um budget comum impeça gastos: sem budget action, ele só avisa
+- Que o Cost Explorer mande alerta de limite
+- Que o Trusted Advisor faça todas as checagens em qualquer plano: a lista completa exige um plano de suporte pago
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart TD
+  Q([Preciso cuidar do custo]):::azul --> A{Quero ver ou ser avisada?}:::amarelo
+  A -->|ver| D{Quanto detalhe?}:::amarelo
+  D -->|gráficos| CE[Cost Explorer]:::menta
+  D -->|cada linha| CUR[CUR + Athena]:::menta
+  A -->|ser avisada| L{Tenho um limite?}:::amarelo
+  L -->|sim| B[Budgets]:::destaque
+  L -->|não| AD[Anomaly Detection]:::destaque
+```
+
+```mermaid-en
+flowchart TD
+  Q([I need to manage cost]):::azul --> A{See it or be alerted?}:::amarelo
+  A -->|see| D{How much detail?}:::amarelo
+  D -->|charts| CE[Cost Explorer]:::menta
+  D -->|every line| CUR[CUR + Athena]:::menta
+  A -->|be alerted| L{Do I have a limit?}:::amarelo
+  L -->|yes| B[Budgets]:::destaque
+  L -->|no| AD[Anomaly Detection]:::destaque
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+**Compute Optimizer × Cost Explorer**: “qual o tamanho certo desta instância?” → Compute Optimizer. “Quanto economizo com Savings Plans?” → Cost Explorer.
+</Atencao>
+
+<Atencao>
+A tag existe no recurso, mas não aparece no custo → falta **ativar** como cost allocation tag. Ela vale dali em diante. Materiais antigos param aí, mas hoje dá para pedir o preenchimento (backfill) de até 12 meses, desde que o recurso já tivesse a tag.
+</Atencao>
+
+<Dica>
+“Previsto” + “avisar” → Budgets. “Incomum” + “avisar” → Anomaly Detection.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Explorer mostra, Budgets avisa do limite, Anomaly Detection avisa do estranho, CUR detalha, Compute Optimizer acerta o tamanho, e tags dividem a conta.</Resumo>

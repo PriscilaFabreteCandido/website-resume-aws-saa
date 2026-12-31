@@ -1,0 +1,225 @@
+---
+title: "CloudWatch e X-Ray: métricas, logs, alarmes e rastreamento"
+domain: resilience
+order: 1
+tags: [cloudwatch, x-ray, monitoramento, metricas, logs, alarmes, grafana, prometheus]
+relatedServices: [cloudtrail-config, ec2-auto-scaling, eventbridge-fundamentos, systems-manager-fundamentos, lambda-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Monitoramento básico e detalhado da EC2"
+    url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/manage-detailed-monitoring.html"
+  - title: "Agente do CloudWatch"
+    url: "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html"
+  - title: "Alarmes do CloudWatch"
+    url: "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html"
+  - title: "Métricas personalizadas e de alta resolução"
+    url: "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html"
+  - title: "O que é o CloudWatch Logs?"
+    url: "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html"
+  - title: "Subscription filters (enviar logs em tempo real)"
+    url: "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html"
+  - title: "O que é o AWS X-Ray?"
+    url: "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html"
+flashcards:
+  - id: cw-agente
+    front: "O gráfico da EC2 no CloudWatch mostra CPU e rede, mas não mostra memória nem espaço livre em disco. Por quê, e como resolver?"
+    back: "A AWS só enxerga a instância por fora. Memória e espaço em disco ficam dentro do sistema operacional: instale o agente do CloudWatch."
+    why: "Macete: o que o hipervisor vê (CPU, rede, status) vem de graça. O que só o sistema operacional sabe (memória, disco cheio, logs) precisa do agente."
+  - id: cw-metric-filter
+    front: "A equipe quer um aviso quando a palavra ERROR aparecer mais de 20 vezes em 5 minutos nos logs, sem mudar o código. Como montar?"
+    back: "Logs no CloudWatch Logs → metric filter que conta “ERROR” → alarme na métrica → SNS."
+    why: "Alarme não lê texto. O metric filter transforma texto em número, e o alarme olha o número."
+  - id: cw-alarme-recover
+    front: "Uma única EC2 com IP e volume EBS que não podem mudar falhou por problema no hardware. Qual ação automática do CloudWatch resolve?"
+    back: "Um alarme em StatusCheckFailed_System com a ação “recover”: a instância volta em outro hardware com o mesmo ID, IPs e volumes EBS."
+    why: "System = problema da AWS (hardware) → recover. Instance = problema do sistema operacional → reboot. Se a instância pode ser trocada por outra, use Auto Scaling."
+  - id: cw-subscription
+    front: "Os logs precisam ir quase em tempo real para o OpenSearch ou para outra conta. Exportar para o S3 serve?"
+    back: "Não: a exportação é em lote. Use um subscription filter, que envia para Kinesis Data Streams, Firehose, Lambda ou OpenSearch assim que o log chega."
+  - id: cw-composto
+    front: "Um problema dispara 15 alarmes ao mesmo tempo, e a equipe já ignora os avisos. O que usar?"
+    back: "Um composite alarm: ele só avisa quando uma combinação de alarmes é verdadeira (ex.: CPU alta E latência alta)."
+  - id: xray-gargalo
+    front: "Uma chamada passa por API Gateway, três Lambdas e DynamoDB, e às vezes demora 6 segundos. Como descobrir qual parte é a lenta?"
+    back: "AWS X-Ray: segue a requisição por todos os serviços e mostra o tempo e o erro de cada trecho."
+    why: "“Seguir uma requisição de ponta a ponta”, “gargalo entre microsserviços” → X-Ray. O CloudWatch mostra cada serviço separado, sem ligar os pontos."
+quiz:
+  - id: cwq-memoria
+    question: "Uma aplicação em EC2 trava quando a memória chega a 95%. A empresa quer que o Auto Scaling group adicione instâncias antes disso. O que a arquiteta deve fazer?"
+    answer: C
+    options:
+      - text: "Ativar o detailed monitoring e escalar pela métrica de memória da EC2."
+        why: "O detailed monitoring muda o intervalo de 5 para 1 minuto. Não cria uma métrica de memória."
+      - text: "Usar target tracking por CPU com uma meta mais baixa."
+        why: "CPU e memória não sobem juntas. O problema continuaria acontecendo."
+      - text: "Instalar o agente do CloudWatch, publicar o uso de memória e escalar por essa métrica."
+        why: "O agente lê a memória dentro do sistema e a publica como métrica personalizada, que o Auto Scaling pode usar."
+      - text: "Criar um alarme do CloudTrail para o consumo de memória."
+        why: "O CloudTrail registra chamadas de API. Não mede desempenho."
+  - id: cwq-logs-custo
+    question: "O custo do CloudWatch Logs cresce todo mês, embora o tráfego seja estável. Os logs só são consultados nos primeiros 14 dias e não há exigência de guardá-los. O que fazer com o MENOR esforço?"
+    answer: A
+    options:
+      - text: "Definir uma retenção de 14 dias nos grupos de logs."
+        why: "Por padrão, os logs nunca expiram. Com a retenção, o CloudWatch apaga os antigos sozinho."
+      - text: "Criar uma Lambda que apaga os logs antigos toda noite."
+        why: "Funciona, mas é código para manter o que uma configuração já faz."
+      - text: "Mover os grupos de logs para S3 Glacier com uma regra de lifecycle."
+        why: "Lifecycle é do S3. Não existe para grupos do CloudWatch Logs."
+      - text: "Mudar as métricas para resolução de 1 minuto."
+        why: "Métricas não têm relação com o armazenamento de logs."
+  - id: cwq-tempo-real
+    question: "A equipe de segurança, em outra conta, precisa receber os logs de acesso de uma aplicação em segundos, para analisá-los num sistema próprio. Os logs já estão no CloudWatch Logs. O que usar?"
+    answer: B
+    options:
+      - text: "Uma tarefa de exportação para o S3 a cada hora."
+        why: "A exportação é em lote. Os logs chegariam com muito atraso."
+      - text: "Um subscription filter que envia para um Kinesis Data Stream da outra conta."
+        why: "A assinatura entrega cada log assim que chega, inclusive entre contas."
+      - text: "Um metric filter com alarme e SNS."
+        why: "Envia só a contagem de ocorrências, não os logs."
+      - text: "O X-Ray, com rastreamento em todas as requisições."
+        why: "Mostra o caminho das requisições. Não envia logs para outra conta."
+  - id: cwq-gargalo
+    question: "Depois de dividir um sistema em dez microsserviços, algumas compras demoram 8 segundos. As métricas de cada serviço parecem normais. O que mostra onde o tempo é gasto?"
+    answer: D
+    options:
+      - text: "VPC Flow Logs em todas as subnets."
+        why: "Mostram IPs, portas e se o tráfego foi aceito, não o tempo dentro de cada serviço."
+      - text: "Um painel do CloudWatch com a CPU dos dez serviços."
+        why: "As médias já parecem normais. O problema está em algumas requisições."
+      - text: "O AWS Config com o histórico dos dez serviços."
+        why: "Mostra como a configuração mudou, não a duração de uma chamada."
+      - text: "O AWS X-Ray, com o rastreamento das requisições entre os serviços."
+        why: "Cada compra vira um trace, com o tempo gasto em cada serviço."
+  - id: cwq-prometheus
+    question: "Uma empresa monitora Kubernetes com Prometheus e Grafana no data center. Ao migrar para o EKS, quer manter as mesmas consultas e painéis, sem administrar servidores. O que usar?"
+    answer: B
+    options:
+      - text: "CloudWatch com painéis refeitos do zero."
+        why: "É gerenciado, mas joga fora as consultas e os painéis que já existem."
+      - text: "Amazon Managed Service for Prometheus e Amazon Managed Grafana."
+        why: "São as versões gerenciadas das ferramentas que a empresa já usa."
+      - text: "Prometheus e Grafana instalados em EC2 com Auto Scaling."
+        why: "Mantém as ferramentas, mas a empresa volta a cuidar de servidores."
+      - text: "Amazon OpenSearch Service com painéis próprios."
+        why: "É bom para busca em logs. Não aproveita as consultas do Prometheus."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon CloudWatch** é o painel de instrumentos da AWS: guarda **métricas** (números ao longo do tempo), **logs** (textos que os sistemas escrevem) e dispara **alarmes**. O **AWS X-Ray** faz outra coisa: segue **uma requisição** por todos os serviços por onde ela passa.
+</Definicao>
+
+## Pontos-chave
+
+- EC2: métricas a cada **5 minutos** de graça (basic) ou **1 minuto** pago (detailed).
+- ==Memória e espaço em disco não vêm por padrão: precisam do **agente do CloudWatch**.==
+- **Alarme** olha uma métrica e age: SNS, Auto Scaling ou ação na EC2 (parar, reiniciar, recuperar).
+- **Logs nunca expiram** por padrão. Defina a **retenção** (de 1 dia a 10 anos) para não pagar para sempre.
+- **Metric filter**: texto do log vira número. **Subscription filter**: log sai em tempo real para outro lugar.
+- **Logs Insights**: consulta para investigar os logs, com uma linguagem própria.
+- **X-Ray**: “onde está o gargalo entre os microsserviços?”.
+- Prometheus e Grafana no enunciado → **Amazon Managed Service for Prometheus** e **Amazon Managed Grafana**.
+
+## Explicação
+
+Um sistema em produção faz três perguntas diferentes, e cada uma tem uma ferramenta:
+
+1. **“Está saudável?”** → **métricas**. Uso de CPU, número de erros, tamanho da fila. São números, então dá para fazer gráfico e alarme.
+2. **“O que aconteceu exatamente?”** → **logs**. O texto do erro, a linha que falhou, o usuário afetado.
+3. **“Em que ponto do caminho?”** → **traces**, do X-Ray. A requisição passou por cinco serviços; qual demorou?
+
+<Analogia>
+Pense no carro. As métricas são o painel: velocidade, temperatura, combustível. O alarme é a luz vermelha que acende quando a temperatura passa do limite. Os logs são o caderno do mecânico, com tudo o que foi feito. E o X-Ray é o GPS que grava a viagem: mostra que você perdeu 40 minutos parado num pedágio, coisa que o velocímetro médio não conta.
+</Analogia>
+
+## Por que a memória não aparece
+
+É a pegadinha mais repetida do CloudWatch. A AWS vê a sua EC2 **de fora**, pelo servidor físico: quanto de CPU ela pede, quantos bytes passam pela rede. A memória e o sistema de arquivos ficam **dentro** do sistema operacional, que é seu. A AWS não entra lá.
+
+O **agente do CloudWatch** é um programa que você instala dentro da instância (ou de um servidor do data center). Ele lê a memória, o disco e os arquivos de log, e envia tudo para o CloudWatch. A instância precisa de uma **role** que permita esse envio.
+
+<Comparacao titulo="O que vem sozinho e o que precisa do agente">
+
+| Informação                         | Vem por padrão? | Observação                                   |
+| ---------------------------------- | --------------- | -------------------------------------------- |
+| CPU, rede, status checks           | Sim             | A cada 5 minutos, ou 1 com detailed          |
+| Memória usada                      | Não             | Agente do CloudWatch                         |
+| Espaço livre no disco              | Não             | Agente do CloudWatch                         |
+| Logs da aplicação na EC2           | Não             | Agente do CloudWatch                         |
+| Logs do Lambda                     | Sim             | Com permissão na execution role              |
+
+</Comparacao>
+
+## Alarmes: o que eles conseguem fazer
+
+Um alarme tem três estados: **OK**, **ALARM** e **INSUFFICIENT_DATA** (faltam dados para decidir). Ao mudar de estado, ele pode:
+
+- **Avisar** pelo SNS.
+- **Escalar** um Auto Scaling group.
+- **Agir na EC2**: parar, encerrar, reiniciar ou **recuperar**.
+
+A ação de **recuperar** muda a instância de hardware e mantém ID, IPs e volumes EBS. Ela serve para falha do **hardware** (`StatusCheckFailed_System`). Falha **dentro** da instância (`StatusCheckFailed_Instance`) pede reinício.
+
+Para reagir a um **evento** (“uma instância foi encerrada”, “chegou um achado do GuardDuty”) em vez de um número, a ferramenta é o **EventBridge**, não o alarme.
+
+## O caminho dos logs
+
+```mermaid-pt
+flowchart LR
+  A([Aplicação e serviços]):::azul --> L[(CloudWatch Logs)]:::destaque
+  L -->|metric filter| M[Métrica]:::lilas --> AL{Alarme}:::amarelo --> S[SNS]:::coral
+  L -->|subscription filter · na hora| K[Kinesis, Firehose, Lambda]:::menta
+  L -->|exportação · em lote| B[(S3)]:::cinza
+  L -->|Logs Insights| I([Investigar]):::azul
+```
+
+```mermaid-en
+flowchart LR
+  A([App and services]):::azul --> L[(CloudWatch Logs)]:::destaque
+  L -->|metric filter| M[Metric]:::lilas --> AL{Alarm}:::amarelo --> S[SNS]:::coral
+  L -->|subscription filter · real time| K[Kinesis, Firehose, Lambda]:::menta
+  L -->|export · batch| B[(S3)]:::cinza
+  L -->|Logs Insights| I([Investigate]):::azul
+```
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar titulo="CloudWatch é a resposta para">
+
+- Avisar ou escalar quando um número passa do limite
+- Juntar e consultar logs de vários serviços
+- Medir algo do negócio (pedidos por minuto) com uma métrica personalizada
+
+</Usar>
+<Evitar titulo="Outra ferramenta para">
+
+- “Quem apagou o bucket?” → CloudTrail
+- “O security group está fora da regra?” → AWS Config
+- “Qual microsserviço está lento?” → X-Ray
+- “Reagir quando um evento acontecer” → EventBridge
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Ativar o **detailed monitoring** para ver a memória” está **errado**. Ele só diminui o intervalo das métricas que já existem. Memória precisa do **agente**.
+</Atencao>
+
+<Atencao>
+“**Tempo real**” nos logs → **subscription filter**. A exportação para o S3 é em lote.
+</Atencao>
+
+<Dica>
+Número → CloudWatch. Pessoa que fez → CloudTrail. Configuração → Config. Caminho da requisição → X-Ray.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>CloudWatch mede, guarda logs e avisa (memória só com o agente); X-Ray segue a requisição para achar o trecho lento.</Resumo>

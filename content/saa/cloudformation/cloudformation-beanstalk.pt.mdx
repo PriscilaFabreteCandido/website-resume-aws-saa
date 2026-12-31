@@ -1,0 +1,217 @@
+---
+title: "CloudFormation e Elastic Beanstalk: infraestrutura que se repete"
+domain: resilience
+order: 1
+tags: [cloudformation, stacksets, elastic-beanstalk, infraestrutura-como-codigo, iac]
+relatedServices: [recuperacao-desastre, control-tower-governanca, ec2-auto-scaling, escolher-computacao, systems-manager-fundamentos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o AWS CloudFormation?"
+    url: "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+  - title: "StackSets (várias contas e regiões)"
+    url: "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
+  - title: "Change sets"
+    url: "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
+  - title: "Detecção de drift"
+    url: "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html"
+  - title: "DeletionPolicy"
+    url: "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html"
+  - title: "O que é o AWS Elastic Beanstalk?"
+    url: "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html"
+  - title: "Políticas de deployment do Beanstalk"
+    url: "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html"
+  - title: "Banco de dados com o Beanstalk"
+    url: "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.RDS.html"
+flashcards:
+  - id: cfn-stacksets
+    front: "A mesma role e as mesmas regras precisam existir em 50 contas e 3 regiões, inclusive nas contas futuras. O que usar?"
+    back: "CloudFormation StackSets, ligado ao Organizations: um modelo só, aplicado em todas as contas e regiões da OU."
+    why: "Stack = um modelo numa conta e região. StackSet = o mesmo modelo em muitas."
+  - id: cfn-changeset-drift
+    front: "Situação A: ver o que uma atualização vai mudar ANTES de aplicar. Situação B: descobrir o que alguém mudou à mão no console. Qual recurso do CloudFormation para cada uma?"
+    back: "A: change set. B: drift detection."
+    why: "Change set olha para a frente. Drift compara o real com o modelo."
+  - id: cfn-deletion-policy
+    front: "Apagar a stack não pode apagar o banco RDS criado por ela. O que definir no modelo?"
+    back: "DeletionPolicy no recurso: Snapshot (guarda uma cópia final) ou Retain (deixa o banco como está)."
+  - id: eb-quando
+    front: "Desenvolvedores querem só enviar o código de um site em Java e ter load balancer, Auto Scaling e monitoramento prontos, podendo ainda mexer nas EC2. O que usar?"
+    back: "AWS Elastic Beanstalk."
+    why: "Beanstalk = “só envie o código”, com EC2 por baixo que você pode ajustar. O serviço não cobra: você paga os recursos."
+  - id: eb-banco-separado
+    front: "O RDS foi criado dentro do ambiente do Beanstalk. Por que isso é perigoso em produção?"
+    back: "O ciclo de vida do banco fica preso ao do ambiente: apagar ou trocar o ambiente pode levar o banco junto. Em produção, crie o RDS separado."
+quiz:
+  - id: cfnq-dr
+    question: "Uma empresa quer poder recriar toda a rede, os servidores e os load balancers em outra região em menos de uma hora, sempre iguais aos da região principal, sem deixar nada ligado lá. O que é a base dessa solução?"
+    answer: C
+    options:
+      - text: "Um documento com o passo a passo do console, revisado todo mês."
+        why: "Depende de pessoas, demora e é fácil errar no meio de um desastre."
+      - text: "Uma AMI de cada servidor copiada para a outra região."
+        why: "Ajuda com os servidores, mas não recria rede, load balancers e regras."
+      - text: "Modelos do CloudFormation, com as AMIs e os dados copiados para a outra região."
+        why: "O modelo recria tudo igual, em minutos, e não custa nada enquanto não é usado."
+      - text: "Um segundo ambiente completo, atualizado à mão."
+        why: "Fica ligado, custa caro e tende a ficar diferente do original."
+  - id: cfnq-drift
+    question: "Uma stack do CloudFormation criou um security group. Uma atualização da stack deu resultado inesperado, e a equipe suspeita que alguém mudou a regra pelo console. Como confirmar?"
+    answer: A
+    options:
+      - text: "Rodar a detecção de drift na stack."
+        why: "Compara a configuração real com a do modelo e mostra as diferenças."
+      - text: "Criar um change set com o mesmo modelo."
+        why: "Mostra o que o CloudFormation mudaria com base no modelo. Não foi feito para achar mudanças manuais."
+      - text: "Apagar a stack e criá-la de novo."
+        why: "Derruba o ambiente e não explica o que mudou."
+      - text: "Ativar a proteção contra encerramento da stack."
+        why: "Evita apagar a stack. Não mostra mudanças."
+  - id: cfnq-padrao-contas
+    question: "Uma organização cria contas toda semana. Cada conta nova deve receber sozinha uma role de auditoria e um bucket de logs. O que exige o MENOR esforço?"
+    answer: B
+    options:
+      - text: "Um script que assume uma role em cada conta e cria os recursos."
+        why: "Funciona, mas é código para manter e alguém precisa rodar."
+      - text: "CloudFormation StackSets com implantação automática na OU."
+        why: "Conta que entra na OU recebe a stack sozinha."
+      - text: "Uma service control policy que exige a role e o bucket."
+        why: "SCP limita permissões. Não cria recursos."
+      - text: "O AWS Config com uma regra em cada conta."
+        why: "Detectaria a falta dos recursos, mas não os cria sozinho."
+  - id: cfnq-beanstalk
+    question: "Uma equipe pequena tem um site em Python que roda em EC2. Ela não quer configurar load balancer nem Auto Scaling, mas precisa instalar um pacote no sistema das instâncias. O que usar com o MENOR esforço?"
+    answer: D
+    options:
+      - text: "AWS Lambda atrás do API Gateway."
+        why: "Exigiria adaptar o site, e não há acesso ao sistema das instâncias."
+      - text: "EC2 com Auto Scaling group e ALB criados pela equipe."
+        why: "Atende, mas a equipe teria de configurar tudo o que quer evitar."
+      - text: "Amazon EKS com um cluster gerenciado."
+        why: "Exige contêineres e conhecimento de Kubernetes."
+      - text: "AWS Elastic Beanstalk."
+        why: "Monta o ambiente a partir do código e permite personalizar as EC2."
+  - id: cfnq-deploy
+    question: "Uma loja no Elastic Beanstalk precisa publicar uma versão nova sem perder capacidade durante a troca e com volta rápida se a versão falhar. O custo extra por alguns minutos é aceitável. Qual política usar?"
+    answer: B
+    options:
+      - text: "All at once."
+        why: "Atualiza todas as instâncias ao mesmo tempo e tira o site do ar por um momento."
+      - text: "Immutable."
+        why: "Sobe instâncias novas com a versão nova ao lado das atuais. Se falhar, basta encerrá-las."
+      - text: "Rolling."
+        why: "Atualiza em lotes, mas cada lote sai de serviço, e a capacidade diminui."
+      - text: "Parar o ambiente, atualizar e iniciar."
+        why: "Deixa a loja fora do ar durante a troca."
+---
+
+## Definição
+
+<Definicao>
+O **AWS CloudFormation** cria a infraestrutura a partir de um **modelo** em texto (YAML ou JSON): você descreve o que quer, e ele cria tudo na ordem certa. O **AWS Elastic Beanstalk** vai por outro caminho: você envia só o **código**, e ele monta EC2, load balancer e Auto Scaling por você.
+</Definicao>
+
+## Pontos-chave
+
+- **Template** = o modelo. **Stack** = os recursos criados a partir dele. Apagou a stack, apagou os recursos.
+- Se algo falhar na criação, ele **desfaz tudo** (rollback).
+- **StackSets**: ==o mesmo modelo em várias contas e regiões==.
+- **Change set**: prévia da mudança. **Drift**: mudança feita à mão, fora do modelo.
+- **DeletionPolicy**: `Retain` ou `Snapshot` para não perder dados ao apagar a stack.
+- O CloudFormation não cobra pelos recursos da AWS que cria: você paga só os recursos.
+- **Beanstalk**: “quero só enviar o código”, com controle das EC2 se precisar.
+
+## Explicação
+
+Criar um ambiente clicando no console funciona uma vez. Na segunda, alguém esquece uma regra. Na terceira, em outra região e durante um desastre, ninguém lembra a ordem. **Infraestrutura como código** resolve isso: o ambiente vira um arquivo, que pode ser revisado, versionado e repetido igual quantas vezes for preciso.
+
+<Analogia>
+O CloudFormation é a planta de uma casa pré-fabricada: com a mesma planta, você monta casas idênticas em qualquer cidade. O Beanstalk é o apartamento mobiliado: você chega com a mala (o código) e já pode morar, mas ainda dá para trocar um móvel.
+</Analogia>
+
+A prova não pede para você escrever um modelo. Ela quer saber **quando** a infraestrutura como código é a resposta:
+
+- “Recriar o ambiente em outra região” (DR com backup e restore ou pilot light)
+- “Ambientes idênticos de teste e produção”
+- “Padronizar contas novas” → StackSets
+- “Evitar erro manual”
+
+## Infraestrutura imutável
+
+O guia da prova cita **immutable infrastructure**. A ideia: em vez de **alterar** um servidor que está rodando, você cria **outro** com a versão nova e descarta o antigo. Assim, todos os servidores são iguais, e voltar atrás é só usar a versão anterior.
+
+Na prática: uma **AMI** pronta + **launch template** + **instance refresh** no Auto Scaling, ou a política **Immutable** do Beanstalk.
+
+## Como o Beanstalk troca de versão
+
+<Comparacao titulo="Políticas de deployment do Beanstalk">
+
+| Política                      | Fica fora do ar? | Perde capacidade? | Custo extra      | Voltar atrás      |
+| ----------------------------- | ---------------- | ----------------- | ---------------- | ----------------- |
+| **All at once**               | Sim, um momento  | Sim               | Não              | Novo deploy       |
+| **Rolling**                   | Não              | Sim, um lote      | Não              | Novo deploy       |
+| **Rolling + additional batch**| Não              | Não               | Pequeno          | Novo deploy       |
+| **Immutable**                 | Não              | Não               | Dobro, por pouco tempo | Rápido: encerra as novas |
+| **Blue/green** (troca de URL) | Não              | Não               | Dois ambientes   | Rápido: destroca a URL |
+
+</Comparacao>
+
+O Beanstalk tem dois tipos de ambiente: **web server** (recebe HTTP) e **worker** (lê tarefas de uma fila SQS).
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- CloudFormation: recriar ambientes iguais em outras contas ou regiões
+- CloudFormation: base de uma estratégia de desastre barata
+- Beanstalk: time que não quer montar infraestrutura, mas ainda precisa acessar as EC2
+- Beanstalk: site ou API comum, em linguagens conhecidas ou Docker
+
+</Usar>
+<Evitar>
+
+- Mudar algo dentro de servidores que já estão rodando → Systems Manager
+- Controlar quem pode fazer o quê → IAM e SCP
+- Código sem servidor nenhum → Lambda ou Fargate, não Beanstalk
+
+</Evitar>
+</QuandoUsar>
+
+## Diagrama
+
+```mermaid-pt
+flowchart LR
+  T([Template]):::azul --> SS[StackSet]:::destaque
+  SS --> A[Conta A · sa-east-1]:::menta
+  SS --> B[Conta A · us-east-1]:::menta
+  SS --> C[Conta B · sa-east-1]:::menta
+  SS -.->|entra na OU| N[Conta nova]:::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  T([Template]):::azul --> SS[StackSet]:::destaque
+  SS --> A[Account A · sa-east-1]:::menta
+  SS --> B[Account A · us-east-1]:::menta
+  SS --> C[Account B · sa-east-1]:::menta
+  SS -.->|joins the OU| N[New account]:::amarelo
+```
+
+## Pegadinhas da prova
+
+<Atencao>
+**AMI não é CloudFormation**. A AMI guarda um servidor. O CloudFormation descreve o ambiente todo: rede, load balancer, regras e servidores. E a AMI é **regional**: copie-a antes de usar o modelo em outra região.
+</Atencao>
+
+<Atencao>
+SCP **não cria** recursos. “Criar a mesma role em todas as contas” → **StackSets**.
+</Atencao>
+
+<Dica>
+“Só enviar o código” + EC2 → **Beanstalk**. “Só enviar o código” + sem servidor → **Lambda**. “Várias contas e regiões” → **StackSets**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>CloudFormation repete a infraestrutura por modelo (StackSets para várias contas); Beanstalk monta o ambiente a partir do código.</Resumo>
