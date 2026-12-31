@@ -1,0 +1,202 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Revisao SAA - S3 privado + CloudFront (OAC) + role do GitHub Actions (OIDC) + alerta de gasto
+
+Parameters:
+  EmailAlerta:
+    Type: String
+    Description: E-mail que recebe o aviso se a conta passar de US$ 0,01 no mes
+  GitHubSub:
+    Type: String
+    Description: >-
+      Quem pode publicar. Repositorios criados depois de 15/07/2026 usam o formato com IDs
+      (repo:DONO@ID/REPO@ID:ref:refs/heads/BRANCH).
+    Default: repo:PriscilaFabreteCandido@92321394/website-resume-aws-saa@1475657737:ref:refs/heads/main
+  CriarProvedorGitHub:
+    Type: String
+    Description: Use "nao" se a conta ja tiver o provedor OIDC token.actions.githubusercontent.com (so pode existir um)
+    AllowedValues: ["sim", "nao"]
+    Default: "sim"
+
+Conditions:
+  CriarProvedor: !Equals [!Ref CriarProvedorGitHub, "sim"]
+
+Resources:
+  # ---------- Site ----------
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub revisao-saa-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Só esta distribuição do CloudFront consegue ler o bucket
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontOAC
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${Bucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # /pt/saa/ -> /pt/saa/index.html   e   /pt/saa -> 301 /pt/saa/
+  IndexFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AWS::StackName}-index
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Resolve index.html dentro das pastas
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+
+          if (uri.endsWith('/')) {
+            request.uri = uri + 'index.html';
+            return request;
+          }
+
+          if (uri.split('/').pop().indexOf('.') === -1) {
+            // Uma barra só no começo: "//outro-site.com" viraria redirect para fora
+            return {
+              statusCode: 301,
+              statusDescription: 'Moved Permanently',
+              headers: { location: { value: uri.replace(/^[\/\\]+/, '/') + '/' } },
+            };
+          }
+
+          return request;
+        }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Revisao SAA
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        # Inclui a América do Sul; a franquia gratuita vale para todas as regiões
+        PriceClass: PriceClass_All
+        Origins:
+          - Id: s3
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: s3
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt IndexFunction.FunctionARN
+        # Com OAC, arquivo inexistente volta do S3 como 403
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+          - ErrorCode: 404
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+
+  # ---------- GitHub Actions (sem chave de acesso guardada) ----------
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CriarProvedor
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Publica o site a partir da branch main no GitHub Actions
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CriarProvedor
+                - !Ref GitHubProvider
+                - !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSub
+      Policies:
+        - PolicyName: publicar-site
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Bucket.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${Bucket.Arn}/*
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  # ---------- Aviso de gasto (avisa, não bloqueia) ----------
+  AlertaDeGasto:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub ${AWS::StackName}-gasto-zero
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 1
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 0.01
+            ThresholdType: ABSOLUTE_VALUE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref EmailAlerta
+
+Outputs:
+  SiteUrl:
+    Description: Endereco do site
+    Value: !Sub https://${Distribution.DomainName}
+  AWSROLEARN:
+    Description: Variavel AWS_ROLE_ARN no GitHub
+    Value: !GetAtt DeployRole.Arn
+  S3BUCKET:
+    Description: Variavel S3_BUCKET no GitHub
+    Value: !Ref Bucket
+  CLOUDFRONTID:
+    Description: Variavel CLOUDFRONT_ID no GitHub
+    Value: !Ref Distribution

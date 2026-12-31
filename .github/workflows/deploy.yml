@@ -1,0 +1,74 @@
+name: Build e deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: out
+          retention-days: 1
+
+  # Só publica a partir da main, e só depois que as variáveis da AWS existirem no repositório
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      id-token: write # login na AWS por OIDC, sem chave de acesso
+    env:
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      CLOUDFRONT_ID: ${{ vars.CLOUDFRONT_ID }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: out
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+
+      # O nome tem hash do conteúdo: mesmo nome = mesmo arquivo, não precisa reenviar
+      - name: Enviar arquivos com hash
+        run: |
+          aws s3 sync out/_next/static/ "s3://$S3_BUCKET/_next/static/" --size-only --no-progress \
+            --cache-control "public,max-age=31536000,immutable"
+
+      # Navegador sempre revalida; o CloudFront guarda até a próxima invalidação
+      - name: Enviar páginas
+        run: |
+          aws s3 sync out/ "s3://$S3_BUCKET/" --delete --no-progress --only-show-errors \
+            --exclude "_next/static/*" \
+            --cache-control "public,max-age=0,s-maxage=86400,must-revalidate"
+
+      - name: Invalidar o cache
+        run: aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths "/*"
+
+      # Por último, para as páginas antigas nunca apontarem para arquivos já apagados
+      - name: Apagar arquivos com hash antigos
+        run: aws s3 sync out/_next/static/ "s3://$S3_BUCKET/_next/static/" --size-only --delete --no-progress

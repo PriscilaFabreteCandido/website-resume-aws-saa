@@ -126,91 +126,79 @@ Uma pasta nova em `content/` (ou dentro de uma trilha) aparece mesmo sem estar n
 Fica em `localStorage` (`saa-review:progress:v1`): conceitos revisados, estado de cada card e "de onde parei".
 É só deste navegador. Para recomeçar do zero, use **Limpar dados** no fim do menu ⋯ do header.
 
-## Deploy: S3 + CloudFront
+## Deploy: GitHub Actions → S3 + CloudFront
 
-### 1. Bucket S3 privado
-
-- Crie o bucket com **Block Public Access** ligado. Não ative "Static website hosting".
-- O CloudFront vai ler o bucket pelo endpoint REST, usando **Origin Access Control (OAC)**.
-
-### 2. Distribuição CloudFront
-
-- **Origin**: o bucket (endpoint `bucket.s3.<região>.amazonaws.com`), com um **OAC** novo (assinatura SigV4, "Sign requests").
-- **Default root object**: `index.html`.
-- **Viewer protocol policy**: Redirect HTTP to HTTPS.
-- **Custom error responses**: 403 e 404 → `/404.html`, código de resposta 404. Com OAC, arquivo inexistente no S3 volta como 403.
-- Copie a **bucket policy** que o console sugere para o OAC. Ela libera só esta distribuição:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "AllowCloudFrontOAC",
-      "Effect": "Allow",
-      "Principal": { "Service": "cloudfront.amazonaws.com" },
-      "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::SEU-BUCKET/*",
-      "Condition": {
-        "StringEquals": { "AWS:SourceArn": "arn:aws:cloudfront::SUA-CONTA:distribution/SEU-ID" }
-      }
-    }
-  ]
-}
+```
+git push na main → GitHub Actions (lint + build) → S3 privado → CloudFront → https://xxxx.cloudfront.net
 ```
 
-### 3. CloudFront Function (pasta → index.html)
+- `infra/aws.yml`: CloudFormation que cria o bucket privado, o CloudFront (OAC + função que resolve `index.html`),
+  a role do GitHub (OIDC, sem chave de acesso) e um alerta de gasto por e-mail.
+- `.github/workflows/deploy.yml`: em pull request só testa; na `main` testa e publica.
 
-O S3 via OAC não resolve `index.html` dentro de pastas. Crie uma CloudFront Function (runtime `cloudfront-js-2.0`) e associe ao evento **Viewer request** do comportamento padrão:
+### Passo a passo (só na primeira vez)
 
-```js
-function handler(event) {
-  var request = event.request;
-  var uri = request.uri;
+Comandos para o PowerShell, dentro da pasta `site`.
 
-  // /pt/saa/ -> /pt/saa/index.html
-  if (uri.endsWith('/')) {
-    request.uri = uri + 'index.html';
-    return request;
-  }
+**1. Entrar na AWS** (abre o navegador; use um usuário administrador, de preferência não o root):
 
-  // /pt/saa -> 301 para /pt/saa/ (o site usa trailingSlash: true)
-  var last = uri.split('/').pop();
-  if (last.indexOf('.') === -1) {
-    return {
-      statusCode: 301,
-      statusDescription: 'Moved Permanently',
-      headers: { location: { value: uri + '/' } },
-    };
-  }
-
-  return request;
-}
+```powershell
+aws login --region us-east-2
 ```
 
-### 4. Publicar
+**2. Criar tudo na AWS** (troque o e-mail; leva uns minutos):
 
-```bash
-npm run build
-
-# Arquivos com hash: cache longo
-aws s3 sync out/ s3://SEU-BUCKET/ --delete \
-  --exclude "*" --include "_next/static/*" \
-  --cache-control "public,max-age=31536000,immutable"
-
-# HTML e o resto: sempre revalidar
-aws s3 sync out/ s3://SEU-BUCKET/ --delete \
-  --exclude "_next/static/*" \
-  --cache-control "public,max-age=0,must-revalidate"
+```powershell
+aws cloudformation deploy --region us-east-2 --stack-name revisao-saa --template-file infra/aws.yml --capabilities CAPABILITY_IAM --parameter-overrides EmailAlerta=SEU-EMAIL
 ```
 
-### 5. Invalidar o cache
+Se a conta já tiver o provedor OIDC do GitHub, acrescente `CriarProvedorGitHub=nao` no fim.
 
-```bash
-aws cloudfront create-invalidation --distribution-id SEU-ID --paths "/*"
+**3. Ver os valores criados:**
+
+```powershell
+aws cloudformation describe-stacks --region us-east-2 --stack-name revisao-saa --query "Stacks[0].Outputs[].[Description,OutputValue]" --output table
 ```
 
-O `/*` conta como um único caminho de invalidação (as primeiras 1.000 por mês são gratuitas).
+**4. Cadastrar no GitHub**: repositório → **Settings → Secrets and variables → Actions → aba Variables →
+New repository variable**. Crie `S3_BUCKET`, `CLOUDFRONT_ID` e `AWS_ROLE_ARN` com os valores do passo 3.
+Não são senhas: a role só aceita a branch `main` deste repositório.
+
+**5. Publicar**: faça commit e `git push origin main`. Acompanhe na aba **Actions**; quando o job `deploy` ficar verde,
+abra o `SiteUrl` do passo 3. Daí em diante, todo push na `main` publica sozinho.
+
+### Custo
+
+- **CloudFront**: 1 TB de tráfego, 10 milhões de requisições e 2 milhões de execuções da função por mês, grátis sempre.
+  As primeiras 1.000 invalidações por mês também (cada deploy usa 1).
+- **S3**: não é grátis para sempre. São ~125 MB guardados e ~1.400 arquivos enviados por deploy: menos de
+  US$ 0,01 por mês guardado e cerca de US$ 0,01 por deploy. Os créditos ou o nível gratuito da conta, se ativos, cobrem isso.
+- **GitHub Actions**: grátis em repositório público.
+- O alerta avisa por e-mail se o gasto passar de US$ 0,01 no mês. Ele **avisa, não bloqueia**.
+- Não ative o **WAF** pago no console do CloudFront nem registre domínio: esses cobram.
+
+### Se der erro
+
+| Erro | Causa provável |
+| ---- | -------------- |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | `AWS_ROLE_ARN` errado, ou o repositório foi renomeado/transferido (atualize `GitHubSub` em `infra/aws.yml`) |
+| `explicit deny in a service control policy` | Região errada: esta conta só libera a `us-east-2` (Ohio). Confira o `--region us-east-2` |
+| `Your account must be verified before you can add new CloudFront resources` | Conta nova: peça a liberação ao suporte da AWS (caso gratuito de "Account and billing") e refaça o passo 2 depois |
+| Stack em `ROLLBACK_COMPLETE` | A criação falhou e foi desfeita. Apague a stack (`delete-stack`, abaixo) antes de repetir o passo 2 |
+| Job `deploy` aparece como *skipped* | Falta a variável `AWS_ROLE_ARN`. Cadastre e use **Re-run all jobs** |
+| `EntityAlreadyExists` ou "already exists" no provedor OIDC | Apague a stack que falhou e refaça o passo 2 com `CriarProvedorGitHub=nao` |
+
+### Apagar tudo
+
+Troque `SEU-BUCKET` pelo valor do passo 3. **Não dá para desfazer** (o código continua no GitHub).
+
+```powershell
+aws s3 rm s3://SEU-BUCKET --recursive
+```
+
+```powershell
+aws cloudformation delete-stack --region us-east-2 --stack-name revisao-saa
+```
 
 ---
 
