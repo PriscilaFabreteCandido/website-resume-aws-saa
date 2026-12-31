@@ -1,0 +1,223 @@
+---
+title: "Redshift: data warehouse, Spectrum e concurrency scaling"
+domain: performance
+order: 1
+tags: [redshift, data-warehouse, spectrum, olap, bi, analytics]
+relatedServices: [athena-fundamentos, analise-dados, glue-fundamentos, kinesis-fundamentos, aurora-recursos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o Amazon Redshift?"
+    url: "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html"
+  - title: "Redshift Serverless"
+    url: "https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html"
+  - title: "Redshift Spectrum"
+    url: "https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html"
+  - title: "Concurrency scaling"
+    url: "https://docs.aws.amazon.com/redshift/latest/dg/concurrency-scaling.html"
+  - title: "Multi-AZ"
+    url: "https://docs.aws.amazon.com/redshift/latest/mgmt/managing-cluster-multi-az.html"
+  - title: "Copiar snapshots para outra região"
+    url: "https://docs.aws.amazon.com/redshift/latest/mgmt/cross-region-snapshot-copy.html"
+  - title: "Enhanced VPC routing"
+    url: "https://docs.aws.amazon.com/redshift/latest/mgmt/enhanced-vpc-routing.html"
+  - title: "Zero-ETL do Aurora para o Redshift"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/zero-etl.html"
+flashcards:
+  - id: rs-spectrum
+    front: "O Redshift tem 2 anos de dados. O histórico de 10 anos está no S3 e só é consultado às vezes, junto com os dados atuais. Como cruzar sem carregar tudo?"
+    back: "Redshift Spectrum: consulta os arquivos direto no S3, na mesma query das tabelas do Redshift."
+    why: "Já existe Redshift + dados no S3 → Spectrum. Não existe Redshift e a consulta é de vez em quando → Athena."
+  - id: rs-concurrency
+    front: "Em certos horários, centenas de analistas consultam o Redshift, e as queries ficam em fila. Como resolver sem manter nós extras o tempo todo?"
+    back: "Concurrency scaling: ele adiciona capacidade sozinho no pico, e você paga enquanto as consultas rodam."
+    why: "Muitos usuários ao mesmo tempo → concurrency scaling. Muitos dados no S3 → Spectrum."
+  - id: rs-oltp-olap
+    front: "Loja on-line com milhares de pedidos por segundo × painel que soma 5 anos de vendas. Qual banco para cada um?"
+    back: "Pedidos → banco transacional (Aurora, RDS ou DynamoDB). Painel → Redshift."
+    why: "OLTP: muitas operações pequenas, linha a linha. OLAP: poucas consultas que leem milhões de linhas e poucas colunas. O Redshift é colunar, feito para o segundo."
+  - id: rs-dr
+    front: "Como proteger um Redshift provisionado contra a queda de uma AZ e contra a queda da região?"
+    back: "AZ: Multi-AZ. Região: cópia automática de snapshots para outra região."
+  - id: rs-zero-etl
+    front: "O time quer analisar no Redshift, quase em tempo real, os dados que a aplicação grava no Aurora, sem criar pipelines. O que usar?"
+    back: "A integração zero-ETL do Aurora com o Redshift."
+    why: "Palavra-chave: “sem construir nem manter pipeline de ETL”."
+quiz:
+  - id: rsq-warehouse
+    question: "Uma empresa roda painéis de BI o dia todo, com joins complexos sobre 80 TB de vendas. Hoje usa um RDS for PostgreSQL grande, e as consultas levam minutos. O que recomendar?"
+    answer: C
+    options:
+      - text: "Criar cinco read replicas do RDS para o BI."
+        why: "Divide a carga, mas o banco continua guardando por linha. Cada consulta pesada segue lenta."
+      - text: "Guardar os dados no DynamoDB com on-demand."
+        why: "Chave-valor não faz joins complexos."
+      - text: "Mover a análise para o Amazon Redshift."
+        why: "Armazenamento colunar e processamento em paralelo são feitos para esse tipo de consulta."
+      - text: "Colocar o ElastiCache na frente do RDS."
+        why: "Só ajuda consultas repetidas iguais. As análises variam."
+  - id: rsq-privado
+    question: "Um Redshift provisionado carrega arquivos do S3 com COPY. A segurança exige que esse tráfego passe pela VPC, para aplicar endpoint policy e ver nos Flow Logs. O que ativar?"
+    answer: A
+    options:
+      - text: "O enhanced VPC routing do cluster, com um gateway endpoint do S3."
+        why: "Ele força COPY e UNLOAD a passar pela VPC, onde valem os controles de rede."
+      - text: "A criptografia do cluster com uma chave do KMS."
+        why: "Protege os dados guardados. Não muda o caminho da rede."
+      - text: "O acesso público do cluster, com security group restrito."
+        why: "Abre o cluster para a internet, o contrário do pedido."
+      - text: "O S3 Transfer Acceleration no bucket."
+        why: "Acelera envios de longe usando a borda. Não passa pela VPC."
+  - id: rsq-esporadico
+    question: "Uma startup quer um data warehouse com SQL, mas usa poucas horas por semana, em horários que mudam. Ninguém quer escolher nós nem pausar cluster. O que usar?"
+    answer: B
+    options:
+      - text: "Redshift provisionado com Reserved Nodes."
+        why: "Reserva é para uso constante."
+      - text: "Redshift Serverless."
+        why: "Ajusta a capacidade sozinho e cobra a computação só quando há consultas."
+      - text: "Amazon EMR com um cluster permanente."
+        why: "É para processamento com Spark ou Hadoop, e o cluster ficaria ligado à toa."
+      - text: "RDS com uma instância pequena sempre ligada."
+        why: "Não é um data warehouse e cobra o tempo todo."
+  - id: rsq-fila
+    question: "No fechamento do mês, 300 pessoas usam os painéis ao mesmo tempo, e as consultas do Redshift esperam na fila. Nos outros dias, o cluster sobra. O que custa MENOS e resolve?"
+    answer: D
+    options:
+      - text: "Dobrar o número de nós do cluster."
+        why: "Resolve, mas paga pelos nós extras o mês inteiro."
+      - text: "Mover os dados para o S3 e usar o Spectrum."
+        why: "Serve para consultar dados fora do cluster, não para atender muitos usuários juntos."
+      - text: "Ativar o Multi-AZ do cluster."
+        why: "Trata da queda de uma AZ, não do pico de uso."
+      - text: "Ativar o concurrency scaling."
+        why: "Acrescenta capacidade só durante o pico."
+  - id: rsq-streaming
+    question: "Cliques de um site devem aparecer no Redshift em poucos minutos, sem servidores nem código de carga. O que usar?"
+    answer: A
+    options:
+      - text: "Amazon Data Firehose com destino no Redshift."
+        why: "Recebe os eventos, junta em lotes e carrega no Redshift, sem consumidores para manter."
+      - text: "Um INSERT por clique, feito por uma Lambda."
+        why: "Data warehouse não foi feito para milhões de gravações pequenas."
+      - text: "Um job do Glue uma vez por dia."
+        why: "Os dados só apareceriam no dia seguinte."
+      - text: "Uma tarefa do DataSync a cada hora."
+        why: "O DataSync copia arquivos entre armazenamentos. Não carrega tabelas do Redshift."
+---
+
+## Definição
+
+<Definicao>
+O **Amazon Redshift** é o **data warehouse** da AWS: um banco feito para **análise**, com SQL, sobre terabytes ou petabytes. Ele guarda os dados **por coluna** e divide o trabalho entre vários nós. Não é para a aplicação do dia a dia: é para relatórios e painéis.
+</Definicao>
+
+## Pontos-chave
+
+- Palavras-chave: “data warehouse”, “BI”, “consultas complexas”, “joins em TB ou PB”, “OLAP”.
+- **Colunar + paralelo** (MPP): lê só as colunas pedidas, em vários nós ao mesmo tempo.
+- **Spectrum**: consulta o **S3** sem carregar.
+- **Concurrency scaling**: capacidade extra quando **muitos usuários** consultam juntos.
+- **Serverless**: sem escolher nós, para uso irregular.
+- Carga de dados: **COPY do S3** (o mais eficiente), **Firehose**, **DMS**, **Glue** ou **zero-ETL** do Aurora.
+- **DR**: ==Multi-AZ para a queda da AZ; cópia de snapshots para a queda da região.==
+
+## Explicação
+
+Pense numa tabela de vendas com 60 colunas e um bilhão de linhas. A pergunta é “quanto vendemos por mês?”. Ela usa duas colunas: data e valor.
+
+Um banco comum guarda **linha por linha**. Para somar os valores, ele passa pelas 60 colunas de cada venda. O Redshift guarda **coluna por coluna**: lê só a data e o valor, comprimidos, e cada nó soma um pedaço.
+
+<Analogia>
+Um arquivo com um milhão de fichas de clientes. Para saber a idade média, o banco comum abre ficha por ficha. O Redshift tem uma lista só com as idades, dividida entre dez pessoas que somam ao mesmo tempo. Mas, para ver **uma** ficha completa, o arquivo comum é bem mais rápido.
+</Analogia>
+
+## OLTP × OLAP
+
+<Comparacao titulo="Banco da aplicação ou data warehouse?">
+
+|                 | OLTP (transações)              | OLAP (análise)                          |
+| --------------- | ------------------------------ | --------------------------------------- |
+| Pergunta típica | “Qual o pedido 4521?”          | “Quanto cada loja vendeu em 5 anos?”    |
+| Operações       | Milhares, pequenas, por segundo | Poucas, enormes                        |
+| Guarda por      | Linha                          | Coluna                                  |
+| Serviço         | RDS, Aurora, DynamoDB          | **Redshift**                            |
+
+</Comparacao>
+
+## Redshift, Spectrum, Athena ou EMR?
+
+Todos analisam muitos dados. O enunciado mostra qual:
+
+<Comparacao titulo="Escolha pela situação">
+
+| Situação                                                 | Resposta              |
+| -------------------------------------------------------- | --------------------- |
+| Painéis o dia todo, joins pesados                        | Redshift              |
+| Já tem Redshift e quer cruzar com arquivos do S3         | Redshift Spectrum     |
+| Consulta de vez em quando, arquivos no S3, sem servidor  | Athena                |
+| Spark ou Hadoop com código próprio                       | EMR                   |
+| Só transformar formato (CSV → Parquet)                   | Glue                  |
+
+</Comparacao>
+
+## Como os dados entram
+
+```mermaid-pt
+flowchart LR
+  A([Aurora]):::azul -->|zero-ETL| R[(Redshift)]:::destaque
+  S[(S3)]:::menta -->|COPY| R
+  F([Eventos]):::azul --> FH[Firehose]:::lilas --> R
+  D([Banco local]):::azul --> DMS[DMS]:::lilas --> R
+  H[(Histórico no S3)]:::cinza -.->|Spectrum: consulta sem carregar| R
+  R --> Q([Painéis no Quick]):::amarelo
+```
+
+```mermaid-en
+flowchart LR
+  A([Aurora]):::azul -->|zero-ETL| R[(Redshift)]:::destaque
+  S[(S3)]:::menta -->|COPY| R
+  F([Events]):::azul --> FH[Firehose]:::lilas --> R
+  D([On-prem database]):::azul --> DMS[DMS]:::lilas --> R
+  H[(History in S3)]:::cinza -.->|Spectrum: query without loading| R
+  R --> Q([Quick dashboards]):::amarelo
+```
+
+**Enhanced VPC routing** força o tráfego de COPY e UNLOAD a passar pela sua VPC. Assim valem security groups, endpoint policies e Flow Logs.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- BI com muitos usuários e consultas pesadas, o dia todo
+- Juntar dados de vários sistemas num lugar só para análise
+- Cruzar dados quentes com histórico no S3 (Spectrum)
+
+</Usar>
+<Evitar>
+
+- Banco de uma aplicação com muitas gravações pequenas → Aurora ou DynamoDB
+- Uma consulta por semana em arquivos do S3 → Athena
+- Busca por texto → OpenSearch
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+Spectrum **precisa de um Redshift**. Se a empresa não tem um e só quer consultar o S3 de vez em quando, a resposta é **Athena**.
+</Atencao>
+
+<Atencao>
+Uso só em alguns horários com cluster provisionado → dá para **pausar** o cluster (paga só o armazenamento) ou usar o **Serverless**.
+</Atencao>
+
+<Dica>
+“Fila de consultas no pico” → concurrency scaling. “Histórico no S3” → Spectrum. “Sem pipeline de ETL” → zero-ETL.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Redshift é o banco de análise (colunar, SQL, TB a PB): Spectrum lê o S3, concurrency scaling absorve o pico, Serverless serve ao uso irregular.</Resumo>

@@ -1,0 +1,241 @@
+---
+title: "RDS no dia a dia: Proxy, criptografia, backups, Blue/Green e custo"
+domain: resilience
+order: 2
+tags: [rds, rds-proxy, criptografia, blue-green, pitr, iam-auth, reserved-instances, storage-autoscaling]
+relatedServices: [rds-aurora, aurora-recursos, segredos-certificados, lambda-simultaneidade, kms-fundamentos, ferramentas-custo]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Amazon RDS Proxy"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+  - title: "Criptografia no RDS"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
+  - title: "Autenticação do IAM no banco"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html"
+  - title: "Blue/Green Deployments"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html"
+  - title: "Backups automáticos"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html"
+  - title: "Restaurar para um momento (PITR)"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html"
+  - title: "Parar uma instância"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html"
+  - title: "Storage autoscaling"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html"
+  - title: "Reserved DB Instances"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html"
+flashcards:
+  - id: rdsop-proxy
+    front: "Centenas de Lambdas abrem conexões curtas num RDS, e ele responde “too many connections”. O que resolve sem reescrever a aplicação?"
+    back: "RDS Proxy: mantém um conjunto de conexões abertas e as reaproveita entre as funções."
+    why: "O problema é a quantidade de conexões, não a de consultas. Réplica divide leituras; o Proxy divide conexões. Ele também deixa o failover mais rápido para a aplicação."
+  - id: rdsop-cripto
+    front: "Um RDS foi criado sem criptografia. Dá para ligar a criptografia nele?"
+    back: "Não na instância existente. É preciso criar outra a partir dela: copiar o snapshot com uma chave KMS e restaurar é o caminho clássico da prova."
+    why: "A criptografia é decidida na criação. Hoje também dá para usar blue/green ou uma réplica criptografada. Em todos os casos, nasce outra instância."
+  - id: rdsop-pitr
+    front: "Às 14h10 alguém apagou uma tabela do RDS. Como voltar às 14h09, e o que muda para a aplicação?"
+    back: "Point-in-time restore, dentro da retenção dos backups (até 35 dias). Ele cria uma instância nova, com outro endpoint: a aplicação precisa apontar para ela."
+    why: "O RDS nunca restaura por cima do banco atual. Multi-AZ não ajuda: a exclusão foi copiada para a standby."
+  - id: rdsop-iam-auth
+    front: "A empresa não quer nenhuma senha de banco guardada, nem no Secrets Manager. Como a EC2 entra no RDS for PostgreSQL?"
+    back: "Com IAM database authentication: a role da instância gera um token que vale 15 minutos."
+    why: "Senha que troca sozinha → Secrets Manager. Nenhuma senha → IAM authentication."
+  - id: rdsop-blue-green
+    front: "Atualizar a versão principal do MySQL no RDS, com teste antes e parada de até 1 minuto. O que usar?"
+    back: "RDS Blue/Green Deployment: uma cópia sincronizada (green) recebe a versão nova, é testada e assume no lugar da atual."
+  - id: rdsop-parar
+    front: "Um RDS de testes foi parado, mas voltou a ser cobrado sozinho. Por quê?"
+    back: "O RDS religa a instância depois de 7 dias parada. Para ficar meses sem uso: snapshot, apagar e restaurar quando precisar."
+quiz:
+  - id: rdsopq-conexoes
+    question: "Uma API serverless usa Lambda e RDS for MySQL. Nos picos, a CPU do banco fica em 40%, mas a API falha com erro de limite de conexões. O que resolve com MENOS mudança?"
+    answer: C
+    options:
+      - text: "Criar duas read replicas e dividir as consultas."
+        why: "Ajuda quando o problema é leitura pesada. A CPU está livre: o limite é de conexões."
+      - text: "Aumentar a classe da instância do banco."
+        why: "Aumenta o limite de conexões, mas paga por CPU e memória que sobram, e o pico seguinte repete o erro."
+      - text: "Colocar um RDS Proxy entre as funções e o banco."
+        why: "Ele reaproveita conexões abertas. A aplicação só troca o endereço."
+      - text: "Migrar os dados para o DynamoDB."
+        why: "Acaba com o limite de conexões, mas exige refazer o modelo de dados e o código."
+  - id: rdsopq-restaurar
+    question: "Um deploy com erro corrompeu dados de um RDS Multi-AZ às 10h. São 11h, e a retenção de backups é de 7 dias. Como recuperar com a MENOR perda?"
+    answer: A
+    options:
+      - text: "Fazer um point-in-time restore para 9h59 e apontar a aplicação para a nova instância."
+        why: "O PITR volta a um momento exato dentro da retenção, numa instância nova."
+      - text: "Forçar o failover para a standby em outra AZ."
+        why: "A standby recebeu a mesma corrupção, porque a cópia é síncrona."
+      - text: "Restaurar o snapshot automático da madrugada."
+        why: "Funciona, mas perde tudo o que foi gravado entre a madrugada e as 10h."
+      - text: "Promover uma read replica criada agora."
+        why: "A réplica nasce com os dados já corrompidos."
+  - id: rdsopq-disco
+    question: "Um RDS for PostgreSQL ficou sem espaço em disco num feriado, e a aplicação parou. O crescimento dos dados é imprevisível. Como evitar com o MENOR esforço?"
+    answer: D
+    options:
+      - text: "Alocar já o tamanho máximo de disco."
+        why: "Evita a parada, mas paga por anos de espaço vazio."
+      - text: "Criar um alarme de espaço livre e aumentar o disco à mão."
+        why: "Depende de alguém estar disponível no feriado."
+      - text: "Ativar o Multi-AZ."
+        why: "A standby tem o mesmo tamanho de disco e encheria junto."
+      - text: "Ativar o storage autoscaling com um limite máximo."
+        why: "O RDS aumenta o disco sozinho quando o espaço livre fica baixo."
+  - id: rdsopq-upgrade
+    question: "Um RDS for MySQL crítico precisa subir de versão principal. A empresa quer testar a versão nova com dados reais e trocar com parada de cerca de 1 minuto. O que usar?"
+    answer: B
+    options:
+      - text: "Um upgrade direto na janela de manutenção."
+        why: "Não permite testar antes, e a parada pode ser longa."
+      - text: "Um RDS Blue/Green Deployment."
+        why: "O ambiente green fica sincronizado, é testado e assume em cerca de um minuto."
+      - text: "Um snapshot restaurado na versão nova."
+        why: "Permite testar, mas perde as gravações feitas depois do snapshot."
+      - text: "Um upgrade só da standby do Multi-AZ, seguido de failover."
+        why: "Você não escolhe atualizar a versão principal só na standby."
+  - id: rdsopq-custo
+    question: "Um RDS for Oracle roda o ano inteiro, sempre na mesma família de instância, e continuará assim por 3 anos. Um banco de testes, no mesmo motor, é usado só em horário comercial. Qual combinação reduz MAIS o custo?"
+    answer: B
+    options:
+      - text: "Reserved DB Instances para os dois bancos."
+        why: "A reserva cobra 24 horas por dia. O banco de testes é usado poucas horas."
+      - text: "Reserved DB Instance para produção e parada agendada para o de testes."
+        why: "Compromisso no uso constante e desligamento no uso parcial."
+      - text: "Compute Savings Plans para os dois bancos."
+        why: "Esse plano cobre EC2, Fargate e Lambda. Não cobre o RDS."
+      - text: "On-Demand para produção e Spot para o de testes."
+        why: "Não existe Spot no RDS."
+---
+
+## Definição
+
+<Definicao>
+O RDS cuida do servidor, mas deixa **decisões** com você: como a aplicação se conecta, quem lê os dados, por quanto tempo guardar backups e como atualizar sem parar. Esta página junta os recursos que resolvem os **problemas de operação** mais cobrados. Multi-AZ e read replica estão em “RDS e Aurora”.
+</Definicao>
+
+## Pontos-chave
+
+- **RDS Proxy** → conexões demais (Lambda) e failover mais suave.
+- ==Criptografia se escolhe na criação. Banco sem criptografia → snapshot → cópia com KMS → restaurar.==
+- **Backups automáticos**: de 0 a **35 dias**. Zero desliga. Mais que isso → snapshot manual ou AWS Backup.
+- **PITR** volta a qualquer segundo da retenção, menos os últimos **5 minutos**, sempre em **instância nova**.
+- **Snapshot manual** não expira e sobrevive à exclusão do banco.
+- **IAM authentication**: token de 15 minutos no lugar da senha.
+- **Blue/Green**: upgrade testado e trocado em cerca de 1 minuto.
+- **Parar** o RDS vale por no máximo **7 dias**.
+- **Storage autoscaling**: aumenta o disco sozinho. Nunca diminui.
+
+## Explicação
+
+Quase toda questão de RDS descreve um **sintoma**. O segredo é ligar o sintoma ao recurso certo, porque as alternativas trazem recursos bons para **outro** problema.
+
+<Comparacao titulo="Sintoma → recurso">
+
+| Sintoma no enunciado                                 | Recurso                         | Distrator comum            |
+| ---------------------------------------------------- | ------------------------------- | -------------------------- |
+| “Too many connections”, muitas Lambdas               | RDS Proxy                       | Read replica               |
+| Leituras e relatórios deixam o banco lento           | Read replica                    | Multi-AZ                   |
+| A mesma consulta se repete milhares de vezes         | ElastiCache                     | Instância maior            |
+| O banco cai quando a AZ cai                          | Multi-AZ                        | Read replica               |
+| Dados apagados ou corrompidos                        | Point-in-time restore           | Failover para a standby    |
+| Disco cheio de surpresa                              | Storage autoscaling             | Multi-AZ                   |
+| Upgrade arriscado                                    | Blue/Green                      | Snapshot restaurado        |
+| Senha no código                                      | Secrets Manager ou IAM auth     | Variável de ambiente       |
+
+</Comparacao>
+
+<Analogia>
+O RDS Proxy é a recepcionista de um consultório com 5 médicos. Sem ela, 300 pacientes batem direto na porta das salas. Com ela, todos esperam sentados, e cada médico atende um depois do outro. Os médicos são as conexões do banco: poucas, caras e sempre reaproveitadas.
+</Analogia>
+
+## RDS Proxy por dentro
+
+Abrir uma conexão custa memória e CPU do banco. Uma aplicação comum abre algumas e as mantém. Já o **Lambda** cria um ambiente por execução simultânea, e cada um abre a sua: mil execuções, mil conexões.
+
+O Proxy fica **dentro da VPC**, no meio do caminho. Ele mantém conexões prontas e as empresta. Quando há failover, ele segura as conexões da aplicação e as liga à nova instância principal, sem esperar o DNS. Ele também pode **exigir IAM** e buscar a senha no **Secrets Manager**.
+
+```mermaid-pt
+flowchart LR
+  L1([Lambda]):::azul --> P[RDS Proxy<br/>poucas conexões abertas]:::destaque
+  L2([Lambda]):::azul --> P
+  L3([Lambda × 500]):::azul --> P
+  P --> DB[(RDS principal)]:::menta
+  P -.->|failover| SB[(Standby · outra AZ)]:::cinza
+  SM[Secrets Manager]:::lilas -.->|senha| P
+```
+
+```mermaid-en
+flowchart LR
+  L1([Lambda]):::azul --> P[RDS Proxy<br/>few open connections]:::destaque
+  L2([Lambda]):::azul --> P
+  L3([Lambda × 500]):::azul --> P
+  P --> DB[(RDS primary)]:::menta
+  P -.->|failover| SB[(Standby · another AZ)]:::cinza
+  SM[Secrets Manager]:::lilas -.->|password| P
+```
+
+## Criptografar um banco que já existe
+
+1. Tire um **snapshot** do banco sem criptografia.
+2. **Copie** o snapshot e escolha a chave do **KMS** na cópia.
+3. **Restaure** um banco novo a partir da cópia.
+4. Aponte a aplicação para o novo endpoint e apague o antigo.
+
+Esse é o caminho que a prova espera. Hoje a AWS também aceita escolher a chave num **blue/green**, numa **read replica** da mesma região ou direto na restauração. Materiais antigos dizem que uma réplica criptografada de um banco aberto é impossível: isso mudou. O que **não** mudou: não dá para ligar a criptografia na instância que já está rodando.
+
+**Em trânsito** é outra história: use **SSL/TLS** com o certificado do RDS e, se quiser, obrigue isso no **parameter group**.
+
+## Backup automático ou snapshot manual
+
+<Comparacao titulo="Backups do RDS">
+
+|                     | Backup automático            | Snapshot manual                       |
+| ------------------- | ---------------------------- | ------------------------------------- |
+| Quem cria           | O RDS, todo dia              | Você ou o AWS Backup                  |
+| Por quanto tempo    | Até 35 dias                  | Até você apagar                       |
+| Volta a um segundo exato | Sim (PITR)              | Não, só ao momento do snapshot        |
+| Ao apagar o banco   | Some, se você não pedir para manter | Fica                           |
+| Outra região ou conta | Dá para replicar para outra região | Dá para copiar e compartilhar  |
+
+</Comparacao>
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- RDS Proxy com Lambda ou muitas conexões curtas
+- Blue/Green em upgrade de versão e mudança grande
+- Reserved DB Instances para banco que fica ligado o ano todo
+
+</Usar>
+<Evitar>
+
+- RDS Proxy para consulta lenta: ele não acelera SQL
+- Parar o RDS como solução de meses: ele religa em 7 dias
+- Multi-AZ como backup: ele copia até o erro
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Modificar a instância e **ativar a criptografia**” está **errado** em qualquer questão.
+</Atencao>
+
+<Atencao>
+Restauração sempre cria **outra instância**. Se a aplicação continua com dados ruins depois do restore, ela ainda aponta para o endpoint antigo.
+</Atencao>
+
+<Dica>
+“Lambda” + “conexões” + “RDS” → **RDS Proxy**, quase sem exceção.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Proxy para conexões, PITR para erro humano, Blue/Green para upgrade, cópia de snapshot para criptografar, e reserva para o que nunca desliga.</Resumo>

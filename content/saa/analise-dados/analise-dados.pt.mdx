@@ -1,0 +1,220 @@
+---
+title: "Data lake e análise: EMR, OpenSearch, Lake Formation, MSK e Quick"
+domain: performance
+order: 1
+tags: [emr, opensearch, lake-formation, msk, quicksight, quick, data-exchange, data-lake, analytics]
+relatedServices: [athena-fundamentos, glue-fundamentos, redshift-fundamentos, kinesis-fundamentos, s3-desempenho-gestao]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "O que é o Amazon EMR?"
+    url: "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html"
+  - title: "Nós primary, core e task do EMR"
+    url: "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-master-core-task-nodes.html"
+  - title: "O que é o Amazon OpenSearch Service?"
+    url: "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html"
+  - title: "O que é o AWS Lake Formation?"
+    url: "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html"
+  - title: "O que é o Amazon MSK?"
+    url: "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+  - title: "Amazon Quick (antes QuickSight)"
+    url: "https://docs.aws.amazon.com/quick/latest/userguide/what-is.html"
+  - title: "O que é o AWS Data Exchange?"
+    url: "https://docs.aws.amazon.com/data-exchange/latest/userguide/what-is.html"
+flashcards:
+  - id: dados-lake-formation
+    front: "Num data lake no S3, o RH pode ver a tabela de funcionários inteira, e os analistas não podem ver a coluna de salário. O que usar?"
+    back: "AWS Lake Formation: permissões por tabela, coluna e linha, respeitadas por Athena, Redshift Spectrum, Glue e EMR."
+    why: "Bucket policy libera o arquivo inteiro. Ela não enxerga colunas."
+  - id: dados-emr
+    front: "Uma empresa tem dezenas de jobs em Spark e Hadoop no data center e quer levá-los para a AWS quase sem mudança. O que usar?"
+    back: "Amazon EMR."
+    why: "“Hadoop”, “Spark”, “Hive”, “big data com controle do cluster” → EMR. ETL serverless e simples → Glue."
+  - id: dados-emr-spot
+    front: "Num cluster do EMR, em quais nós usar Spot para economizar sem arriscar perder dados?"
+    back: "Nos task nodes: só processam. Core nodes guardam dados (HDFS), e o primary coordena tudo: esses ficam em On-Demand."
+    why: "Para poder perder até o cluster inteiro, deixe os dados no S3 (EMRFS), não no HDFS."
+  - id: dados-opensearch
+    front: "Uma loja quer busca de produtos que aceite erro de digitação e ordene por relevância. Os produtos estão no DynamoDB. O que acrescentar?"
+    back: "Amazon OpenSearch Service, alimentado pelo DynamoDB."
+    why: "Busca por texto, relevância, análise de logs quase em tempo real → OpenSearch."
+  - id: dados-quick
+    front: "A diretoria quer painéis interativos sobre dados do Athena, do Redshift e do RDS, sem servidores. O que usar?"
+    back: "Amazon Quick (antes chamado QuickSight)."
+    why: "Se a resposta fala em visualizar, gráfico ou painel de negócio, é ele. O nome antigo ainda aparece em muitos materiais. Grafana é para métricas de operação."
+quiz:
+  - id: dadosq-colunas
+    question: "Uma seguradora tem um data lake no S3, consultado por Athena e Redshift Spectrum. Cada regional só pode ver as linhas da própria região. O que exige o MENOR esforço?"
+    answer: A
+    options:
+      - text: "Filtros de linha no AWS Lake Formation."
+        why: "A regra fica num lugar só e vale para os serviços integrados."
+      - text: "Um bucket por regional, com uma cópia dos dados de cada uma."
+        why: "Funciona, mas multiplica dados e pipelines."
+      - text: "Uma bucket policy com condições por regional."
+        why: "Controla objetos inteiros, não linhas dentro de um arquivo."
+      - text: "Uma chave do KMS para cada regional."
+        why: "Criptografa objetos inteiros. As linhas estão misturadas nos arquivos."
+  - id: dadosq-spark
+    question: "Um job em Spark roda 4 horas por noite num cluster EMR ligado o dia todo. Os dados ficam no HDFS. Como reduzir MAIS o custo mantendo o Spark?"
+    answer: C
+    options:
+      - text: "Comprar Reserved Instances para todos os nós."
+        why: "Dá desconto sobre 24 horas por dia, mas só 4 são usadas."
+      - text: "Trocar o cluster por instâncias maiores."
+        why: "Termina mais cedo, mas continua ligado o resto do dia."
+      - text: "Mover os dados para o S3 e usar um cluster temporário, com task nodes em Spot."
+        why: "Com os dados no S3, o cluster nasce, processa e é encerrado."
+      - text: "Usar Spot em todos os nós do cluster permanente."
+        why: "Perder o nó primary ou os core pode derrubar o job e os dados do HDFS."
+  - id: dadosq-kafka
+    question: "Aplicações no data center usam Apache Kafka. A empresa quer migrar sem mudar o código dos produtores e consumidores e sem administrar os servidores. O que usar?"
+    answer: B
+    options:
+      - text: "Amazon Kinesis Data Streams."
+        why: "Faz um papel parecido, mas a API é outra: o código teria de mudar."
+      - text: "Amazon MSK."
+        why: "É o Kafka gerenciado. As aplicações continuam usando a mesma API."
+      - text: "Amazon SQS com filas FIFO."
+        why: "É fila, com outra API e sem releitura por vários consumidores."
+      - text: "Kafka em EC2 com Auto Scaling."
+        why: "Mantém o código, mas os servidores continuam com a empresa."
+  - id: dadosq-logs
+    question: "A equipe precisa pesquisar textos em logs de aplicação, quase em tempo real, com filtros e painéis de operação. São 500 GB por dia. O que atende melhor?"
+    answer: D
+    options:
+      - text: "Amazon Athena sobre os logs no S3."
+        why: "É barato para consultas eventuais, não para busca quase em tempo real o dia todo."
+      - text: "Amazon Redshift com carga de hora em hora."
+        why: "É para análise com SQL. A carga atrasa, e a busca por texto não é o forte dele."
+      - text: "Amazon DynamoDB com um índice por palavra."
+        why: "Não faz busca por texto livre."
+      - text: "Amazon OpenSearch Service, com entrega pelo Data Firehose."
+        why: "O Firehose entrega os logs, e o OpenSearch indexa, busca e mostra painéis."
+  - id: dadosq-pipeline
+    question: "Arquivos CSV chegam ao S3 toda noite. A empresa quer convertê-los para Parquet, consultar com SQL de vez em quando e mostrar gráficos à diretoria, tudo sem servidores. Qual sequência?"
+    answer: B
+    options:
+      - text: "EMR para converter, Redshift provisionado para consultar e Grafana para os gráficos."
+        why: "Funciona, mas há clusters para cuidar, e o Grafana é voltado a métricas."
+      - text: "Glue para converter, Athena para consultar e Quick para os gráficos."
+        why: "Os três são serverless e fazem exatamente essas etapas."
+      - text: "DataSync para converter, Athena para consultar e CloudWatch para os gráficos."
+        why: "O DataSync copia arquivos, não converte formatos."
+      - text: "Lambda para converter, RDS para consultar e Quick para os gráficos."
+        why: "O RDS tem servidor para dimensionar e exige carregar os dados."
+---
+
+## Definição
+
+<Definicao>
+Um **data lake** é um lugar central (na AWS, o **S3**) onde a empresa guarda dados de todo tipo para analisar depois. Em volta dele, cada serviço cuida de uma etapa: **trazer**, **organizar**, **transformar**, **consultar** e **mostrar**.
+</Definicao>
+
+## Pontos-chave
+
+- **EMR** = Hadoop e Spark gerenciados. Controle e código próprio.
+- **Glue** = ETL serverless e catálogo.
+- **Lake Formation** = ==quem vê qual tabela, coluna e linha== do data lake.
+- **Athena** = SQL no S3 de vez em quando. **Redshift** = SQL pesado o dia todo.
+- **OpenSearch** = busca por texto e análise de logs.
+- **MSK** = Kafka gerenciado.
+- **Quick** (antigo **QuickSight**) = painéis de negócio.
+- **Data Exchange** = assinar dados de terceiros (clima, mercado financeiro).
+
+## Explicação
+
+As questões de dados parecem difíceis porque citam muitos nomes. Coloque cada nome numa **etapa** e quase tudo se resolve.
+
+<Analogia>
+Pense numa cozinha industrial. O S3 é a despensa. O Kinesis e o DataSync são os entregadores. O Glue lava e corta os ingredientes. O catálogo do Glue é a etiqueta das prateleiras. O Lake Formation é a chave que diz quem abre cada prateleira. O Athena e o Redshift são os cozinheiros. O Quick é o prato bonito que chega à mesa.
+</Analogia>
+
+## O caminho dos dados
+
+```mermaid-pt
+flowchart LR
+  E([Eventos]):::azul --> K[Kinesis ou MSK]:::lilas --> S[(S3 · data lake)]:::destaque
+  F([Arquivos]):::azul --> DS[DataSync ou Transfer]:::lilas --> S
+  B([Bancos]):::azul --> DM[DMS]:::lilas --> S
+  S --> G[Glue ou EMR<br/>transforma]:::amarelo --> S
+  LF[Lake Formation<br/>permissões]:::coral -.-> S
+  S --> A[Athena ou Redshift]:::menta --> Q([Quick]):::azul
+```
+
+```mermaid-en
+flowchart LR
+  E([Events]):::azul --> K[Kinesis or MSK]:::lilas --> S[(S3 · data lake)]:::destaque
+  F([Files]):::azul --> DS[DataSync or Transfer]:::lilas --> S
+  B([Databases]):::azul --> DM[DMS]:::lilas --> S
+  S --> G[Glue or EMR<br/>transforms]:::amarelo --> S
+  LF[Lake Formation<br/>permissions]:::coral -.-> S
+  S --> A[Athena or Redshift]:::menta --> Q([Quick]):::azul
+```
+
+## EMR: nós e economia
+
+Um cluster do EMR tem três papéis:
+
+| Nó          | O que faz                            | Spot?                                  |
+| ----------- | ------------------------------------ | -------------------------------------- |
+| **Primary** | Coordena o cluster                   | Não: se cair, o cluster cai            |
+| **Core**    | Processa **e guarda** dados no HDFS  | Evite: pode perder dados               |
+| **Task**    | Só processa                          | **Sim**: é o lugar certo               |
+
+O grande truque de custo é **guardar os dados no S3** e não no HDFS. Assim o cluster vira **temporário**: nasce, processa e é encerrado. Se ninguém quer pensar em nós, existe o **EMR Serverless**.
+
+<Comparacao titulo="EMR vs Glue">
+
+|                | EMR                                       | Glue                              |
+| -------------- | ----------------------------------------- | --------------------------------- |
+| Você cuida de  | Cluster (ou use o Serverless)             | Só do job                         |
+| Ferramentas    | Spark, Hive, HBase, Presto e outras       | Spark e Python                    |
+| Palavra-chave  | “Hadoop”, “migrar Spark”, “controle”      | “ETL”, “serverless”, “catálogo”   |
+
+</Comparacao>
+
+## Lake Formation: permissão dentro do arquivo
+
+Uma bucket policy decide se você abre o **arquivo**. Ela não sabe que dentro dele há uma coluna “CPF”. O **Lake Formation** trabalha com as **tabelas** do catálogo do Glue, então consegue dizer: “este grupo vê a tabela, menos a coluna CPF e só as linhas do Sul”. Athena, Redshift Spectrum, Glue e EMR respeitam a mesma regra.
+
+## Quick (QuickSight): os painéis
+
+O Quick lê de Athena, Redshift, RDS, S3 e outras fontes. O **SPICE** é a memória interna dele: carrega os dados para os painéis abrirem rápido e sem consultar o banco toda vez. O compartilhamento é com **usuários e grupos do Quick**, não com IAM users soltos.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- EMR para levar Hadoop ou Spark quase sem mudança
+- Lake Formation quando a restrição é por coluna ou linha
+- OpenSearch para busca por texto e logs
+
+</Usar>
+<Evitar>
+
+- EMR para um ETL simples → Glue
+- OpenSearch como banco principal → guarde a fonte no DynamoDB ou no RDS
+- Quick para métricas de servidores → CloudWatch ou Grafana
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Kafka” + “sem mudar o código” → **MSK**, não Kinesis. Sem Kafka no enunciado e “menor esforço” → **Kinesis**.
+</Atencao>
+
+<Atencao>
+Spot em **todos** os nós do EMR é armadilha. Coloque nos **task nodes**.
+</Atencao>
+
+<Dica>
+**Data Pipeline** ainda aparece na lista oficial, mas está fechado para clientes novos. Se surgir ao lado do Glue ou do Step Functions, prefira os dois últimos.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>S3 guarda, Glue ou EMR transformam, Lake Formation controla colunas e linhas, Athena ou Redshift consultam, OpenSearch busca texto e Quick mostra.</Resumo>

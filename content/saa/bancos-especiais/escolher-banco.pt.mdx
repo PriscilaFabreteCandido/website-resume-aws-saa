@@ -1,0 +1,214 @@
+---
+title: "Qual banco escolher? DocumentDB, Neptune, Keyspaces e os outros"
+domain: performance
+order: 1
+tags: [banco-de-dados, documentdb, neptune, keyspaces, timestream, memorydb, mongodb, cassandra, grafo]
+relatedServices: [rds-aurora, aurora-recursos, dynamodb-fundamentos, elasticache-fundamentos, redshift-fundamentos, analise-dados]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Amazon DocumentDB (compatível com MongoDB)"
+    url: "https://docs.aws.amazon.com/documentdb/latest/devguide/what-is.html"
+  - title: "Amazon Neptune (grafos)"
+    url: "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html"
+  - title: "Amazon Keyspaces (para Apache Cassandra)"
+    url: "https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html"
+  - title: "Amazon MemoryDB"
+    url: "https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html"
+  - title: "Amazon Timestream"
+    url: "https://docs.aws.amazon.com/timestream/latest/developerguide/what-is-timestream.html"
+flashcards:
+  - id: db-documentdb
+    front: "Uma aplicação usa MongoDB no data center. A empresa quer um serviço gerenciado na AWS sem trocar os drivers nem o código. Qual?"
+    back: "Amazon DocumentDB, compatível com MongoDB."
+    why: "DynamoDB também guarda documentos, mas tem outra API: exigiria reescrever o acesso aos dados."
+  - id: db-neptune
+    front: "Uma rede social precisa responder “amigos dos amigos que gostam das mesmas bandas” em milissegundos. Qual banco?"
+    back: "Amazon Neptune, banco de grafos."
+    why: "Palavras-chave: relações entre dados, rede social, detecção de fraude por conexões, recomendação, grafo de conhecimento."
+  - id: db-keyspaces
+    front: "A empresa roda Apache Cassandra e quer manter a linguagem CQL sem administrar nós. O que usar?"
+    back: "Amazon Keyspaces: compatível com Cassandra e serverless."
+  - id: db-memorydb
+    front: "ElastiCache ou MemoryDB: a aplicação quer usar o Redis como banco principal, sem perder dados se um nó cair?"
+    back: "MemoryDB: é em memória, mas grava cada mudança de forma durável em várias AZs."
+    why: "ElastiCache = cache na frente de outro banco. MemoryDB = o próprio banco. Não está na lista oficial da SAA-C03, mas pode aparecer como distrator."
+quiz:
+  - id: dbq-mongo
+    question: "Um catálogo usa MongoDB em três servidores próprios. A equipe quer parar de cuidar de patches e réplicas, com a MENOR mudança no código. O que recomendar?"
+    answer: B
+    options:
+      - text: "Amazon DynamoDB em modo on-demand."
+        why: "É gerenciado, mas a API é outra: o código de acesso teria de ser reescrito."
+      - text: "Amazon DocumentDB."
+        why: "Usa os mesmos drivers e ferramentas do MongoDB, e a AWS cuida dos servidores."
+      - text: "MongoDB instalado em EC2 com Auto Scaling."
+        why: "Mantém o código, mas a equipe continua cuidando de tudo."
+      - text: "Amazon Aurora PostgreSQL."
+        why: "É relacional. Mudaria o modelo de dados e o código."
+  - id: dbq-fraude
+    question: "Um banco quer encontrar contas ligadas entre si por telefone, endereço ou aparelho em comum, até cinco níveis de distância. Em SQL, os joins levam minutos. O que usar?"
+    answer: D
+    options:
+      - text: "Amazon Redshift com distribuição por conta."
+        why: "É ótimo para somar muitos dados, não para seguir ligações de vários níveis."
+      - text: "Amazon ElastiCache com os resultados guardados."
+        why: "Só ajudaria em perguntas repetidas. O cálculo pesado continuaria."
+      - text: "Amazon DynamoDB com três índices globais."
+        why: "Cada nível exigiria novas consultas feitas pela aplicação."
+      - text: "Amazon Neptune."
+        why: "Bancos de grafos percorrem relações direto, sem joins."
+  - id: dbq-cassandra
+    question: "Uma empresa de IoT usa Cassandra com 40 nós e tem dificuldade para operá-los. O tráfego varia muito. Ela quer manter as consultas em CQL. Qual opção exige MENOS operação?"
+    answer: A
+    options:
+      - text: "Amazon Keyspaces com capacidade on-demand."
+        why: "Aceita CQL, não tem nós para cuidar e acompanha o tráfego."
+      - text: "Cassandra em EC2 num partition placement group."
+        why: "Reduz falhas de hardware em conjunto, mas os 40 nós continuam com a empresa."
+      - text: "Amazon DocumentDB com 15 réplicas."
+        why: "É compatível com MongoDB, não com Cassandra."
+      - text: "Amazon EMR com HBase."
+        why: "É outro banco, com outra linguagem, e ainda há um cluster para manter."
+  - id: dbq-modelos
+    question: "Uma loja nova terá três partes: carrinho com milhões de acessos por chave, pedidos com transações e relatórios de anos de vendas. Qual combinação usa o banco certo para cada parte?"
+    answer: C
+    options:
+      - text: "Aurora para as três partes."
+        why: "Funcionaria no começo, mas relatórios de anos e milhões de acessos por chave pesariam no mesmo banco."
+      - text: "Redshift para carrinho e pedidos, e Athena para relatórios."
+        why: "Redshift não é para muitas operações pequenas."
+      - text: "DynamoDB para o carrinho, Aurora para os pedidos e Redshift para os relatórios."
+        why: "Chave-valor, transações relacionais e análise: cada um no seu banco."
+      - text: "Neptune para o carrinho, DynamoDB para os relatórios e RDS para os pedidos."
+        why: "Carrinho não é grafo, e o DynamoDB não faz análise com joins."
+  - id: dbq-motor
+    question: "Uma empresa quer sair do Oracle por causa das licenças. O sistema é relacional, usa transações e tem picos de leitura. Ela aceita converter o esquema. Qual destino combina MENOR custo de licença e escala de leitura?"
+    answer: B
+    options:
+      - text: "RDS for Oracle com licença incluída."
+        why: "Continua pagando a licença do Oracle."
+      - text: "Aurora PostgreSQL com Aurora Replicas."
+        why: "Sem licença comercial, relacional, e com até 15 réplicas de leitura."
+      - text: "DynamoDB com DAX."
+        why: "Não é relacional. A mudança seria muito maior que converter o esquema."
+      - text: "Oracle em EC2 com licença própria."
+        why: "Mantém a licença e ainda acrescenta servidores para cuidar."
+---
+
+## Definição
+
+<Definicao>
+A AWS tem um banco para **cada formato de dado e de pergunta** (os *purpose-built databases*). Na prova, a escolha quase sempre sai de **uma palavra do enunciado**: “MongoDB”, “grafo”, “Cassandra”, “joins”, “chave-valor”, “microssegundos”.
+</Definicao>
+
+## Pontos-chave
+
+- **Relacional** (joins, transações) → RDS ou Aurora
+- **Chave-valor**, escala enorme, milissegundos → DynamoDB
+- **MongoDB** → DocumentDB
+- **Cassandra**, CQL → Keyspaces
+- **Relações entre pessoas ou coisas**, grafo → Neptune
+- **Cache**, microssegundos → ElastiCache (ou DAX, para DynamoDB)
+- **Data warehouse**, BI → Redshift
+- **Busca por texto**, relevância → OpenSearch
+- ==“Mudar o mínimo no código” + nome de um banco → o serviço compatível com ele.==
+
+## Explicação
+
+Guardar tudo num banco relacional é como guardar tudo na mesma gaveta: dá certo até a gaveta encher. O carrinho pede velocidade por chave, o pedido pede transação, o relatório pede soma de milhões de linhas, e a recomendação pede ligações. São trabalhos diferentes.
+
+<Analogia>
+É como escolher o meio de transporte. Relacional é o carro: serve para quase tudo. Chave-valor é a moto: rapidíssima, mas leva pouca coisa. Data warehouse é o trem de carga: lento para sair, imbatível em volume. Grafo é o mapa do metrô: existe para mostrar como as estações se ligam.
+</Analogia>
+
+## A tabela que resolve a questão
+
+<Comparacao titulo="Palavra do enunciado → banco">
+
+| Palavra ou situação                                   | Banco                 |
+| ----------------------------------------------------- | --------------------- |
+| Transações, joins, SQL, sistema existente             | RDS / Aurora          |
+| Oracle ou SQL Server com acesso ao sistema operacional | RDS Custom           |
+| Sessão, carrinho, perfil, escala imprevisível         | DynamoDB              |
+| Documentos JSON + MongoDB                             | DocumentDB            |
+| Cassandra, CQL                                        | Keyspaces             |
+| Rede social, fraude por conexões, recomendação        | Neptune               |
+| Ranking, sessão, resultado repetido, microssegundos   | ElastiCache           |
+| BI, petabytes, colunar                                | Redshift              |
+| Pesquisa por texto com erro de digitação, logs        | OpenSearch            |
+| Medições com horário (sensores)                       | Timestream            |
+
+</Comparacao>
+
+## Três perguntas para decidir
+
+```mermaid-pt
+flowchart TD
+  I([Preciso de um banco]):::azul --> C{O enunciado cita um<br/>banco existente?}:::amarelo
+  C -->|MongoDB| D[DocumentDB]:::menta
+  C -->|Cassandra| K[Keyspaces]:::menta
+  C -->|MySQL ou PostgreSQL| R[RDS ou Aurora]:::menta
+  C -->|não| P{Qual é a pergunta?}:::amarelo
+  P -->|joins e transações| R
+  P -->|busca por chave| DD[DynamoDB]:::destaque
+  P -->|como se ligam?| N[Neptune]:::destaque
+  P -->|soma de anos de dados| RS[Redshift]:::destaque
+```
+
+```mermaid-en
+flowchart TD
+  I([I need a database]):::azul --> C{Does the question name<br/>an existing database?}:::amarelo
+  C -->|MongoDB| D[DocumentDB]:::menta
+  C -->|Cassandra| K[Keyspaces]:::menta
+  C -->|MySQL or PostgreSQL| R[RDS or Aurora]:::menta
+  C -->|no| P{What is the question?}:::amarelo
+  P -->|joins and transactions| R
+  P -->|lookup by key| DD[DynamoDB]:::destaque
+  P -->|how are they connected?| N[Neptune]:::destaque
+  P -->|sum years of data| RS[Redshift]:::destaque
+```
+
+## Migrar: igual ou diferente
+
+- **Homogênea** (mesmo motor): MySQL → RDS for MySQL. Basta o **DMS** ou a ferramenta do próprio banco.
+- **Heterogênea** (motor diferente): Oracle → Aurora PostgreSQL. Primeiro converter o esquema (**Schema Conversion**), depois mover os dados com o **DMS**.
+
+**MySQL ou PostgreSQL?** A prova raramente pede para escolher entre os dois. Siga o que a aplicação já usa. Vindo do Oracle, o PostgreSQL costuma ser o destino mais próximo.
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- O serviço compatível, quando o enunciado cita o banco atual e pede pouca mudança
+- Bancos diferentes na mesma aplicação, um por tipo de acesso
+- Opções serverless (DynamoDB, Keyspaces) para “menor esforço operacional”
+
+</Usar>
+<Evitar>
+
+- DynamoDB para joins e relatórios livres
+- Redshift para a aplicação do dia a dia
+- ElastiCache como único lugar dos dados
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+“Documentos JSON” sozinho pode ser **DynamoDB**. “Documentos” + **MongoDB** → **DocumentDB**.
+</Atencao>
+
+<Atencao>
+O **Timestream for LiveAnalytics** não aceita clientes novos, e a AWS indica o **Timestream for InfluxDB**. O serviço nem está na lista oficial da SAA-C03: trate como distrator.
+</Atencao>
+
+<Dica>
+“Amigos de amigos”, “conexões”, “relacionamentos altamente conectados” → **Neptune**.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Leia a pista: MongoDB → DocumentDB, Cassandra → Keyspaces, conexões → Neptune, chave → DynamoDB, joins → Aurora, BI → Redshift.</Resumo>

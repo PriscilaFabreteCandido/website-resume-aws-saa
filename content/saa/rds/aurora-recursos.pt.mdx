@@ -1,0 +1,234 @@
+---
+title: "Aurora a fundo: endpoints, Global Database, Serverless e failover"
+domain: performance
+order: 3
+tags: [aurora, endpoints, global-database, serverless, backtrack, clone, auto-scaling]
+relatedServices: [rds-aurora, rds-operacao, recuperacao-desastre, redshift-fundamentos, dynamodb-recursos]
+status: estudando
+updatedAt: 2026-12-31
+references:
+  - title: "Endpoints do Aurora"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html"
+  - title: "Armazenamento e confiabilidade do Aurora"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html"
+  - title: "Alta disponibilidade e prioridade de failover"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html"
+  - title: "Aurora Global Database"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+  - title: "Switchover e failover no Global Database"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html"
+  - title: "Aurora Serverless v2: como funciona"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html"
+  - title: "Auto Scaling de Aurora Replicas"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Integrating.AutoScaling.html"
+  - title: "Backtrack (Aurora MySQL)"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html"
+  - title: "Clone de cluster"
+    url: "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html"
+flashcards:
+  - id: aur-endpoints
+    front: "No Aurora, qual endpoint usar para: gravar; ler com carga dividida; mandar só os relatórios para duas réplicas grandes?"
+    back: "Gravar → cluster (writer) endpoint. Ler → reader endpoint. Relatórios em réplicas escolhidas → custom endpoint."
+    why: "Depois de um failover, o cluster endpoint já aponta para a nova principal. Por isso nunca coloque o endereço de uma instância no código."
+  - id: aur-global
+    front: "Um sistema com Aurora precisa voltar em outra região em minutos, perdendo só segundos de dados. O que usar?"
+    back: "Aurora Global Database: replica o armazenamento para outra região, normalmente em menos de 1 segundo, e a região secundária pode ser promovida."
+    why: "A região secundária também serve leituras locais. Se as duas regiões precisam GRAVAR ao mesmo tempo, pense em DynamoDB global tables."
+  - id: aur-serverless
+    front: "Um banco relacional tem uso imprevisível: horas parado e picos repentinos. O que usar para não escolher tamanho de instância?"
+    back: "Aurora Serverless v2: a capacidade (em ACUs) sobe e desce sozinha entre um mínimo e um máximo, e pode chegar a zero quando ninguém usa."
+    why: "Uso constante e conhecido sai mais barato no provisionado com reserva. Serverless paga pelo que varia."
+  - id: aur-sem-replica
+    front: "Um cluster Aurora tem só a instância de escrita, e ela falhou. Os dados se perdem? Como ter failover rápido?"
+    back: "Não: o armazenamento tem cópias em 3 AZs. Sem réplica, porém, é preciso criar outra instância, o que demora. Uma Aurora Replica em outra AZ assume bem mais rápido."
+  - id: aur-backtrack
+    front: "No Aurora MySQL, um UPDATE sem WHERE estragou a tabela há 10 minutos. Como voltar em minutos, sem criar outro cluster?"
+    back: "Backtrack: rebobina o próprio cluster até 72 horas. Precisa ter sido ativado quando o cluster foi criado."
+    why: "PITR cria um cluster novo e demora mais. Backtrack volta no mesmo cluster, só no Aurora MySQL."
+quiz:
+  - id: aurq-reader
+    question: "Uma equipe adicionou quatro Aurora Replicas, mas as consultas continuam sobrecarregando a instância de escrita. A aplicação usa um endereço só, o do cluster endpoint. O que corrige?"
+    answer: B
+    options:
+      - text: "Adicionar mais quatro Aurora Replicas ao cluster."
+        why: "Elas continuariam ociosas, porque ninguém envia leituras a elas."
+      - text: "Enviar as leituras ao reader endpoint."
+        why: "O cluster endpoint sempre leva à instância de escrita. O reader endpoint divide entre as réplicas."
+      - text: "Ativar o Multi-AZ no cluster."
+        why: "Trata da disponibilidade. Não muda para onde vão as leituras."
+      - text: "Trocar o cluster endpoint pelo endereço de uma réplica."
+        why: "Só uma réplica trabalharia, e as gravações passariam a falhar."
+  - id: aurq-global
+    question: "Um banco usa Aurora PostgreSQL em São Paulo. A diretoria exige perda máxima de 5 segundos e volta em poucos minutos se a região cair. O que atende com MENOS operação?"
+    answer: D
+    options:
+      - text: "Snapshots copiados a cada 5 minutos para outra região."
+        why: "A perda pode passar de 5 minutos, e restaurar demora."
+      - text: "Aurora Replicas nas três AZs de São Paulo."
+        why: "Protegem contra a queda de uma AZ, não da região."
+      - text: "Uma tarefa contínua do DMS para um cluster em outra região."
+        why: "Funciona, mas exige cuidar da replicação e da virada."
+      - text: "Um Aurora Global Database com uma região secundária."
+        why: "A replicação costuma levar menos de 1 segundo, e a secundária é promovida em minutos."
+  - id: aurq-serverless
+    question: "Um software é vendido a 200 clientes, cada um com seu banco PostgreSQL. Cada banco fica quase parado e tem picos em horas diferentes. Hoje cada um usa uma instância dimensionada para o pico. O que reduz MAIS o custo sem mudar o código?"
+    answer: A
+    options:
+      - text: "Aurora Serverless v2 com capacidade mínima baixa."
+        why: "Cada banco cresce no próprio pico e quase não custa quando está parado."
+      - text: "Reserved Instances de 3 anos para as 200 instâncias."
+        why: "Dá desconto, mas continua pagando o tamanho do pico o tempo todo."
+      - text: "DynamoDB em modo on-demand."
+        why: "Paga só pelo uso, mas não é relacional: exige reescrever a aplicação."
+      - text: "Uma read replica para cada banco."
+        why: "Dobra o número de instâncias e o custo."
+  - id: aurq-relatorio
+    question: "Num cluster Aurora com cinco réplicas, os relatórios mensais deixam lentas as leituras do site. A equipe quer que os relatórios usem só duas réplicas maiores. O que configurar?"
+    answer: C
+    options:
+      - text: "O reader endpoint para os relatórios e o cluster endpoint para o site."
+        why: "O reader endpoint espalharia os relatórios por todas as réplicas, e o site iria para a instância de escrita."
+      - text: "A prioridade de failover 15 nas duas réplicas maiores."
+        why: "Define quem assume no failover. Não direciona consultas."
+      - text: "Um custom endpoint com as duas réplicas maiores."
+        why: "Os relatórios usam só esse grupo. Um segundo custom endpoint pode atender o site com as outras três."
+      - text: "O Auto Scaling de réplicas com meta de CPU menor."
+        why: "Cria mais réplicas, mas os relatórios continuariam misturados com o site."
+  - id: aurq-gravar-duas
+    question: "Um jogo precisa gravar o progresso do jogador na região mais próxima dele, na América, na Europa e na Ásia, com milissegundos de latência em todas. Os dados são de chave-valor. O que usar?"
+    answer: C
+    options:
+      - text: "Aurora Global Database com duas regiões secundárias."
+        why: "Há uma região principal para gravar. As gravações das outras teriam de atravessar o mundo."
+      - text: "RDS Multi-AZ em cada região, sem ligação entre elas."
+        why: "Cada região teria dados diferentes."
+      - text: "DynamoDB global tables nas três regiões."
+        why: "Todas as regiões aceitam gravação local e trocam as mudanças entre si."
+      - text: "ElastiCache Global Datastore como banco principal."
+        why: "Só uma região grava, e um cache não deve ser o lugar definitivo dos dados."
+---
+
+## Definição
+
+<Definicao>
+O **Aurora** separa duas coisas que nos outros bancos andam juntas: as **instâncias** (que processam SQL) e o **armazenamento** (que guarda os dados). O armazenamento é um só, espalhado por **3 AZs**, e todas as instâncias do cluster o compartilham. Quase todas as vantagens do Aurora vêm disso.
+</Definicao>
+
+## Pontos-chave
+
+- **6 cópias** dos dados em **3 AZs**, sempre, mesmo com uma instância só.
+- Até **15 réplicas**, que leem **e** assumem no failover.
+- **Cluster endpoint** grava. **Reader endpoint** lê. **Custom endpoint** = grupo que você escolhe.
+- ==Prioridade de failover: do tier 0 (primeiro) ao 15 (último). No empate, ganha a réplica maior.==
+- **Auto Scaling de réplicas**: cria e remove réplicas conforme CPU ou conexões.
+- **Global Database**: réplica em outras regiões, normalmente com **menos de 1 segundo** de atraso.
+- **Serverless v2**: capacidade em **ACUs**, sobe e desce sozinha, podendo ir a **zero**.
+- **Backtrack** (só MySQL): rebobina o cluster em até **72 horas**. **Clone**: cópia rápida e barata.
+
+## Explicação
+
+Num RDS comum, cada réplica tem o próprio disco e precisa receber e gravar de novo todas as mudanças. No Aurora, a réplica olha para o **mesmo volume** da principal. Por isso ela fica atrasada só alguns milissegundos e pode assumir rápido: não há dados para copiar.
+
+<Analogia>
+RDS comum: cada garçom tem o próprio caderno de pedidos e copia o do chefe. Se o chefe falta, o caderno do garçom pode estar atrasado. Aurora: há um quadro único na parede, que todos leem e só o chefe escreve. Se ele falta, outro pega o giz e continua do mesmo ponto.
+</Analogia>
+
+## Endpoints: o endereço decide quem trabalha
+
+```mermaid-pt
+flowchart LR
+  G([Gravações]):::azul --> C[Cluster endpoint]:::destaque --> W[(Escrita)]:::coral
+  L([Leituras do site]):::azul --> R[Reader endpoint]:::lilas
+  R --> R1[(Réplica 1)]:::menta
+  R --> R2[(Réplica 2)]:::menta
+  B([Relatórios]):::azul --> X[Custom endpoint]:::amarelo --> R3[(Réplica grande)]:::menta
+  W --- S[(Armazenamento único · 3 AZs)]:::cinza
+  R1 --- S
+  R2 --- S
+  R3 --- S
+```
+
+```mermaid-en
+flowchart LR
+  G([Writes]):::azul --> C[Cluster endpoint]:::destaque --> W[(Writer)]:::coral
+  L([Site reads]):::azul --> R[Reader endpoint]:::lilas
+  R --> R1[(Replica 1)]:::menta
+  R --> R2[(Replica 2)]:::menta
+  B([Reports]):::azul --> X[Custom endpoint]:::amarelo --> R3[(Large replica)]:::menta
+  W --- S[(Single storage · 3 AZs)]:::cinza
+  R1 --- S
+  R2 --- S
+  R3 --- S
+```
+
+O erro clássico: criar réplicas e continuar usando só o **cluster endpoint**. As réplicas ficam paradas, e a conta aumenta.
+
+## Global Database: outra região
+
+A região **principal** grava, e até **10 regiões secundárias** leem (materiais antigos dizem 5). A cópia é feita pelo armazenamento, sem pesar no banco.
+
+- **Desastre**: promova uma secundária. Perda típica de **segundos**, volta em **minutos**.
+- **Leitura local**: usuários da Europa leem da Europa.
+- **Não serve** para gravar em várias regiões de forma independente. A secundária pode repassar gravações (write forwarding), mas elas vão até a região principal.
+
+## Serverless v2
+
+Você define um mínimo e um máximo de **ACUs** (cada ACU tem cerca de 2 GiB de memória, com CPU e rede proporcionais). O Aurora ajusta a capacidade em segundos, sem derrubar conexões. Com mínimo **zero**, ele pausa quando não há conexões e leva alguns segundos para acordar.
+
+A AWS hoje chama o recurso só de “Aurora serverless”. Na prova, você ainda verá **Aurora Serverless v2**.
+
+<Comparacao titulo="Provisionado ou Serverless v2?">
+
+|                 | Provisionado                      | Serverless v2                         |
+| --------------- | --------------------------------- | ------------------------------------- |
+| Uso             | Constante e conhecido             | Imprevisível, com picos               |
+| Tamanho         | Você escolhe a instância          | Você escolhe a faixa de ACUs          |
+| Mais barato     | Uso alto o dia todo, com reserva  | Muito tempo parado ou variando        |
+| Palavra-chave   | “Carga estável”                   | “Intermitente”, “imprevisível”        |
+
+</Comparacao>
+
+## Voltar no tempo: três jeitos
+
+| Recurso       | Onde os dados voltam   | Rapidez   | Use para                               |
+| ------------- | ---------------------- | --------- | -------------------------------------- |
+| **Backtrack** | No mesmo cluster       | Minutos   | Desfazer um erro recente (só MySQL)    |
+| **PITR**      | Num cluster novo       | Demora mais | Recuperar até 35 dias                |
+| **Clone**     | Num cluster novo       | Minutos   | Testar com dados reais, sem copiar tudo |
+
+## Quando usar / Quando NÃO usar
+
+<QuandoUsar>
+<Usar>
+
+- MySQL ou PostgreSQL com muita leitura e alta disponibilidade
+- Relacional com cópia em outra região e perda de segundos
+- Bancos com uso irregular (Serverless v2)
+
+</Usar>
+<Evitar>
+
+- Oracle ou SQL Server sem trocar de motor → RDS
+- Gravação ativa em várias regiões com chave-valor → DynamoDB global tables
+- Análise de centenas de TB → Redshift
+
+</Evitar>
+</QuandoUsar>
+
+## Pegadinhas da prova
+
+<Atencao>
+**Aurora Replicas** protegem contra a queda de uma **AZ**. Para a queda da **região**, é preciso o **Global Database**.
+</Atencao>
+
+<Atencao>
+Cluster com **uma instância** não perde os dados se a AZ cair, mas fica **fora do ar** até surgir outra instância.
+</Atencao>
+
+<Dica>
+“Relatórios em réplicas específicas” → custom endpoint. “Imprevisível” + relacional → Serverless v2. “Outra região em segundos” → Global Database.
+</Dica>
+
+## Resumo em 1 linha
+
+<Resumo>Um armazenamento em 3 AZs e várias instâncias: cluster endpoint grava, reader lê, Global Database protege da queda da região e Serverless acompanha o pico.</Resumo>
